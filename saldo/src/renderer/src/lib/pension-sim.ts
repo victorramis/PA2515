@@ -19,6 +19,8 @@ export interface Scenario {
   exp2?: { from: number; amount: number } | null
   rA: number // real avkastning sparfas %, ISK och pension
   rP: number // real avkastning uttagsfas %, pension
+  /** Inkomstpension: real ökning av inkomstindex (snittlönen) % per år. Standard 1,6. */
+  rI?: number
   sp: number // sparkonton i dag
   rS: number // ränta sparkonto real %
   buf: number // buffert som alltid ligger kvar
@@ -92,6 +94,20 @@ export const KOMMUNER: Record<string, number> = { Vallentuna: 30.98, Täby: 29.6
 
 export const PENSION_NAMES = ['Inkomstpension', 'Premiepension', 'Tjänstepension', 'Privat pension (IPS)']
 
+/** Normen i inkomstpensionen: delningstalet räknar med 1,6 % real tillväxt. */
+export const IP_NORM = 0.016
+/**
+ * Förväntad livslängd i delningstalet, ungefär för den som är född runt 1990 (könsneutral).
+ * Pensionsmyndigheten fastställer det slutliga talet året man fyller 65 utifrån SCB:s livslängdsdata.
+ */
+export const IP_LIFE = 87.5
+
+/** Ungefärligt delningstal: livsvarig annuitet med 1,6 % ränta över återstående förväntad livslängd. */
+export function delningstal(startAge: number): number {
+  const n = Math.max(8, IP_LIFE - startAge)
+  return (1 - Math.pow(1 + IP_NORM, -n)) / IP_NORM
+}
+
 export function simulate(A: Scenario, inp: SimInput): SimResult {
   const start = inp.currentAge
   const end = inp.endAge ?? 95
@@ -102,6 +118,7 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
   const rA = A.rA / 100
   const rP = A.rP / 100
   const rS = A.rS / 100
+  const rI = (A.rI ?? 1.6) / 100
   const rH = A.rH / 100
   const aga = A.aga / 100
   const rate = (A.tax + (A.kyrka ? inp.churchFee ?? 1.02 : 0)) / 100
@@ -130,6 +147,26 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
       const dep = a < A.R ? p.dep * 12 : 0
       let c = pc[j] ?? 0
       let pay = 0
+      if (j === 0) {
+        // Inkomstpension följer reglerna, inte en fond: behållningen räknas upp med inkomstindex
+        // och betalas ut livsvarigt som behållning / delningstal. Därefter följsamhetsindexering
+        // (inkomstindex minus normen 1,6 %), så beloppet är konstant realt när snittlönen ökar 1,6 %.
+        if (a < p.start) {
+          retT += c * rI
+          c += c * rI + dep
+        } else {
+          if (a === p.start || (a === start && a > p.start)) ann[j] = c / delningstal(p.start)
+          else ann[j] *= (1 + rI) / (1 + IP_NORM)
+          pay = ann[j]
+          retT += c * rI
+          c = Math.max(0, c + c * rI - pay)
+        }
+        depT += dep
+        pc[j] = c
+        pj[j] = pay
+        penG += pay
+        return
+      }
       if (a < p.start) {
         retT += c * rA
         c += c * rA + dep

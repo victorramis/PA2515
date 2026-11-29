@@ -7,7 +7,7 @@ import { Button, Card, Segmented } from '@/components/ui/primitives'
 import { monthFlows } from '@/lib/analytics'
 import { formatNumber, isoDate, monthKey, parseAmount, shiftMonth } from '@/lib/format'
 import { useCats, useMoney, useWidth } from '@/lib/hooks'
-import { KOMMUNER, PENSION_NAMES, simulate, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
+import { delningstal, KOMMUNER, PENSION_NAMES, simulate, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
 import { useData, useStore } from '@/store'
 import { savingsAccounts } from './PensionOversikt'
 import { hasHolding, pensionBuckets, setHolding, withoutHolding } from '@/lib/pension-map'
@@ -223,9 +223,27 @@ export function PensionPlanera() {
             {A.p.map((pp, j) => (
               <div key={j} className="flex flex-col gap-[9px]">
                 <Head label={PENSION_NAMES[j]} hint={kr(inp.capital[j])} color={PC[j]} />
-                <RangeField label="Insättning per månad (upphör när du slutar)" v={pp.dep} min={0} max={100000} step={100} unit="kr" w={84} onChange={(v) => set((x) => void (x.p[j].dep = v))} />
+                <RangeField
+                  label={j === 0 ? 'Ny pensionsrätt per månad (upphör när du slutar)' : 'Insättning per månad (upphör när du slutar)'}
+                  v={pp.dep}
+                  min={0}
+                  max={j === 0 ? 10000 : 100000}
+                  step={100}
+                  unit="kr"
+                  w={84}
+                  onChange={(v) => set((x) => void (x.p[j].dep = v))}
+                />
+                {j === 0 && (
+                  <>
+                    <div className="-mt-1 text-small text-text3">16 % av lönen upp till taket, högst ca 8 000 kr/mån (lön över ca 55 000 kr/mån).</div>
+                    <RangeField label="Inkomstindex, real ökning per år" v={A.rI ?? 1.6} min={0} max={3} step={0.1} unit="%" onChange={(v) => set((x) => void (x.rI = v))} />
+                    <div className="-mt-1 text-small text-text3">
+                      Inkomstpensionen växer med snittlönen, inte med börsen. Utbetalning livsvarigt: behållning / delningstal (ca {formatNumber(delningstal(pp.start), 1)} vid {pp.start} år).
+                    </div>
+                  </>
+                )}
                 <RangeField label="Startålder för uttag" v={pp.start} min={55} max={75} step={1} unit="år" hint={j < 2 ? 'tidigast 63' : 'tidigast 55'} onChange={(v) => set((x) => void (x.p[j].start = v))} />
-                <label className="flex items-center justify-between gap-2 text-small text-text2">
+                {j > 0 && <label className="flex items-center justify-between gap-2 text-small text-text2">
                   Uttagstid
                   <select className="f h-[26px] w-[146px]" value={String(pp.yrs)} onChange={(e) => set((x) => void (x.p[j].yrs = Number(e.target.value)))}>
                     <option value="0">Livsvarigt</option>
@@ -233,7 +251,8 @@ export function PensionPlanera() {
                       <option key={y} value={y}>{y} år</option>
                     ))}
                   </select>
-                </label>
+                </label>}
+                {j === 0 && <div className="flex items-center justify-between text-small text-text2">Uttagstid <span className="text-text3">livsvarigt (allmän pension)</span></div>}
               </div>
             ))}
           </Section>

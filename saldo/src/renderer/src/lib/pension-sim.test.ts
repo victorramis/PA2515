@@ -64,3 +64,26 @@ describe('andra utgiftsnivå från en viss ålder', () => {
     expect(base.find((r) => r.a === 80)!.exp).toBe(80000 * 12)
   })
 })
+
+describe('inkomstpension enligt reglerna', () => {
+  it('räknas upp med inkomstindex och betalas ut som behållning / delningstal, livsvarigt', async () => {
+    const { delningstal } = await import('./pension-sim')
+    const sc = defaultScenarios().a50 // ny pensionsrätt 4 800 kr/mån till 50 år, uttag från 65
+    const rows = simulate(sc, inp).rows
+    // Förväntad behållning vid 65: 1 012 400 kr räknas upp 1,6 % per år, insättningar till 50 år.
+    let k = inp.capital[0]
+    for (let a = 37; a < 65; a++) k = k * 1.016 + (a < 50 ? 4800 * 12 : 0)
+    const at65 = rows.find((r) => r.a === 65)!
+    expect(at65.payG[0]).toBeCloseTo(k / delningstal(65), 0)
+    expect(delningstal(65)).toBeGreaterThan(18)
+    expect(delningstal(65)).toBeLessThan(19.5)
+    // Konstant realt (inkomstindex = normen 1,6 %) och livsvarigt, även efter 90.
+    expect(rows.find((r) => r.a === 80)!.payG[0]).toBeCloseTo(at65.payG[0], 0)
+    expect(rows.find((r) => r.a === 95)!.payG[0]).toBeCloseTo(at65.payG[0], 0)
+    // Lägre löneutveckling ger lägre pension (och sjunkande efter start).
+    const low = simulate({ ...sc, rI: 0.5 }, inp).rows
+    expect(low.find((r) => r.a === 65)!.payG[0]).toBeLessThan(at65.payG[0])
+    expect(low.find((r) => r.a === 80)!.payG[0]).toBeLessThan(low.find((r) => r.a === 65)!.payG[0])
+    console.log('inkomstpension/mån vid 65:', Math.round(at65.payG[0] / 12), 'kapital vid 65:', Math.round(k))
+  })
+})
