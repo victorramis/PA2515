@@ -39,6 +39,8 @@ export function MinPension() {
   const [phase, setPhase] = useState(0)
   const [removeMissing, setRemoveMissing] = useState(true)
   const saving = useRef(false)
+  const autoRead = useRef(false)
+  const [readOk, setReadOk] = useState(false)
   const stepRef = useRef(step)
   stepRef.current = step
   const p = latestPension(d)
@@ -49,16 +51,19 @@ export function MinPension() {
     return bridge.onMinPension((ev, payload) => {
       if (ev === 'navigated' && typeof payload === 'string') setUrl(payload)
       if (ev === 'found' && payload && stepRef.current === 2) {
-        // Lästes av automatiskt när beloppen syntes efter inloggningen.
+        // Lästes av automatiskt när beloppen syntes. Main stänger fönstret direkt efteråt.
+        autoRead.current = true
+        stepRef.current = 4
+        setReadOk(true)
         setProblem(null)
         setResult(payload as ReadResult)
         setEdits({})
         setExcluded({})
         setFetchedAt(isoDateTime(new Date()))
         setStep(4)
-        toastOk('Dina pensioner lästes av från minPension')
+        toastOk('Inläsningen lyckades · minPension-fönstret stängdes')
       }
-      if (ev === 'closed' && !saving.current) {
+      if (ev === 'closed' && !saving.current && !autoRead.current) {
         setStep((s) => (s === 2 || s === 3 ? 1 : s))
         setProblem((pr) => pr ?? 'minPension-fönstret stängdes. Öppna det igen när du vill läsa av.')
       }
@@ -69,6 +74,8 @@ export function MinPension() {
   useEffect(() => () => void bridge?.closeMinPension(), [bridge])
 
   const open = async () => {
+    autoRead.current = false
+    setReadOk(false)
     setProblem(null)
     setResult(null)
     setDemo(false)
@@ -101,11 +108,15 @@ export function MinPension() {
           : 'Det ser inte ut som att du är inloggad än. Logga in med BankID i minPension-fönstret och läs av när dina pensioner visas.'
       )
     }
+    autoRead.current = true
     setResult(r)
     setEdits({})
     setExcluded({})
     setFetchedAt(isoDateTime(new Date()))
+    setReadOk(true)
     setStep(4)
+    await bridge.closeMinPension()
+    toastOk('Inläsningen lyckades · minPension-fönstret stängdes')
   }
 
   const showDemo = () => {
@@ -233,7 +244,7 @@ export function MinPension() {
                 <ol className="mb-[18px] mt-0 pl-[18px] leading-[1.8]">
                   <li>Logga in med BankID i fönstret som öppnas.</li>
                   <li>Stanna på översikten där din intjänade pension visas.</li>
-                  <li>Saldo läser av beloppen automatiskt. Granska och spara.</li>
+                  <li>Saldo läser av beloppen direkt och stänger fönstret. Granska och spara.</li>
                 </ol>
                 <Button variant="primary" className="h-[34px]" onClick={open}>
                   Öppna minPension
@@ -269,7 +280,7 @@ export function MinPension() {
                   </div>
                   <div className="max-w-[380px]">
                     <div className="text-[15px] font-semibold">Logga in och visa dina pensioner</div>
-                    <p className="mb-3.5 mt-1.5 text-[12.5px] text-text2">Välj Mobilt BankID på minPensions sida. När översikten med dina pensioner syns läser Saldo av beloppen automatiskt. Händer inget kan du klicka på knappen nedan.</p>
+                    <p className="mb-3.5 mt-1.5 text-[12.5px] text-text2">Välj Mobilt BankID på minPensions sida. Så fort översikten med dina pensioner syns läser Saldo av beloppen och stänger fönstret. Händer inget kan du klicka på knappen nedan.</p>
                     <Waiting>Väntar på att dina pensioner ska synas…</Waiting>
                     <div className="mt-4 flex gap-2">
                       <Button variant="primary" className="h-8" onClick={read}>
@@ -305,6 +316,11 @@ export function MinPension() {
 
           {step === 4 && result && (
             <>
+              {readOk && !demo && (
+                <Banner level="info" title="Inläsningen lyckades.">
+                  {result.pensions.length} {result.pensions.length === 1 ? 'pension' : 'pensioner'} lästes från minPension {fetchedAt.slice(11)}. Fönstret har stängts och inloggningen avslutats. Kontrollera värdena och spara.
+                </Banner>
+              )}
               <div className="flex items-end gap-3">
                 <div className="flex-1">
                   <h2 className="m-0 text-title2 font-semibold">Det här hittade vi</h2>
@@ -403,7 +419,7 @@ export function MinPension() {
                       Spara felsökningsfil
                     </Button>
                     <span className="flex-1" />
-                    <Button onClick={() => (setStep(2), bridge.openMinPension())}>Läs av igen</Button>
+                    <Button onClick={open}>Läs av igen</Button>
                   </>
                 )}
                 <Button onClick={discard}>Kasta</Button>

@@ -133,27 +133,35 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
     let busy = false
     let sentKey = ''
     let prevKey = ''
-    poll = setInterval(async () => {
-      if (busy || !win || win.isDestroyed() || wc.isLoading()) return
+    const tryRead = async () => {
+      if (busy || !win || win.isDestroyed()) return
       busy = true
       try {
         const page = await readPage()
         const r = buildResult(page, captured)
         const key = r.pensions.map((x) => `${x.name}:${x.value}`).join('|')
-        // Skicka när översikten känns igen, annars först när samma resultat setts två gånger (sidan klar).
+        // Översikten känns igen direkt; andra sidor när samma resultat setts två gånger i rad (sidan klar).
         const stable = key === prevKey
         prevKey = key
         if (r.pensions.length && key !== sentKey && (r.overview || stable)) {
           sentKey = key
           lastPage = page
           send(owner, 'found', r)
+          // Klart: stäng fönstret, vilket också raderar inloggningssessionen.
+          if (poll) clearInterval(poll)
+          poll = null
+          setTimeout(close, 150)
         }
       } catch {
         /* sidan byts just nu */
       } finally {
         busy = false
       }
-    }, 2000)
+    }
+    // Läs så fort en sida har laddat klart, och därefter tätt medan sidan ritar upp sina värden.
+    wc.on('did-finish-load', () => void tryRead())
+    wc.on('did-navigate-in-page', () => void tryRead())
+    poll = setInterval(() => void tryRead(), 600)
     win.on('closed', () => {
       if (poll) clearInterval(poll)
       poll = null

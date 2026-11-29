@@ -264,25 +264,65 @@ export function Installningar() {
         </div>
       </main>
       <Dialog open={!!confirm} onClose={() => setConfirm(null)} title={confirm === 'empty' ? 'Rensa all data?' : 'Återställ exempeldata?'}>
-        <p className="mb-[18px] mt-2 text-text2">
-          {confirm === 'empty' ? `${formatNumber(d.transactions.length)} transaktioner, ${d.accounts.length} konton och ${d.rules.length} regler tas bort. Inställningarna finns kvar.` : `Nuvarande ${formatNumber(d.transactions.length)} transaktioner ersätts med exempeldata.`}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button onClick={() => setConfirm(null)}>Avbryt</Button>
-          <Button
-            variant={confirm === 'empty' ? 'danger' : 'primary'}
-            onClick={() => {
-              resetData(confirm === 'empty' ? 'empty' : 'example')
-              toastOk(confirm === 'empty' ? 'All data är rensad' : 'Exempeldata är återställd')
-              setConfirm(null)
-            }}
-          >
-            {confirm === 'empty' ? `Ta bort ${formatNumber(d.transactions.length)} transaktioner` : 'Återställ'}
-          </Button>
-        </div>
+        {(() => {
+          const items = dataSummary(d)
+          const empty = confirm === 'empty'
+          return (
+            <>
+              <p className="mb-2 mt-2 text-text2">{empty ? (items.length ? 'Det här tas bort från den här datorn:' : 'Det finns inga konton, transaktioner eller pensioner sparade.') : items.length ? 'Det här ersätts med påhittad exempeldata:' : 'Appen fylls med påhittad exempeldata.'}</p>
+              {items.length > 0 && (
+                <ul className="m-0 mb-3 flex flex-col gap-1 pl-[18px] text-[13px]">
+                  {items.map((it) => (
+                    <li key={it.label}>
+                      <strong className="num font-semibold">{it.label}</strong>
+                      {it.sub && <span className="num text-text2"> · {it.sub}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mb-[18px] mt-0 text-small text-text3">Inställningarna, Enable Banking-nyckeln och skattesatserna finns kvar. {empty ? 'Det går inte att ångra. Exportera gärna först (JSON).' : ''}</p>
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => setConfirm(null)}>Avbryt</Button>
+                <Button
+                  variant={empty ? 'danger' : 'primary'}
+                  disabled={empty && !items.length}
+                  onClick={() => {
+                    resetData(empty ? 'empty' : 'example')
+                    toastOk(empty ? `All data är rensad${items.length ? ': ' + items.map((i) => i.label).join(', ') : ''}` : 'Exempeldata är återställd')
+                    setConfirm(null)
+                  }}
+                >
+                  {empty ? 'Rensa all data' : 'Återställ exempeldata'}
+                </Button>
+              </div>
+            </>
+          )
+        })()}
       </Dialog>
     </>
   )
+}
+
+/** Vad som finns sparat, i klartext, för bekräftelsedialogerna. Bara det som finns tas med. */
+function dataSummary(d: AppData): { label: string; sub?: string }[] {
+  const n = (x: number, one: string, many: string) => `${formatNumber(x)} ${x === 1 ? one : many}`
+  const out: { label: string; sub?: string }[] = []
+  if (d.transactions.length) out.push({ label: n(d.transactions.length, 'transaktion', 'transaktioner'), sub: d.imports.length ? n(d.imports.length, 'import', 'importer') : undefined })
+  if (d.accounts.length) out.push({ label: n(d.accounts.length, 'konto', 'konton'), sub: d.accounts.map((a) => a.name).slice(0, 3).join(', ') + (d.accounts.length > 3 ? ' …' : '') })
+  if (d.rules.length) out.push({ label: n(d.rules.length, 'kategoriseringsregel', 'kategoriseringsregler') })
+  if (d.profiles.length) out.push({ label: n(d.profiles.length, 'importprofil', 'importprofiler') })
+  const last = d.snapshots[d.snapshots.length - 1]
+  if (last) {
+    const withValue = d.pensions.filter((p) => d.snapshots.some((s) => s.values[p.id]))
+    const total = Object.values(last.values).reduce((a, v) => a + v.value, 0)
+    out.push({
+      label: `Pensionsdata: ${n(withValue.length, 'pension', 'pensioner')} och ${n(d.snapshots.length, 'hämtning', 'hämtningar')} från minPension`,
+      sub: `senast ${last.fetchedAt.slice(0, 10)}, totalt ${formatNumber(Math.round(total))} kr`
+    })
+  }
+  if (d.privateAssets.length) out.push({ label: n(d.privateAssets.length, 'privat tillgång', 'privata tillgångar'), sub: d.privateAssets.map((a) => a.name).join(', ') })
+  out.push({ label: 'Pensionsplaneringens scenarier', sub: 'återställs till standard' })
+  return d.transactions.length || d.accounts.length || last || d.privateAssets.length ? out : []
 }
 
 function PctRow({ id, label, v, onCommit, unit, decimals = 2, w = 80 }: { id: string; label: string; v: number; onCommit: (v: number) => void; unit: string; decimals?: number; w?: number }) {
