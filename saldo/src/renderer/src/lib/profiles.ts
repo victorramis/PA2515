@@ -46,11 +46,11 @@ export const profileApi = {
   async list(): Promise<ProfileList> {
     return window.saldo ? window.saldo.profiles.list() : lsRead()
   },
-  async create(name: string): Promise<ProfileInfo> {
-    if (window.saldo) return window.saldo.profiles.create(name)
+  async create(name: string, demo = false): Promise<ProfileInfo> {
+    if (window.saldo) return window.saldo.profiles.create(name, demo)
     const list = lsRead()
     const used = new Set(list.profiles.map((p) => p.color))
-    const p: ProfileInfo = { id: newId(), name: name.trim().slice(0, 40) || 'Ny användare', color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], createdAt: today() }
+    const p: ProfileInfo = { id: newId(), name: name.trim().slice(0, 40) || 'Ny användare', color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], createdAt: today(), ...(demo ? { demo: true } : {}) }
     list.profiles.push(p)
     lsWrite(list)
     return p

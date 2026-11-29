@@ -33,6 +33,8 @@ interface State {
   init: () => Promise<void>
   openProfile: (id: string) => Promise<void>
   createProfile: (name: string) => Promise<void>
+  /** Öppnar demoanvändaren (skapas med exempeldata om den saknas). */
+  openDemo: () => Promise<void>
   renameProfile: (id: string, name: string) => Promise<void>
   removeProfile: (id: string) => Promise<void>
   switchUser: () => Promise<void>
@@ -80,6 +82,14 @@ function persistUi(s: Pick<State, 'theme' | 'period'>) {
   }
 }
 
+/** Skapar demoanvändaren med två års påhittad exempeldata. */
+async function createDemo(): Promise<string> {
+  const p = await profileApi.create('Demo', true)
+  await profileApi.open(p.id)
+  await profileApi.save(JSON.stringify({ data: seedData(), onboarded: true }))
+  return p.id
+}
+
 const clone = <T,>(x: T): T => structuredClone(x)
 const nowTime = () => {
   const d = new Date()
@@ -114,9 +124,7 @@ export const useStore = create<State>((set, get) => ({
     let list = await profileApi.list()
     // ?demo (webbläsarläget): en användare med exempeldata.
     if (new URLSearchParams(location.search).has('demo') && !list.profiles.length) {
-      const p = await profileApi.create('Demo')
-      await profileApi.open(p.id)
-      await profileApi.save(JSON.stringify({ data: seedData(), onboarded: true }))
+      await createDemo()
       list = await profileApi.list()
     }
     set({ theme, systemDark, profiles: list.profiles })
@@ -158,6 +166,12 @@ export const useStore = create<State>((set, get) => ({
   createProfile: async (name) => {
     const p = await profileApi.create(name)
     await get().openProfile(p.id)
+  },
+
+  openDemo: async () => {
+    await flush()
+    const id = get().profiles.find((p) => p.demo)?.id ?? (await createDemo())
+    await get().openProfile(id)
   },
 
   renameProfile: async (id, name) => {

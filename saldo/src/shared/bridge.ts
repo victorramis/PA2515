@@ -18,6 +18,8 @@ export interface ProfileInfo {
   id: string
   name: string
   color: string
+  /** Demoanvändare med påhittad exempeldata, för att visa Saldo. */
+  demo?: boolean
   createdAt: string
   lastOpened?: string
 }
@@ -32,7 +34,7 @@ export interface SaldoBridge {
   /** Användare. Varje användare har egen krypterad data och egen banknyckel. */
   profiles: {
     list(): Promise<ProfileList>
-    create(name: string): Promise<ProfileInfo>
+    create(name: string, demo?: boolean): Promise<ProfileInfo>
     rename(id: string, name: string): Promise<ProfileList>
     remove(id: string): Promise<ProfileList>
     /** Gör användaren aktiv och returnerar dess sparade data (null om ny). */

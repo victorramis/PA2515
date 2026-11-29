@@ -156,6 +156,12 @@ export function Installningar() {
                 onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
               />
             </Row>
+            {profile?.demo && (
+              <Row>
+                <Label title="Demoanvändare" sub="Innehåller påhittad exempeldata för att visa Saldo. Återställ för att börja om med orörd exempeldata inför nästa visning." />
+                <Button onClick={() => setConfirm('example')}>Återställ exempeldata</Button>
+              </Row>
+            )}
             <Row>
               <Label title="Byt användare" sub={`${profiles.length} ${profiles.length === 1 ? 'användare' : 'användare'} på den här datorn. Varje användare har egen data.`} />
               <Button onClick={() => switchUser()}>Byt användare…</Button>

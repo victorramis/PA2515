@@ -76,7 +76,7 @@ export function Sidebar() {
         <Logo />
         <div className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="text-[14px] font-[650]">Saldo</span>
-          <span className="truncate text-small text-text2">{profile?.name ?? ''} · byt användare</span>
+          <span className="truncate text-small text-text2">{profile?.name ?? ''}{profile?.demo ? ' (demo)' : ''} · byt användare</span>
         </div>
         {profile && (
           <span aria-hidden="true" className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-[10px] font-semibold text-white" style={{ background: profile.color }}>

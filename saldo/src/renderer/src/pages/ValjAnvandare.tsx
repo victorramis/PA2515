@@ -10,7 +10,8 @@ import type { ProfileInfo } from '../../../shared/bridge'
 
 /** Startskärm: välj användare, lägg till eller ta bort. Ingen extra inloggning. */
 export function ValjAnvandare() {
-  const { profiles, openProfile, createProfile, removeProfile, setTheme } = useStore()
+  const { profiles, openProfile, openDemo, createProfile, removeProfile, setTheme } = useStore()
+  const hasDemo = profiles.some((p) => p.demo)
   const dark = useStore(isDark)
   const [adding, setAdding] = useState(profiles.length === 0)
   const [name, setName] = useState('')
@@ -48,13 +49,14 @@ export function ValjAnvandare() {
                 type="button"
                 onClick={() => !editing && openProfile(p.id)}
                 aria-label={editing ? undefined : `Öppna ${p.name}`}
-                className="card flex w-[168px] cursor-pointer flex-col items-center gap-2.5 px-4 pb-4 pt-5 text-text hover:border-accent disabled:cursor-default"
+                className="card flex h-full w-[168px] cursor-pointer flex-col items-center gap-2.5 px-4 pb-4 pt-5 text-text hover:border-accent disabled:cursor-default"
                 disabled={editing}
               >
                 <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full text-[22px] font-semibold text-white" style={{ background: p.color }}>
                   {initials(p.name)}
                 </span>
                 <span className="max-w-full truncate text-[14px] font-semibold">{p.name}</span>
+                {p.demo && <span className="-mt-1.5 rounded-full bg-accent-soft px-2 py-px text-small font-medium text-accent">Exempeldata</span>}
                 <span className="num text-small text-text3">{p.lastOpened ? `Senast ${p.lastOpened.slice(0, 10)}` : 'Inte öppnad än'}</span>
               </button>
               {editing && (
@@ -106,11 +108,27 @@ export function ValjAnvandare() {
             ))}
         </div>
 
-        {profiles.length > 0 && (
-          <Button variant="ghost" onClick={() => (setEditing(!editing), setAdding(false))}>
-            {editing ? 'Klar' : 'Hantera användare'}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {!hasDemo && !editing && (
+            <Button
+              variant="ghost"
+              title="Skapar en användare med två års påhittad privatekonomi, för att visa vad Saldo kan"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true)
+                await openDemo()
+                setBusy(false)
+              }}
+            >
+              Lägg till demoanvändare
+            </Button>
+          )}
+          {profiles.length > 0 && (
+            <Button variant="ghost" onClick={() => (setEditing(!editing), setAdding(false))}>
+              {editing ? 'Klar' : 'Hantera användare'}
+            </Button>
+          )}
+        </div>
       </main>
 
       <Dialog open={!!remove} onClose={() => setRemove(null)} title={remove ? `Ta bort ${remove.name}?` : ''}>

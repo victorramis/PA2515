@@ -5,7 +5,7 @@ const api: SaldoBridge = {
   platform: process.platform,
   profiles: {
     list: () => ipcRenderer.invoke('profiles:list'),
-    create: (name) => ipcRenderer.invoke('profiles:create', name),
+    create: (name, demo) => ipcRenderer.invoke('profiles:create', name, !!demo),
     rename: (id, name) => ipcRenderer.invoke('profiles:rename', id, name),
     remove: (id) => ipcRenderer.invoke('profiles:delete', id),
     open: (id) => ipcRenderer.invoke('profiles:open', id)

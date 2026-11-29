@@ -69,7 +69,7 @@ I webbläsarläget (`npm run dev:web`) går avläsningen inte att göra; där ka
 
 ## Flera användare
 
-Varje användare har egna konton, transaktioner, regler, pensioner, inställningar och egen Enable Banking-nyckel. Med en enda användare öppnas Saldo direkt; med flera visas ”Vem använder Saldo?” vid start. Byt användare via namnet överst i sidofältet, ⌘K → ”Byt användare” eller Inställningar → Användare. Där kan du också byta namn eller ta bort användaren. Nya användare skapas och tas bort i användarväljaren (”Hantera användare”).
+Varje användare har egna konton, transaktioner, regler, pensioner, inställningar och egen Enable Banking-nyckel. Med en enda användare öppnas Saldo direkt; med flera visas ”Vem använder Saldo?” vid start. Byt användare via namnet överst i sidofältet, ⌘K → ”Byt användare” eller Inställningar → Användare. Där kan du också byta namn eller ta bort användaren. Nya användare skapas och tas bort i användarväljaren (”Hantera användare”). ”Lägg till demoanvändare” (eller ⌘K → ”Öppna demoanvändaren”) skapar en användare med två års påhittad exempeldata för att visa Saldo; den återställs under Inställningar → Användare.
 
 Data sparas krypterat i `~/Library/Application Support/Saldo/profiles/`. Befintlig data från en äldre version flyttas automatiskt till en första användare med Mac-användarens namn.
 

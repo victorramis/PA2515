@@ -60,10 +60,10 @@ export function readProfiles(): ProfileList {
 export function registerProfiles(decrypt: (b: Buffer) => string, encrypt: (s: string) => Buffer) {
   ipcMain.handle('profiles:list', () => readProfiles())
 
-  ipcMain.handle('profiles:create', (_e, name: string): ProfileInfo => {
+  ipcMain.handle('profiles:create', (_e, name: string, demo?: boolean): ProfileInfo => {
     const list = readProfiles()
     const used = new Set(list.profiles.map((p) => p.color))
-    const p: ProfileInfo = { id: randomUUID(), name: name.trim().slice(0, 40) || 'Ny användare', color: COLORS.find((c) => !used.has(c)) ?? COLORS[list.profiles.length % COLORS.length], createdAt: new Date().toISOString().slice(0, 10) }
+    const p: ProfileInfo = { id: randomUUID(), name: name.trim().slice(0, 40) || 'Ny användare', color: COLORS.find((c) => !used.has(c)) ?? COLORS[list.profiles.length % COLORS.length], createdAt: new Date().toISOString().slice(0, 10), ...(demo ? { demo: true } : {}) }
     list.profiles.push(p)
     write(list)
     return p
