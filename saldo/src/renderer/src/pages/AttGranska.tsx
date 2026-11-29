@@ -35,8 +35,41 @@ export function AttGranska() {
   }, [cur?.id])
 
   const sugg = cur ? (cur.suggestions?.length ? cur.suggestions : aiSuggest(cur)) : []
-  const rest = QUICK.filter((id) => !sugg.some((s) => s.categoryId === id) && c.byId.has(id)).slice(0, 6)
+  const [q, setQ] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
+  // Hur ofta varje kategori används (för att visa de vanligaste först), separat för utgifter och inkomster.
+  const usage = useMemo(() => {
+    const m = { out: new Map<string, number>(), in: new Map<string, number>() }
+    for (const t of d.transactions) {
+      if (!t.categoryId || t.source === 'ai') continue
+      const mm = t.amount < 0 ? m.out : m.in
+      mm.set(t.categoryId, (mm.get(t.categoryId) ?? 0) + 1)
+    }
+    return m
+  }, [d.transactions])
+  const income = !!cur && cur.amount > 0
+  const fits = (id: string) => {
+    const t = c.byId.get(id)?.type
+    return income ? t !== 'utgift' : t !== 'inkomst'
+  }
+  const used = income ? usage.in : usage.out
+  const leafIds = c.leaves.map((l) => l.id)
+  const rest = [...leafIds.filter((id) => used.has(id)).sort((a, b) => used.get(b)! - used.get(a)!), ...QUICK, ...leafIds]
+    .filter((id, i, arr) => arr.indexOf(id) === i && c.byId.has(id) && fits(id) && !sugg.some((s) => s.categoryId === id))
+    .slice(0, 6)
   const options = [...sugg.map((s) => s.categoryId), ...rest]
+  // Alla valbara kategorier grupperade under huvudkategori, passande typ först.
+  const groups = useMemo(() => {
+    const tops = c.cats.filter((k) => !k.parentId)
+    return tops
+      .map((top) => ({ top, items: c.leaves.filter((l) => l.id === top.id || l.parentId === top.id) }))
+      .filter((g) => g.items.length)
+  }, [c])
+  const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const shown = groups
+    .map((g) => ({ ...g, items: q.trim() ? g.items.filter((l) => fold(l.name).includes(fold(q.trim())) || fold(g.top.name).includes(fold(q.trim()))) : g.items }))
+    .filter((g) => g.items.length)
+    .sort((a, b) => Number(fits(b.top.id)) - Number(fits(a.top.id)))
 
   const finish = (t: Transaction, catId: string) => {
     let extra = 0
@@ -57,6 +90,12 @@ export function AttGranska() {
     if (!cur) return
     const k = e.key
     if (e.metaKey || e.ctrlKey || e.altKey) return
+    if ((e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type === 'search') return
+    if (k === '/') {
+      e.preventDefault()
+      searchRef.current?.focus()
+      return
+    }
     if (/^[1-9]$/.test(k)) {
       const id = options[Number(k) - 1]
       if (id) {
@@ -201,16 +240,64 @@ export function AttGranska() {
                   ))}
                 </div>
               </section>
-              <section aria-label="Alla kategorier">
-                <h2 className="mb-2 mt-0 text-label font-semibold text-text2">Eller välj kategori</h2>
+              <section aria-label="Vanliga kategorier">
+                <h2 className="mb-2 mt-0 text-label font-semibold text-text2">{used.size ? 'Dina vanligaste' : 'Vanliga kategorier'}</h2>
                 <div className="grid grid-cols-3 gap-2">
                   {rest.map((id, i) => (
                     <Button key={id} onClick={() => finish(cur, id)} className="h-9 justify-start gap-2.5">
-                      <kbd>{i + 4}</kbd>
+                      <kbd>{sugg.length + i + 1}</kbd>
                       <span className="h-2 w-2 rounded-sm" style={{ background: c.hex(id) }} />
-                      {c.name(id)}
+                      <span className="truncate">{c.name(id)}</span>
                     </Button>
                   ))}
+                </div>
+              </section>
+              <section aria-label="Alla kategorier">
+                <div className="mb-2 flex items-center gap-3">
+                  <h2 className="m-0 flex-1 text-label font-semibold text-text2">Alla kategorier</h2>
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    className="f h-7 w-[200px]"
+                    placeholder="Sök kategori  /"
+                    aria-label="Sök kategori"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    onKeyDown={(e) => {
+                      const all = shown.flatMap((g) => g.items)
+                      if (e.key === 'Enter' && all.length && q.trim()) {
+                        e.preventDefault()
+                        setQ('')
+                        finish(cur, all[0].id)
+                      } else if (e.key === 'Escape') {
+                        setQ('')
+                        mainRef.current?.focus()
+                      }
+                    }}
+                  />
+                </div>
+                <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3">
+                  {shown.map((g) => (
+                    <div key={g.top.id} className="flex items-start gap-3" style={{ opacity: fits(g.top.id) ? 1 : 0.6 }}>
+                      <span className="flex w-[130px] flex-none items-center gap-2 pt-[5px] text-label font-semibold text-text2">
+                        <span className="h-2 w-2 flex-none rounded-sm" style={{ background: c.hex(g.top.id) }} />
+                        <span className="truncate">{g.top.name}</span>
+                      </span>
+                      <div className="flex flex-1 flex-wrap gap-1.5">
+                        {g.items.map((l) => (
+                          <button
+                            key={l.id}
+                            type="button"
+                            onClick={() => (setQ(''), finish(cur, l.id))}
+                            className="h-7 cursor-pointer rounded-full border border-line bg-surface px-3 text-[12.5px] text-text hover:border-accent hover:bg-accent-soft"
+                          >
+                            {l.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {!shown.length && <div className="text-[12.5px] text-text2">Ingen kategori matchar ”{q}”. Skapa nya kategorier under Kategorier.</div>}
                 </div>
               </section>
               <div className="flex flex-wrap items-center gap-4">
@@ -226,7 +313,7 @@ export function AttGranska() {
                 </Button>
               </div>
               <div className="text-small text-text3">
-                Tangenter: <kbd>1</kbd>–<kbd>9</kbd> väljer kategori · <kbd>↑</kbd> <kbd>↓</kbd> byter transaktion · <kbd>⌘Z</kbd> ångrar
+                Tangenter: <kbd>1</kbd>–<kbd>9</kbd> väljer kategori · <kbd>/</kbd> söker kategori · <kbd>↑</kbd> <kbd>↓</kbd> byter transaktion · <kbd>⌘Z</kbd> ångrar
               </div>
             </div>
           ) : (
