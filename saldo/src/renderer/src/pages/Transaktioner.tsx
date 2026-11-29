@@ -11,6 +11,7 @@ import { applySimilar, countSimilar, propagate, runRule, saveText, setManual, si
 import { ruleLabel, SOURCE_TITLE, UNCERTAIN_BELOW } from '@/lib/categorize'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, parseAmount } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
+import { ownTransfers } from '@/lib/analytics'
 import type { CatSource, Rule, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
@@ -58,6 +59,14 @@ export function Transaktioner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sp])
 
+  const hideTr = !!d.settings.hideTransfers
+  const setHideTr = (v: boolean) => update((x) => void (x.settings.hideTransfers = v))
+  // Väljer man själv en överföringskategori i filtret visas de ändå.
+  const transferCatPicked = !!cat && c.main(cat)?.type === 'överföring'
+  const hiddenTr = useMemo(
+    () => (hideTr && !transferCatPicked ? d.transactions.filter((t) => (allPeriods || monthKey(t.date) === period) && (!acct || t.accountId === acct) && ownTransfers(t, c)).length : 0),
+    [d.transactions, hideTr, transferCatPicked, allPeriods, period, acct, c]
+  )
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()
     const amt = parseAmount(s)
@@ -69,6 +78,7 @@ export function Transaktioner() {
         if (catSet && !catSet.has(t.categoryId ?? '')) return false
         if (src && t.source !== src) return false
         if (onlyUncat && t.categoryId) return false
+        if (hideTr && !transferCatPicked && ownTransfers(t, c)) return false
         if (s) {
           const inText = t.description.toLowerCase().includes(s) || t.raw.toLowerCase().includes(s)
           const inAmt = amt !== null && Math.abs(Math.abs(t.amount) - Math.abs(amt)) < 0.005
@@ -77,7 +87,7 @@ export function Transaktioner() {
         return true
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-  }, [d.transactions, q, acct, cat, src, onlyUncat, allPeriods, period, c.cats])
+  }, [d.transactions, q, acct, cat, src, onlyUncat, allPeriods, period, c, hideTr, transferCatPicked])
 
   const v = useVirtualizer({ count: rows.length, getScrollElement: () => scrollRef.current, estimateSize: () => ROW, overscan: 12 })
   const selTx = sel ? d.transactions.find((t) => t.id === sel) ?? null : null
@@ -268,6 +278,9 @@ export function Transaktioner() {
               <label className="flex items-center gap-1.5 text-[12.5px]">
                 <input type="checkbox" checked={allPeriods} onChange={() => setAllPeriods(!allPeriods)} /> Alla perioder
               </label>
+              <label className="flex items-center gap-1.5 text-[12.5px]" title="Överföringar mellan dina egna konton (kategorin Överföringar) visas inte i listan. Inställningen sparas.">
+                <input type="checkbox" checked={hideTr} onChange={() => setHideTr(!hideTr)} /> Dölj egna överföringar
+              </label>
               <span className="flex-1" />
               <span className="num text-label text-text2">{rows.length} transaktioner</span>
               {uncatVisible.length > 0 && (
@@ -381,6 +394,11 @@ export function Transaktioner() {
             <span><span className="src">I</span> inlärd</span>
             <span><span className="src">AI</span> AI-förslag</span>
             <span className="flex-1" />
+            {hiddenTr > 0 && (
+              <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[inherit] text-accent" onClick={() => setHideTr(false)}>
+                {hiddenTr} {hiddenTr === 1 ? 'överföring' : 'överföringar'} mellan egna konton dolda · visa
+              </button>
+            )}
             <span className="text-text3">⌘-klick eller ⇧-klick markerar flera</span>
             <span className="num">Summa visade: {kr(sum, { decimals: 2, sign: true })}</span>
           </div>

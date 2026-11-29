@@ -130,6 +130,8 @@ export interface PrivateAsset {
 }
 
 export interface Settings {
+  /** Dölj överföringar mellan egna konton i transaktionslistorna. */
+  hideTransfers?: boolean
   birthYear: number
   municipality: string
   taxRate: number

@@ -5,7 +5,7 @@ import { Topbar } from '@/components/layout/Topbar'
 import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
 import { CategoryChip } from '@/components/ui/category-chip'
 import { Banner, Bar as Meter, Card, CardTitle, EmptyState, Skeleton } from '@/components/ui/primitives'
-import { accountBalance, balanceAt, monthFlows, spendByMain } from '@/lib/analytics'
+import { accountBalance, balanceAt, monthFlows, ownTransfers, spendByMain } from '@/lib/analytics'
 import { needsReview } from '@/lib/categorize'
 import { addDays, cap, daysBetween, formatPct, isoDate, monthKey, monthLabel, shiftMonth } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
@@ -37,7 +37,7 @@ export function Oversikt() {
 
   const queue = d.transactions.filter(needsReview).length
   const soon = d.accounts.filter((a) => a.kind === 'bank' && a.consentUntil && daysBetween(today, a.consentUntil) <= d.settings.consentReminder)
-  const recent = useMemo(() => [...d.transactions].filter((t) => monthKey(t.date) <= period).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6), [d.transactions, period])
+  const recent = useMemo(() => [...d.transactions].filter((t) => monthKey(t.date) <= period && !(d.settings.hideTransfers && ownTransfers(t, c))).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6), [d.transactions, period, d.settings.hideTransfers, c])
   const monthName = monthLabel(period, 'name')
   const daysLeft = isCurrent ? daysBetween(today, isoDate(new Date(Number(period.slice(0, 4)), Number(period.slice(5)), 0))) : 0
 
