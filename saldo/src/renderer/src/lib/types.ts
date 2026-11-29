@@ -84,7 +84,7 @@ export interface ColumnMapping {
 export interface ImportProfile {
   id: string
   name: string
-  format: 'csv' | 'xlsx'
+  format: 'csv' | 'xlsx' | 'pdf'
   delimiter?: string
   signPlus: boolean // köp som plus i filen
   accountId: string

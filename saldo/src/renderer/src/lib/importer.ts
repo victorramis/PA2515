@@ -9,7 +9,7 @@ export const ROLES: ColumnRole[] = ['Datum', 'Beskrivning', 'Belopp', 'Saldo', '
 
 export interface ParsedFile {
   fileName: string
-  kind: 'csv' | 'xlsx'
+  kind: 'csv' | 'xlsx' | 'pdf'
   sheet?: string
   delimiter?: string
   headerRow: number // 1-baserad rad i filen

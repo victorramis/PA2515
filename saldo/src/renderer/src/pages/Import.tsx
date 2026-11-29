@@ -10,6 +10,7 @@ import { autoCategorize, needsReview } from '@/lib/categorize'
 import { formatNumber, isoDate, isoDateTime } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
 import { buildPreview, detect, mappingFromColumns, matchProfile, parseFile, ROLES, type ColumnGuess, type ColumnRole, type ParsedFile } from '@/lib/importer'
+import { openingFrom, parsePdfStatement, type PdfStatement } from '@/lib/pdf-statement'
 import type { ImportProfile, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
@@ -31,6 +32,8 @@ export function Import() {
   const [saveProfile, setSaveProfile] = useState(true)
   const [dragOver, setDragOver] = useState(false)
   const [confirmUndo, setConfirmUndo] = useState(false)
+  const [pdf, setPdf] = useState<PdfStatement | null>(null)
+  const [reading, setReading] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const presetAccount = useRef<string | null>(null)
 
@@ -41,12 +44,21 @@ export function Import() {
     }
   }, [sp, setSp])
 
-  const load = (name: string, data: ArrayBuffer) => {
+  const load = async (name: string, data: ArrayBuffer) => {
     try {
-      const p = parseFile(name, data)
+      let p: ParsedFile
+      let st: PdfStatement | null = null
+      if (/\.pdf$/i.test(name)) {
+        setReading(name)
+        st = await parsePdfStatement(name, data).finally(() => setReading(null))
+        p = st.file
+      } else p = parseFile(name, data)
       if (!p.rows.length) throw new Error(`”${name}” innehåller inga transaktionsrader.`)
       const det = detect(p)
-      const prof = matchProfile(p, d.profiles)
+      // PDF-utdrag har samma rubriker hos alla banker: matcha på kontonumret i stället.
+      const pdfAcct = st?.accountNo ? d.accounts.find((a) => a.meta.includes(st!.accountNo!)) : undefined
+      const prof = st ? (pdfAcct ? d.profiles.find((x) => x.format === 'pdf' && x.accountId === pdfAcct.id) ?? null : null) : matchProfile(p, d.profiles)
+      setPdf(st)
       let c = det.columns
       if (prof) {
         // Sparad profil vinner över gissningen.
@@ -58,7 +70,7 @@ export function Import() {
       setProfile(prof)
       setSignPlus(prof ? prof.signPlus : det.signPlus)
       setSignReason(prof ? `Profilen ”${prof.name}” säger att köp är ${prof.signPlus ? 'plus' : 'minus'}. ${det.signReason}` : det.signReason)
-      setAccountId(presetAccount.current ?? prof?.accountId ?? '__new')
+      setAccountId(presetAccount.current ?? prof?.accountId ?? pdfAcct?.id ?? '__new')
       setStage({ s: 'preview' })
     } catch (e) {
       setStage({ s: 'error', name, msg: (e as Error).message })
@@ -67,7 +79,7 @@ export function Import() {
 
   const pick = async () => {
     if (window.saldo) {
-      const f = await window.saldo.pickFile(['csv', 'xlsx', 'xls', 'txt'])
+      const f = await window.saldo.pickFile(['csv', 'xlsx', 'xls', 'txt', 'pdf'])
       if (f) load(f.name, f.data)
     } else inputRef.current?.click()
   }
@@ -84,7 +96,11 @@ export function Import() {
       if (acct === '__new') {
         acct = uid('a')
         const base = file.fileName.replace(/\.[^.]+$/, '')
-        x.accounts.push({ id: acct, name: base.replace(/[-_]/g, ' ').replace(/^./, (ch) => ch.toUpperCase()), bank: '', logo: base.slice(0, 2).toUpperCase(), logoBg: '#7A8691', kind: 'csv', meta: 'CSV-import', openingBalance: 0, updatedAt: '' })
+        if (pdf) {
+          // Kontot får bankens namn, kontonumret och ingående saldo från utdraget.
+          const bank = pdf.bank.replace(/\s+(AB|ASA|plc)$/i, '')
+          x.accounts.push({ id: acct, name: bank ? `${bank}${pdf.accountNo ? ' ' + pdf.accountNo.slice(-4) : ''}` : base, bank: pdf.bank, logo: (bank || base).slice(0, 2).toUpperCase(), logoBg: '#7A8691', kind: 'csv', meta: `PDF-import${pdf.accountNo ? ' · ' + pdf.accountNo : ''}`, openingBalance: openingFrom(pdf) ?? 0, updatedAt: '' })
+        } else x.accounts.push({ id: acct, name: base.replace(/[-_]/g, ' ').replace(/^./, (ch) => ch.toUpperCase()), bank: '', logo: base.slice(0, 2).toUpperCase(), logoBg: '#7A8691', kind: 'csv', meta: 'CSV-import', openingBalance: 0, updatedAt: '' })
       }
       const ids: string[] = []
       preview.rows.filter((r) => r.valid && !r.duplicate).forEach((r) => {
@@ -110,6 +126,7 @@ export function Import() {
 
   const reset = () => {
     setFile(null)
+    setPdf(null)
     setStage({ s: 'drop' })
   }
 
@@ -136,7 +153,7 @@ export function Import() {
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,.xlsx,.xls,.txt"
+          accept=".csv,.xlsx,.xls,.txt,.pdf"
           className="hidden"
           onChange={async (e) => {
             const f = e.target.files?.[0]
@@ -155,15 +172,15 @@ export function Import() {
               <span className="text-accent">
                 <Icon name="drop" size={34} stroke={1.6} />
               </span>
-              <span className="text-[16px] font-semibold">Dra in en CSV- eller Excel-fil hit</span>
+              <span className="text-[16px] font-semibold">{reading ? `Läser ${reading}…` : 'Dra in en CSV-, Excel- eller PDF-fil hit'}</span>
               <span className="text-text2">
-                eller <span className="text-accent">välj fil</span> · .csv, .xlsx, .xls
+                eller <span className="text-accent">välj fil</span> · .csv, .xlsx, .xls, .pdf (kontoutdrag)
               </span>
             </button>
             <div className="card flex items-center gap-3.5 px-4 py-3.5">
               <div className="flex-1">
                 <div className="font-semibold">Utan bankkoppling?</div>
-                <div className="text-[12.5px] text-text2">Exportera kontoutdrag som CSV från internetbanken och ladda upp dem här. Nya konton skapas direkt från filen, dubbletter hoppas över.</div>
+                <div className="text-[12.5px] text-text2">Exportera kontoutdrag som CSV, Excel eller PDF från internetbanken och ladda upp dem här. Nya konton skapas direkt från filen, dubbletter hoppas över.</div>
               </div>
               <Button
                 onClick={() => {
@@ -222,16 +239,25 @@ export function Import() {
           <div className="flex items-start gap-5">
             <div className="flex min-w-0 flex-1 flex-col gap-3.5">
               <div className="card flex items-center gap-3 px-4 py-3">
-                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-md text-[10px] font-bold text-white" style={{ background: file.kind === 'xlsx' ? '#1E7145' : '#5B6BD6' }}>
-                  {file.kind === 'xlsx' ? 'XLSX' : 'CSV'}
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-md text-[10px] font-bold text-white" style={{ background: file.kind === 'xlsx' ? '#1E7145' : file.kind === 'pdf' ? '#C4373A' : '#5B6BD6' }}>
+                  {file.kind.toUpperCase()}
                 </span>
                 <div className="flex-1">
                   <div className="font-semibold">{file.fileName}</div>
                   <div className="num text-label text-text2">
                     {file.rows.length} rader{file.sheet ? ` · blad ”${file.sheet}”` : ''}
-                    {file.delimiter ? ` · avgränsare ”${file.delimiter === '\t' ? 'tab' : file.delimiter}”` : ''} · rubrikrad {file.headerRow}
+                    {file.delimiter ? ` · avgränsare ”${file.delimiter === '\t' ? 'tab' : file.delimiter}”` : ''}
+                    {pdf ? ` · kontoutdrag${pdf.bank ? ` från ${pdf.bank}` : ''}${pdf.accountNo ? ` · konto ${pdf.accountNo}` : ''}` : ` · rubrikrad ${file.headerRow}`}
                   </div>
                 </div>
+                {pdf?.balanceCheck && (
+                  <span
+                    className={`chip border-transparent ${pdf.balanceCheck.ok === pdf.balanceCheck.of ? 'bg-pos-soft text-pos' : 'bg-warn-soft text-warn'}`}
+                    title="Saldo på varje rad jämförs med föregående rads saldo plus beloppet. Stämmer allt är belopp och tecken rätt utlästa."
+                  >
+                    {pdf.balanceCheck.ok === pdf.balanceCheck.of ? `Saldot stämmer på alla ${pdf.balanceCheck.of + 1} rader` : `Saldot stämmer på ${pdf.balanceCheck.ok} av ${pdf.balanceCheck.of} rader – granska`}
+                  </span>
+                )}
                 {profile && <span className="chip border-transparent bg-pos-soft text-pos">Matchar profil ”{profile.name}”</span>}
                 <Button onClick={reset}>Byt fil</Button>
               </div>

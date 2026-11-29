@@ -67,6 +67,10 @@ Tolkningen bygger inte på exakta CSS-klasser, men den är skriven utan tillgån
 
 I webbläsarläget (`npm run dev:web`) går avläsningen inte att göra; där kan granskningen visas med exempelvärden som inte sparas.
 
+## Importera PDF-kontoutdrag
+
+Under Import går det också att dra in kontoutdrag som PDF (t.ex. från Northmill). Saldo läser texten i PDF:en, bygger upp tabellen (datum, beskrivning, belopp, saldo – även separata uttag/insättning och radbrutna beskrivningar) och visar samma förhandsgranskning som för CSV. En saldokontroll visar att varje rads saldo stämmer med beloppen. Nya konton får bankens namn, kontonummer och rätt ingående saldo; nästa utdrag för samma kontonummer hamnar automatiskt på samma konto och dubbletter hoppas över. Skannade PDF:er (bilder) går inte att läsa.
+
 ## Flera användare
 
 Varje användare har egna konton, transaktioner, regler, pensioner, inställningar och egen Enable Banking-nyckel. Med en enda användare öppnas Saldo direkt; med flera visas ”Vem använder Saldo?” vid start. Byt användare via namnet överst i sidofältet, ⌘K → ”Byt användare” eller Inställningar → Användare. Där kan du också byta namn eller ta bort användaren. Nya användare skapas och tas bort i användarväljaren (”Hantera användare”). ”Lägg till demoanvändare” (eller ⌘K → ”Öppna demoanvändaren”) skapar en användare med två års påhittad exempeldata för att visa Saldo; den återställs under Inställningar → Användare.
