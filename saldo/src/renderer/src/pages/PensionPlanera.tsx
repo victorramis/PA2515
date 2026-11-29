@@ -12,6 +12,10 @@ import { useData, useStore } from '@/store'
 import { savingsAccounts } from './PensionOversikt'
 import { pensionBuckets } from '@/lib/pension-map'
 
+const MIN_R = 40
+const MAX_R = 70
+export const scenarioName = (R: number) => (R >= 60 ? `Jobba till ${R}` : `Sluta vid ${R}`)
+
 const PC = ['#2E7D8C', '#3E95CF', '#D9822B', '#8A5CC2']
 const WEALTH: [keyof SimRow, string, string][] = [
   ['penA', 'Allmän pension', '#2E7D8C'],
@@ -74,6 +78,18 @@ export function PensionPlanera() {
   }, [act, d.scenarios, keys])
 
   const set = (fn: (x: Scenario) => void) => update((x) => fn(x.scenarios[act]))
+  // Slutålder 40–70 år. Scenariots namn följer åldern; uttag från bolaget flyttar med om de började vid slutåldern.
+  const setR = (v: number) =>
+    set((x) => {
+      if (x.hFrom === x.R) {
+        // Hela uttagsperioden flyttar med och behåller sin längd.
+        const len = Math.max(0, x.hTo - x.hFrom)
+        x.hFrom = v
+        x.hTo = Math.min(90, v + len)
+      }
+      x.R = v
+      x.name = scenarioName(v)
+    })
 
   // KPI
   const rk = rows[ix(kAge)]
@@ -108,13 +124,13 @@ export function PensionPlanera() {
 
   const compare = useMemo(
     () =>
-      keys.map((k) => {
+      [...keys].sort((a, b) => d.scenarios[a].R - d.scenarios[b].R).map((k) => {
         const Z = d.scenarios[k]
         const T = simulate(Z, inp)
         const rr = T.rows
         const at = (a: number) => rr[Math.min(rr.length - 1, Math.max(0, a - age))]
         const rz = rr[Math.max(0, Z.R - age - 1)] ?? rr[0]
-        return { k, name: Z.name, R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? 'Till 95 år' : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).penGross / 12), w80: kr(at(80).w) }
+        return { k, name: scenarioName(Z.R), R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? 'Till 95 år' : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).penGross / 12), w80: kr(at(80).w) }
       }),
     [keys, d.scenarios, inp, hide] // eslint-disable-line react-hooks/exhaustive-deps
   )
@@ -127,10 +143,10 @@ export function PensionPlanera() {
       <div className="flex min-h-0 flex-1">
         <aside aria-label="Antaganden" className="w-[340px] flex-none overflow-auto border-r border-line bg-surface px-[18px] pb-6 pt-2">
           <div className="pb-0.5 pt-1.5 text-small text-text3">
-            Född {d.settings.birthYear} · {age} år · scenario ”{A.name}” · belopp i dagens penningvärde
+            Född {d.settings.birthYear} · {age} år · scenario ”{scenarioName(A.R)}” · belopp i dagens penningvärde
           </div>
           <Section title="Arbete och utgifter" color="#7A8691" sum={`slutar ${A.R} år`}>
-            <RangeField label="Ålder när jag slutar jobba" v={A.R} min={age + 1} max={70} step={1} unit="år" onChange={(v) => set((x) => ((x.R = v), x.hFrom === A.R && (x.hFrom = v)))} />
+            <RangeField label="Ålder när jag slutar jobba" v={A.R} min={MIN_R} max={MAX_R} step={1} unit="år" onChange={setR} />
             <RangeField label="Nettolön per månad, anställning" v={A.netEmp} min={0} max={150000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.netEmp = v))} />
             <RangeField label="Utgifter per månad medan jag jobbar" v={A.expW} min={5000} max={120000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expW = v))} />
             {avg12 > 0 && (
@@ -176,7 +192,7 @@ export function PensionPlanera() {
                   Uttagstid
                   <select className="f h-[26px] w-[146px]" value={String(pp.yrs)} onChange={(e) => set((x) => void (x.p[j].yrs = Number(e.target.value)))}>
                     <option value="0">Livsvarigt</option>
-                    {[5, 10, 15, 20, 25].map((y) => (
+                    {[5, 10, 15, 20, 25, 30].map((y) => (
                       <option key={y} value={y}>{y} år</option>
                     ))}
                   </select>
@@ -210,9 +226,17 @@ export function PensionPlanera() {
           </details>
         </aside>
 
-        <main className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-auto px-6 pb-7 pt-4">
+        <main className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-auto px-6 pb-7 pt-4 [&>*]:shrink-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Segmented label="Scenario" value={act} onChange={setAct} options={keys.map((k) => ({ value: k, label: d.scenarios[k].name }))} />
+            <Segmented label="Scenario" value={act} onChange={setAct} options={[...keys].sort((a, b) => d.scenarios[a].R - d.scenarios[b].R).map((k) => ({ value: k, label: scenarioName(d.scenarios[k].R) }))} />
+            <label className="flex items-center gap-1.5 text-label text-text2">
+              Slutar jobba vid
+              <select className="f num" value={A.R} onChange={(e) => setR(Number(e.target.value))} aria-label="Ålder när jag slutar jobba i valt scenario">
+                {Array.from({ length: MAX_R - MIN_R + 1 }, (_, i) => MIN_R + i).map((a) => (
+                  <option key={a} value={a}>{a} år</option>
+                ))}
+              </select>
+            </label>
             <Button aria-pressed={cmpOn} onClick={() => setCmpOn(!cmpOn)}>
               {cmpOn ? 'Dölj jämförelse' : 'Jämför scenarier'}
             </Button>

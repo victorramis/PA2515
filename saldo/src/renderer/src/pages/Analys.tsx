@@ -139,7 +139,7 @@ export function Analys() {
   return (
     <>
       <Topbar title="Analys" showPeriod />
-      <main className="flex flex-1 flex-col gap-4 overflow-auto px-6 pb-7 pt-4">
+      <main className="flex flex-1 flex-col gap-4 overflow-auto px-6 pb-7 pt-4 [&>*]:shrink-0">
         {filt && (
           <Card className="border-accent px-4 py-3" aria-label="Filtrerade transaktioner">
             <div className="flex items-center gap-2.5">

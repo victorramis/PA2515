@@ -37,7 +37,7 @@ export function PensionOversikt() {
     return (
       <>
         <Topbar title="Pension" />
-        <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5">
+        <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5 [&>*]:shrink-0">
           <EmptyState icon="pie" title="Inga pensioner hämtade" actions={<Link className="btn btn-primary h-8" to="/pension/hamta">Hämta från minPension</Link>}>
             Hämta allmän pension, tjänstepension och privat sparande från minPension med BankID.
           </EmptyState>
@@ -66,7 +66,7 @@ export function PensionOversikt() {
   return (
     <>
       <Topbar title="Pension" />
-      <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5">
+      <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5 [&>*]:shrink-0">
         <div className="flex items-end gap-6">
           <div>
             <div className="text-label text-text2">Totalt pensionskapital</div>

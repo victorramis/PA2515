@@ -45,7 +45,7 @@ export function Oversikt() {
     return (
       <>
         <Topbar title="Översikt" showPeriod />
-        <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5">
+        <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5 [&>*]:shrink-0">
           {syncing ? (
             <OverviewSkeleton label={syncing} />
           ) : (
@@ -74,7 +74,7 @@ export function Oversikt() {
   return (
     <>
       <Topbar title="Översikt" showPeriod />
-      <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5">
+      <main className="flex flex-1 flex-col gap-4 overflow-auto px-7 pb-7 pt-5 [&>*]:shrink-0">
         {soon.map((a) => {
           const left = daysBetween(today, a.consentUntil!)
           return left < 0 ? (
