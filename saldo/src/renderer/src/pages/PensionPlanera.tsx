@@ -170,7 +170,7 @@ export function PensionPlanera() {
             {A.p.map((pp, j) => (
               <div key={j} className="flex flex-col gap-[9px]">
                 <Head label={PENSION_NAMES[j]} hint={kr(inp.capital[j])} color={PC[j]} />
-                <RangeField label="Insättning per månad (upphör när du slutar)" v={pp.dep} min={0} max={15000} step={100} unit="kr" w={72} onChange={(v) => set((x) => void (x.p[j].dep = v))} />
+                <RangeField label="Insättning per månad (upphör när du slutar)" v={pp.dep} min={0} max={100000} step={100} unit="kr" w={84} onChange={(v) => set((x) => void (x.p[j].dep = v))} />
                 <RangeField label="Startålder för uttag" v={pp.start} min={55} max={75} step={1} unit="år" hint={j < 2 ? 'tidigast 63' : 'tidigast 55'} onChange={(v) => set((x) => void (x.p[j].start = v))} />
                 <label className="flex items-center justify-between gap-2 text-small text-text2">
                   Uttagstid
