@@ -19,6 +19,53 @@ export function normalizeMerchant(desc: string): string {
     .trim()
 }
 
+/* Handlaridentitet ---------------------------------------------------------- */
+/** å/ä → a, ö → o, é → e: bankernas texter saknar ofta svenska tecken. */
+const fold = (w: string) => w.replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/[éè]/g, 'e').replace(/ü/g, 'u')
+
+// Brus i bankernas texter: kortköp, datum, kortnummer och referenskoder.
+const NOISE_PREFIX = new Set(['kortköp', 'kortkop', 'köp', 'kop', 'reservation', 'prel', 'preliminär', 'debitering', 'ag', 'autogiro', 'e-faktura', 'efaktura', 'kortbetalning'])
+// Ord där motparten avgör: Swish till olika nummer är olika saker.
+const PARTY_FIRST = new Set(['swish', 'överföring', 'overforing', 'övf', 'ovf', 'insättning', 'insattning', 'uttag', 'bg', 'pg', 'bankgiro', 'plusgiro', 'betalning', 'klarna', 'paypal', 'zettle', 'izettle', 'sumup', 'vipps', 'trustly'])
+// Kedjor som känns igen på namnet oavsett butik eller ort: ”ICA Kvantum Vallentuna” och ”ICA Nära” är båda ICA.
+const CHAINS = new Set([
+  'ica', 'willys', 'coop', 'hemköp', 'hemkop', 'lidl', 'netto', 'city gross', 'mathem', 'matsmart', 'systembolaget', 'apoteket', 'apotek hjärtat', 'kronans apotek', 'apotea',
+  'circle k', 'okq8', 'preem', 'st1', 'ingo', 'tanka', 'sl', 'sj', 'sas', 'norwegian', 'flixbus', 'uber', 'bolt', 'voi', 'easypark', 'parkster',
+  'max', 'mcdonalds', 'burger king', 'espresso house', 'pressbyrån', 'pressbyran', '7-eleven', 'subway', 'foodora', 'wolt',
+  'clas ohlson', 'biltema', 'bauhaus', 'jula', 'ikea', 'byggmax', 'k-rauta', 'plantagen', 'rusta', 'dollarstore', 'normal', 'åhléns', 'ahlens', 'lindex', 'kappahl', 'h&m', 'stadium', 'intersport', 'xxl', 'elgiganten', 'netonnet', 'webhallen', 'apple', 'google', 'amazon', 'zalando', 'cdon', 'tradera', 'blocket',
+  'spotify', 'netflix', 'hbo', 'viaplay', 'disney', 'youtube', 'storytel', 'bookbeat', 'telia', 'tele2', 'telenor', 'comviq', 'hallon', 'vattenfall', 'ellevio', 'eon', 'fortum', 'tibber',
+  'sats', 'friskis', 'nordic wellness', 'filmstaden', 'tickster', 'ticketmaster', 'ving', 'tui', 'booking', 'airbnb', 'scandic', 'skistar', 'steam'
+])
+const CHAINS_F = new Set([...CHAINS].map(fold))
+const NOISE_F = new Set([...NOISE_PREFIX].map(fold))
+const PARTY_F = new Set([...PARTY_FIRST].map(fold))
+// Bolagsändelser och liknande som inte skiljer handlare åt.
+const SUFFIX = new Set(['ab', 'se', 'sverige', 'sweden', 'ltd', 'inc', 'as', 'oy', 'gmbh', 'com', 'www', 'online', 'store'])
+
+/**
+ * Samma handlare? Nyckel ur beskrivningen. Kända kedjor känns igen på namnet: ”ICA Kvantum Vallentuna”,
+ * ”ICA Nära Lindholmen” och ”KORTKÖP 241123 ICA KVANTUM” blir alla ”ica”. Övriga jämförs på de två
+ * första orden, så att ”Vallentuna Bil” och ”Vallentuna kommun” hålls isär. Swish och överföringar
+ * behåller hela motparten.
+ */
+export function merchantId(desc: string): string {
+  const lower = fold(desc.toLowerCase()).replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ').replace(/\b\d{6,8}\b/g, ' ')
+  let words = lower
+    .replace(/[^a-zåäöéü0-9&\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+  while (words.length > 1 && NOISE_F.has(words[0])) words = words.slice(1)
+  if (!words.length) return ''
+  if (PARTY_F.has(words[0])) return words.join(' ')
+  const letters = words.filter((w) => !/\d/.test(w) || /^\d+-[a-zåäö]/.test(w))
+  if (!letters.length) return words.join(' ')
+  const two = letters.slice(0, 2).join(' ')
+  if (CHAINS_F.has(two)) return two
+  if (CHAINS_F.has(letters[0])) return letters[0]
+  const core = letters.filter((w, i) => i === 0 || !SUFFIX.has(w))
+  return core.slice(0, 2).join(' ')
+}
+
 export function ruleMatches(rule: Rule, tx: Pick<Transaction, 'description' | 'raw' | 'accountId'>): boolean {
   if (rule.accountId && rule.accountId !== tx.accountId) return false
   const v = rule.value.toLowerCase()
@@ -29,12 +76,14 @@ export function ruleMatches(rule: Rule, tx: Pick<Transaction, 'description' | 'r
     return hay.some((h) => re.test(h))
   }
   if (rule.kind === 'startsWith') return hay.some((h) => h.startsWith(v))
+  if (rule.kind === 'merchant') return merchantId(tx.description) === v || merchantId(tx.raw) === v
   return hay.some((h) => h === v) || normalizeMerchant(tx.description) === normalizeMerchant(rule.value)
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 export function ruleLabel(rule: Rule): string {
+  if (rule.kind === 'merchant') return `Handlaren är ”${rule.label ?? rule.value}”`
   const k = { contains: 'innehåller', startsWith: 'börjar med', equals: 'är' }[rule.kind]
   return `Beskrivning ${k} ”${rule.value}”`
 }
@@ -96,7 +145,7 @@ export function autoCategorize(tx: Pick<Transaction, 'description' | 'raw' | 'ac
     if (r) return { categoryId: r.categoryId, source: 'rule', ruleId: r.id }
   }
   if (data.settings.learn) {
-    const l = data.learned[normalizeMerchant(tx.description)]
+    const l = data.learned[merchantId(tx.description)] ?? data.learned[normalizeMerchant(tx.description)]
     if (l) return { categoryId: l, source: 'learned' }
   }
   if (data.settings.ai) {
@@ -115,8 +164,8 @@ export function needsReview(t: Transaction): boolean {
 
 /** Antal liknande transaktioner (samma normaliserade handlare). */
 export function similarTo(t: Transaction, all: Transaction[]): Transaction[] {
-  const m = normalizeMerchant(t.description)
-  return all.filter((x) => x.id !== t.id && normalizeMerchant(x.description) === m)
+  const m = merchantId(t.description)
+  return m ? all.filter((x) => x.id !== t.id && merchantId(x.description) === m) : []
 }
 
 /** Regelns värde för ”Alla liknande”: beskrivningen utan butiksnummer på slutet. */

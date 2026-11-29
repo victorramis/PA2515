@@ -1,4 +1,4 @@
-import { merchantKey, normalizeMerchant, ruleMatches } from './categorize'
+import { merchantId, merchantKey, ruleMatches } from './categorize'
 import { isoDate } from './format'
 import type { AppData, Rule, Transaction } from './types'
 import { uid } from './utils'
@@ -17,12 +17,42 @@ export function setManual(d: AppData, ids: string[], categoryId: string) {
 }
 
 export function similarRule(tx: Transaction, categoryId: string): Rule {
-  return { id: uid('r'), categoryId, kind: 'startsWith', value: merchantKey(tx.description), accountId: null, createdAt: isoDate(new Date()) }
+  const id = merchantId(tx.description)
+  const base = { id: uid('r'), categoryId, accountId: null, createdAt: isoDate(new Date()) }
+  return id ? { ...base, kind: 'merchant', value: id, label: merchantKey(tx.description) } : { ...base, kind: 'startsWith', value: merchantKey(tx.description) }
 }
 
-export function countSimilar(d: AppData, tx: Transaction): number {
-  const r = similarRule(tx, '')
-  return d.transactions.filter((t) => t.id !== tx.id && ruleMatches(r, t)).length
+/** Kan få kategorin automatiskt: saknar kategori, eller har bara en AI-gissning. Manuella, regel- och inlärda val rörs inte. */
+export const isOpen = (t: Transaction) => !t.categoryId || t.source === 'ai' || !!t.skipped
+
+/** Liknande transaktioner (samma handlare): alla, och de som saknar säker kategori. */
+export function countSimilar(d: AppData, tx: Transaction): { total: number; open: number } {
+  const id = merchantId(tx.description)
+  if (!id) return { total: 0, open: 0 }
+  const sim = d.transactions.filter((t) => t.id !== tx.id && merchantId(t.description) === id)
+  return { total: sim.length, open: sim.filter(isOpen).length }
+}
+
+/**
+ * Sprider en kategori direkt: okategoriserade och AI-gissade transaktioner från samma handlare
+ * får samma kategori (inlärd), och handlaren sparas så att framtida transaktioner också får den.
+ */
+export function propagate(d: AppData, tx: Pick<Transaction, 'id' | 'description'>, categoryId: string, remember = true): number {
+  const id = merchantId(tx.description)
+  if (!id) return 0
+  if (remember) d.learned[id] = categoryId
+  let n = 0
+  d.transactions.forEach((t) => {
+    if (t.id === tx.id || !isOpen(t) || merchantId(t.description) !== id) return
+    t.categoryId = categoryId
+    t.source = 'learned'
+    t.ruleId = undefined
+    t.aiConfidence = undefined
+    t.suggestions = undefined
+    t.skipped = false
+    n++
+  })
+  return n
 }
 
 /** ”Alla liknande, även framtida”: skapar regel och kör den på historiken. Manuella val ligger kvar. */
@@ -43,16 +73,9 @@ export function applySimilar(d: AppData, tx: Transaction, categoryId: string): {
   return { rule, changed }
 }
 
-/** ”Kom ihåg”: inlärning för handlaren, används direkt på andra okategoriserade från samma handlare. */
-export function learn(d: AppData, tx: Transaction, categoryId: string) {
-  const key = normalizeMerchant(tx.description)
-  d.learned[key] = categoryId
-  d.transactions.forEach((t) => {
-    if (t.id !== tx.id && !t.categoryId && normalizeMerchant(t.description) === key) {
-      t.categoryId = categoryId
-      t.source = 'learned'
-    }
-  })
+/** ”Kom ihåg”: samma som propagate (finns kvar för äldre anrop). */
+export function learn(d: AppData, tx: Transaction, categoryId: string): number {
+  return propagate(d, tx, categoryId, true)
 }
 
 /** Kör en regel på befintliga transaktioner som inte satts manuellt. */
@@ -80,4 +103,48 @@ export async function saveText(name: string, content: string): Promise<string | 
   a.download = name
   a.click()
   return name
+}
+
+/**
+ * Kategorier från dina tidigare val, per handlare: senaste manuella valet, annars inlärningen.
+ * Används för att ta igen okategoriserade som lästes in innan valet gjordes.
+ */
+export function earlierChoices(d: AppData): Map<string, string> {
+  const map = new Map<string, string>()
+  Object.entries(d.learned).forEach(([k, v]) => map.set(k, v))
+  ;[...d.transactions]
+    .filter((t) => t.source === 'manual' && t.categoryId)
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .forEach((t) => {
+      const id = merchantId(t.description)
+      if (id) map.set(id, t.categoryId!)
+    })
+  return map
+}
+
+/** Transaktioner som kan få kategori från tidigare val. */
+export function catchUpCandidates(d: AppData): { id: string; categoryId: string }[] {
+  const map = earlierChoices(d)
+  const out: { id: string; categoryId: string }[] = []
+  d.transactions.forEach((t) => {
+    if (!isOpen(t)) return
+    const c = map.get(merchantId(t.description))
+    if (c && c !== t.categoryId && d.categories.some((k) => k.id === c)) out.push({ id: t.id, categoryId: c })
+  })
+  return out
+}
+
+export function catchUp(d: AppData): number {
+  const list = catchUpCandidates(d)
+  const by = new Map(list.map((x) => [x.id, x.categoryId]))
+  d.transactions.forEach((t) => {
+    const c = by.get(t.id)
+    if (!c) return
+    t.categoryId = c
+    t.source = 'learned'
+    t.aiConfidence = undefined
+    t.suggestions = undefined
+    t.skipped = false
+  })
+  return list.length
 }

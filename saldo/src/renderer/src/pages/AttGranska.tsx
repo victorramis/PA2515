@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { Topbar } from '@/components/layout/Topbar'
 import { Button, SuccessMark } from '@/components/ui/primitives'
 import { toastUndo } from '@/components/ui/toast'
-import { learn, setManual } from '@/lib/actions'
-import { aiSuggest, needsReview, normalizeMerchant, UNCERTAIN_BELOW } from '@/lib/categorize'
+import { catchUp, catchUpCandidates, countSimilar, propagate, setManual } from '@/lib/actions'
+import { aiSuggest, merchantKey, needsReview, UNCERTAIN_BELOW } from '@/lib/categorize'
 import { useCats, useMoney } from '@/lib/hooks'
 import type { Transaction } from '@/lib/types'
 import { useData, useStore } from '@/store'
@@ -39,14 +39,18 @@ export function AttGranska() {
   const options = [...sugg.map((s) => s.categoryId), ...rest]
 
   const finish = (t: Transaction, catId: string) => {
-    const next = queue[idx + 1] ?? queue[idx - 1] ?? null
+    let extra = 0
     update((x) => {
       setManual(x, [t.id], catId)
-      if (remember && x.settings.learn) learn(x, t, catId)
+      // Liknande okategoriserade och osäkra från samma handlare får samma kategori direkt.
+      extra = propagate(x, t, catId, remember && x.settings.learn)
     }, 'granskning')
-    setDone((n) => n + 1)
-    setCurId(next?.id ?? null)
-    toastUndo(`”${t.description}” → ${c.name(catId)}${remember ? ' · sparad för handlaren' : ''}`)
+    // Nästa i kön som fortfarande behöver granskas (de liknande har just försvunnit ur kön).
+    const left = useStore.getState().data!.transactions.filter(needsReview)
+    const after = queue.slice(idx + 1).find((q) => left.some((l) => l.id === q.id)) ?? queue.slice(0, idx).reverse().find((q) => left.some((l) => l.id === q.id))
+    setDone((n) => n + 1 + extra)
+    setCurId(after?.id ?? null)
+    toastUndo(`”${t.description}” → ${c.name(catId)}${extra ? ` · ${extra} liknande fick också den` : ''}${remember && d.settings.learn ? ' · sparad för handlaren' : ''}`)
   }
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -78,7 +82,9 @@ export function AttGranska() {
   }
 
   const acctName = (id: string) => d.accounts.find((a) => a.id === id)?.name ?? ''
-  const similarCount = cur ? d.transactions.filter((t) => t.id !== cur.id && normalizeMerchant(t.description) === normalizeMerchant(cur.description)).length : 0
+  const sim = cur ? countSimilar(d, cur) : { total: 0, open: 0 }
+  const similarCount = sim.total
+  const catchN = useMemo(() => catchUpCandidates(d).length, [d])
 
   return (
     <>
@@ -96,6 +102,24 @@ export function AttGranska() {
           <div aria-hidden="true" className="mx-4 mb-2.5 h-1 rounded-sm bg-surface2">
             <div className="h-1 rounded-sm bg-accent transition-all" style={{ width: `${total ? (done / total) * 100 : 100}%` }} />
           </div>
+          {catchN > 0 && (
+            <div className="mx-4 mb-2.5">
+              <Button
+                variant="primary"
+                className="h-7 w-full justify-center text-[12px]"
+                title="Sätter kategori på okategoriserade från handlare du redan har kategoriserat"
+                onClick={() => {
+                  let n = 0
+                  update((x) => void (n = catchUp(x)), 'kategorier från tidigare val')
+                  setDone((v) => v + n)
+                  setCurId(null)
+                  toastUndo(`${n} ${n === 1 ? 'transaktion' : 'transaktioner'} fick kategori från dina tidigare val`)
+                }}
+              >
+                Använd tidigare val på {catchN} {catchN === 1 ? 'transaktion' : 'transaktioner'}
+              </Button>
+            </div>
+          )}
           <div className="flex flex-1 flex-col gap-0.5 overflow-auto px-2 pb-2">
             {queue.map((t) => {
               const p = topPct(t)
@@ -146,6 +170,12 @@ export function AttGranska() {
                   {cur.source === 'ai' && ` Nu satt som ”${c.name(cur.categoryId)}” med ${cur.aiConfidence} % säkerhet.`}
                 </div>
               </div>
+              {sim.open > 0 && (
+                <div className="-mb-1 flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-[12.5px]">
+                  <span className="font-semibold text-accent">{sim.open} liknande</span>
+                  <span className="text-text2">från {merchantKey(cur.description)} saknar också säker kategori och får samma val direkt.</span>
+                </div>
+              )}
               <section aria-label="Förslag">
                 <h2 className="mb-2 mt-0 text-label font-semibold text-text2">Förslag</h2>
                 <div className="grid grid-cols-3 gap-2.5">
@@ -185,7 +215,7 @@ export function AttGranska() {
               </section>
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex items-center gap-2 text-[12.5px]">
-                  <input type="checkbox" checked={remember} onChange={() => setRemember(!remember)} /> Kom ihåg för ”{cur.description.replace(/\s+\d[\d\s]*$/, '')}” framöver
+                  <input type="checkbox" checked={remember} onChange={() => setRemember(!remember)} /> Kom ihåg för ”{merchantKey(cur.description)}” framöver
                 </label>
                 <span className="flex-1" />
                 <Button onClick={() => queue[idx + 1] && setCurId(queue[idx + 1].id)}>

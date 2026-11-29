@@ -7,7 +7,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
 import { Button, EmptyState, Field } from '@/components/ui/primitives'
 import { toastOk, toastUndo } from '@/components/ui/toast'
-import { applySimilar, countSimilar, runRule, saveText, setManual, similarRule, toCsv } from '@/lib/actions'
+import { applySimilar, countSimilar, propagate, runRule, saveText, setManual, similarRule, toCsv } from '@/lib/actions'
 import { ruleLabel, SOURCE_TITLE, UNCERTAIN_BELOW } from '@/lib/categorize'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, parseAmount } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
@@ -36,7 +36,7 @@ export function Transaktioner() {
   const [sel, setSel] = useState<string | null>(sp.get('tx'))
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [cursor, setCursor] = useState(0)
-  const [dlg, setDlg] = useState<{ tx: Transaction; cat: string; similar: number } | null>(null)
+  const [dlg, setDlg] = useState<{ tx: Transaction; cat: string; total: number; open: number } | null>(null)
   const [ruleDlg, setRuleDlg] = useState<Transaction | null>(null)
   const [splitDlg, setSplitDlg] = useState<Transaction | null>(null)
   const filterRef = useRef<HTMLInputElement>(null)
@@ -142,9 +142,31 @@ export function Transaktioner() {
   const bulk = (catId: string) => {
     if (!catId) return
     const ids = [...checked]
-    update((x) => setManual(x, ids, catId), 'massändring av kategori')
+    let extra = 0
+    update((x) => {
+      setManual(x, ids, catId)
+      // Liknande okategoriserade från samma handlare får också kategorin.
+      ids.forEach((id) => (extra += propagate(x, x.transactions.find((t) => t.id === id)!, catId, x.settings.learn)))
+    }, 'massändring av kategori')
     setChecked(new Set())
-    toastUndo(`Kategori ”${c.name(catId)}” satt på ${ids.length} transaktioner`)
+    toastUndo(`Kategori ”${c.name(catId)}” satt på ${ids.length} transaktioner${extra ? ` · ${extra} liknande fick också den` : ''}`)
+  }
+
+  /** Byt kategori på en rad. Frågar bara om liknande redan har en kategori som skulle kunna skrivas över. */
+  const pickCategory = (tx: Transaction, catId: string) => {
+    const sim = countSimilar(d, tx)
+    if (sim.total > sim.open) return setDlg({ tx, cat: catId, ...sim })
+    applyThisAndOpen(tx, catId)
+  }
+  const applyThisAndOpen = (tx: Transaction, catId: string) => {
+    let n = 0
+    update((x) => {
+      setManual(x, [tx.id], catId)
+      n = propagate(x, tx, catId, x.settings.learn)
+    }, 'kategoribyte')
+    const who = similarRule(tx, '').label ?? tx.description
+    toastUndo(n ? `${c.name(catId)} satt på ${n + 1} transaktioner från ${who}${d.settings.learn ? ' · framtida får den också' : ''}` : `Kategori ändrad för 1 transaktion`)
+    setDlg(null)
   }
 
   const exportCsv = async () => {
@@ -299,7 +321,7 @@ export function Transaktioner() {
             key={selTx.id}
             tx={selTx}
             onClose={() => setSel(null)}
-            onPick={(catId) => setDlg({ tx: selTx, cat: catId, similar: countSimilar(d, selTx) })}
+            onPick={(catId) => pickCategory(selTx, catId)}
             onRule={() => setRuleDlg(selTx)}
             onSplit={() => setSplitDlg(selTx)}
           />
@@ -310,7 +332,14 @@ export function Transaktioner() {
         {dlg && (
           <>
             <p className="mb-4 mt-2 text-text2">
-              Det finns <strong className="num text-text">{dlg.similar}</strong> liknande transaktioner från <strong className="text-text">{similarRule(dlg.tx, '').value}</strong>. Vill du ändra bara den här, eller alla liknande och framtida?
+              Det finns <strong className="num text-text">{dlg.total}</strong> liknande transaktioner från <strong className="text-text">{similarRule(dlg.tx, '').label ?? similarRule(dlg.tx, '').value}</strong>
+              {dlg.open > 0 ? (
+                <>
+                  , varav <strong className="num text-text">{dlg.total - dlg.open}</strong> redan har en kategori och <strong className="num text-text">{dlg.open}</strong> saknar säker kategori.
+                </>
+              ) : (
+                ', och alla har redan en kategori.'
+              )}
             </p>
             <div className="flex flex-col gap-2">
               <Button
@@ -323,12 +352,17 @@ export function Transaktioner() {
                     const t = x.transactions.find((y) => y.id === dlg.tx.id)!
                     n = applySimilar(x, t, dlg.cat).changed
                   }, 'kategoribyte med regel')
-                  toastUndo(`Kategori ändrad för ${n} transaktioner · ny regel skapad`)
+                  toastUndo(`Kategori ändrad för ${n} transaktioner · ny regel skapad för framtida`)
                   setDlg(null)
                 }}
               >
                 Alla liknande, även framtida
               </Button>
+              {dlg.open > 0 && (
+                <Button className="h-[34px] justify-center" onClick={() => applyThisAndOpen(dlg.tx, dlg.cat)}>
+                  Denna och de {dlg.open} som saknar kategori
+                </Button>
+              )}
               <Button
                 className="h-[34px] justify-center"
                 onClick={() => {
@@ -343,7 +377,9 @@ export function Transaktioner() {
                 Avbryt
               </Button>
             </div>
-            <p className="mb-0 mt-3 text-small text-text3">”Alla liknande” skapar en regel: Beskrivning börjar med ”{similarRule(dlg.tx, '').value}”.</p>
+            <p className="mb-0 mt-3 text-small text-text3">
+              ”Alla liknande” skapar en regel: {ruleLabel(similarRule(dlg.tx, ''))}. Transaktioner du själv har kategoriserat ändras aldrig.
+            </p>
           </>
         )}
       </Dialog>

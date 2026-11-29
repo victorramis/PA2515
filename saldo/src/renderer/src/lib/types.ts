@@ -38,7 +38,8 @@ export interface Transaction {
   skipped?: boolean // ”Hoppa över” i Att granska
 }
 
-export type RuleKind = 'contains' | 'startsWith' | 'equals'
+/** merchant: samma handlare enligt merchantId (”Alla liknande”). */
+export type RuleKind = 'contains' | 'startsWith' | 'equals' | 'merchant'
 
 export interface Rule {
   id: string
@@ -47,6 +48,8 @@ export interface Rule {
   value: string
   accountId: string | null
   createdAt: string
+  /** Visningsnamn för merchant-regler, t.ex. ”ICA Kvantum Vallentuna”. */
+  label?: string
 }
 
 export type AccountKind = 'bank' | 'card' | 'manual' | 'csv'
