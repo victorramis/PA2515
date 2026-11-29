@@ -11,7 +11,7 @@ import { formatNumber, formatPct, isoDate, parseAmount } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
 import type { AppData, PrivateAsset } from '@/lib/types'
 import { useData, useStore } from '@/store'
-import { pensionBuckets } from '@/lib/pension-map'
+import { hasHolding, isHoldingAsset, pensionBuckets, setHolding } from '@/lib/pension-map'
 
 export function savingsAccounts(d: AppData) {
   const list = d.accounts.filter((a) => /spar/i.test(a.name))
@@ -30,6 +30,7 @@ export function PensionOversikt() {
   const d = useData()
   const { kr, axis, hide } = useMoney()
   const [edit, setEdit] = useState<PrivateAsset | null>(null)
+  const update = useStore((s) => s.update)
   const p = latestPension(d)
   const sav = savingsAccounts(d)
 
@@ -61,7 +62,9 @@ export function PensionOversikt() {
   ]
   const shown = d.pensions.filter((x) => p.last.values[x.id] || p.prev?.values[x.id])
   const hist = d.snapshots.map((s) => ({ date: s.fetchedAt.slice(0, 10), total: p.tot(s), ...Object.fromEntries(d.pensions.map((x) => [x.id, s.values[x.id]?.value ?? 0])) }))
-  const privTotal = sav.total + d.privateAssets.reduce((s, a) => s + a.value, 0)
+  const holdingOn = hasHolding(d)
+  const assets = d.privateAssets.filter((a) => holdingOn || !isHoldingAsset(a.id))
+  const privTotal = sav.total + assets.reduce((s, a) => s + a.value, 0)
 
   return (
     <>
@@ -193,10 +196,23 @@ export function PensionOversikt() {
         </div>
 
         <section aria-label="Kapital för tidig pension">
-          <CardTitle className="mb-2" right={<><span className="num text-label text-text2">Totalt med pension {kr(p.total + privTotal)}</span><Link to="/pension/planera" className="text-label">Planera tidig pension</Link></>}>
-            Kapital före 55 år · privat sparande och holdingbolag
+          <CardTitle
+            className="mb-2"
+            right={
+              <>
+                <label className="flex cursor-pointer items-center gap-1.5 text-label text-text2">
+                  <input type="checkbox" checked={holdingOn} onChange={() => update((x) => setHolding(x, !holdingOn))} /> Jag har ett holdingbolag
+                </label>
+                <span className="num text-label text-text2">Totalt med pension {kr(p.total + privTotal)}</span>
+                <Link to="/pension/planera" className="text-label">
+                  Planera tidig pension
+                </Link>
+              </>
+            }
+          >
+            Kapital före 55 år · {holdingOn ? 'privat sparande och holdingbolag' : 'privat sparande'}
           </CardTitle>
-          <div className="grid grid-cols-4 gap-4">
+          <div className={`grid gap-4 ${assets.length + 1 >= 4 ? 'grid-cols-4' : assets.length + 1 === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <Card className="px-4 py-3.5">
               <div className="flex items-center gap-2 text-label text-text2">
                 <span className="h-2.5 w-2.5 rounded-sm" style={{ background: '#3F9B5F' }} />
@@ -205,7 +221,7 @@ export function PensionOversikt() {
               <div className="num mt-1 text-[20px] font-semibold">{kr(sav.total)}</div>
               <div className="truncate text-label text-text3">{[...new Set(sav.list.map((a) => a.bank || a.name))].join(', ').replace(/, ([^,]*)$/, ' och $1') || 'Inga sparkonton'}</div>
             </Card>
-            {d.privateAssets.map((a) => (
+            {assets.map((a) => (
               <button key={a.id} type="button" onClick={() => setEdit(a)} className="card cursor-pointer px-4 py-3.5 text-left text-text hover:border-accent">
                 <div className="flex items-center gap-2 text-label text-text2">
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ background: a.color }} />

@@ -10,6 +10,7 @@ import { useCats } from '@/lib/hooks'
 import { KOMMUNER } from '@/lib/pension-sim'
 import type { AppData, Settings } from '@/lib/types'
 import { DEFAULT_SETTINGS } from '@/data/seed'
+import { hasHolding, setHolding } from '@/lib/pension-map'
 import { useData, useStore, type Theme } from '@/store'
 
 function Row({ children }: { children: ReactNode }) {
@@ -167,6 +168,13 @@ export function Installningar() {
                 </Row>
               </>
             )}
+          </Section>
+
+          <Section title="Pension">
+            <Row>
+              <Label id="sw-holding" title="Jag har ett holdingbolag" sub="Visar bolagets kapital i Pension och räknar med försäljning, lön och utdelning i planeringen. Av: bolaget döljs och räknas inte med." />
+              <Switch checked={hasHolding(d)} onChange={(v) => update((x) => setHolding(x, v))} labelledBy="sw-holding" />
+            </Row>
           </Section>
 
           <Section title="Kategorisering">

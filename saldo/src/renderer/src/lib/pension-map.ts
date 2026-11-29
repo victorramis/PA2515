@@ -53,3 +53,26 @@ export function pensionBuckets(d: AppData): number[] {
   }
   return out
 }
+
+/** Holdingbolag påslaget? Uttryckligt val i inställningarna, annars på om det finns bolagsdata. */
+export function hasHolding(d: AppData): boolean {
+  return d.settings.holding ?? d.privateAssets.some((a) => a.id.startsWith('hold'))
+}
+
+export const isHoldingAsset = (id: string) => id.startsWith('hold')
+
+/** Scenariot utan bolag: inget kapital, ingen försäljning, inga uttag. Sparade bolagsvärden ligger kvar orörda. */
+export function withoutHolding<T extends { hc: number; sh0: number; salePrice: number; hSal: number; hDiv: number; gb: number }>(A: T): T {
+  return { ...A, hc: 0, sh0: 0, salePrice: 0, hSal: 0, hDiv: 0, gb: 0 }
+}
+
+/** Slår på eller av holdingbolaget. Påslag utan bolagsdata skapar tomma kort att fylla i. */
+export function setHolding(d: AppData, on: boolean) {
+  d.settings.holding = on
+  if (on && !d.privateAssets.some((a) => isHoldingAsset(a.id))) {
+    d.privateAssets.push(
+      { id: 'hold-cash', name: 'Holdingbolag, likvida medel', value: 0, sub: 'Bolagskonto · ange värde', color: '#8A5CC2' },
+      { id: 'hold-shares', name: 'Onoterade aktier i bolaget', value: 0, sub: 'Uppskattat värde · ange värde', color: '#B5932A' }
+    )
+  }
+}

@@ -139,6 +139,8 @@ export interface Settings {
   csvReminder: string
   watchFolder: string
   key?: { fileName: string; importedAt: string; appId: string }
+  /** Har användaren ett holdingbolag? Av: bolaget döljs och räknas inte med. Saknas: på om bolagsdata finns. */
+  holding?: boolean
 }
 
 export interface AppData {

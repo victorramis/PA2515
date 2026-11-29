@@ -10,7 +10,7 @@ import { useCats, useMoney, useWidth } from '@/lib/hooks'
 import { KOMMUNER, PENSION_NAMES, simulate, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
 import { useData, useStore } from '@/store'
 import { savingsAccounts } from './PensionOversikt'
-import { pensionBuckets } from '@/lib/pension-map'
+import { hasHolding, pensionBuckets, setHolding, withoutHolding } from '@/lib/pension-map'
 
 const MIN_R = 40
 const MAX_R = 70
@@ -59,12 +59,17 @@ export function PensionPlanera() {
     }),
     [d, age]
   )
-  const S = useMemo(() => simulate(A, inp), [A, inp])
+  // Utan holdingbolag räknas bolaget bort helt; de sparade bolagsvärdena ligger kvar om du slår på det igen.
+  const holdingOn = hasHolding(d)
+  const eff = (Z: Scenario) => (holdingOn ? Z : withoutHolding(Z))
+  const W_ = holdingOn ? WEALTH : WEALTH.filter(([k]) => k !== 'hold')
+  const CF_ = holdingOn ? CF : CF.filter(([k]) => k !== 'nHSal' && k !== 'nDiv')
+  const S = useMemo(() => simulate(eff(A), inp), [A, inp, holdingOn]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows = S.rows
   const ix = (a: number) => Math.min(rows.length - 1, Math.max(0, a - age))
   const kr0 = (n: number) => kr(n)
   const mn = (n: number) => (hide ? '••••' : `${formatNumber(n / 1e6, 1)} mn`)
-  const warns = useMemo(() => warnings(A, S, inp, kr0), [A, S, inp, hide]) // eslint-disable-line react-hooks/exhaustive-deps
+  const warns = useMemo(() => warnings(eff(A), S, inp, kr0), [A, S, inp, hide, holdingOn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const avg12 = useMemo(() => {
     const cur = monthKey(isoDate(new Date()))
@@ -103,12 +108,16 @@ export function PensionPlanera() {
   const firstPen = Math.min(...A.p.map((x) => x.start))
   const bridgeEnd = Math.max(A.R, Math.min(55, firstPen))
   const phases = [{ n: `Arbete · ${age}–${A.R - 1}`, w: P(A.R) - P(age), bg: 'var(--surface2)', fg: 'var(--text)' }]
-  if (bridgeEnd > A.R) phases.push({ n: 'Brygga · sparande och bolag', w: P(bridgeEnd) - P(A.R), bg: '#8A5CC2', fg: '#fff' })
+  if (bridgeEnd > A.R) phases.push({ n: holdingOn ? 'Brygga · sparande och bolag' : 'Brygga · sparande', w: P(bridgeEnd) - P(A.R), bg: '#8A5CC2', fg: '#fff' })
   phases.push({ n: `Pension · från ${bridgeEnd}`, w: 100 - P(bridgeEnd), bg: '#2E7D8C', fg: '#fff' })
   // Markörer läggs i rader så att etiketterna inte överlappar.
   const marks = [
-    { n: `Försäljning ${A.saleAge} år · ${mn(A.salePrice)}`, x: P(A.saleAge), top: 0, c: '#8A5CC2' },
-    { n: `Uttag bolag ${A.hFrom}–${A.hTo}`, x: P(A.hFrom), top: 0, c: '#B5932A' },
+    ...(holdingOn
+      ? [
+          { n: `Försäljning ${A.saleAge} år · ${mn(A.salePrice)}`, x: P(A.saleAge), top: 0, c: '#8A5CC2' },
+          { n: `Uttag bolag ${A.hFrom}–${A.hTo}`, x: P(A.hFrom), top: 0, c: '#B5932A' }
+        ]
+      : []),
     { n: `Tjänste ${A.p[2].start} · Privat ${A.p[3].start}`, x: P(Math.min(A.p[2].start, A.p[3].start)), top: 0, c: '#D9822B' },
     { n: `Allmän pension ${A.p[0].start}`, x: P(A.p[0].start), top: 0, c: '#2E7D8C' }
   ].sort((a, b) => a.x - b.x)
@@ -126,13 +135,13 @@ export function PensionPlanera() {
     () =>
       [...keys].sort((a, b) => d.scenarios[a].R - d.scenarios[b].R).map((k) => {
         const Z = d.scenarios[k]
-        const T = simulate(Z, inp)
+        const T = simulate(eff(Z), inp)
         const rr = T.rows
         const at = (a: number) => rr[Math.min(rr.length - 1, Math.max(0, a - age))]
         const rz = rr[Math.max(0, Z.R - age - 1)] ?? rr[0]
         return { k, name: scenarioName(Z.R), R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? 'Till 95 år' : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).penGross / 12), w80: kr(at(80).w) }
       }),
-    [keys, d.scenarios, inp, hide] // eslint-disable-line react-hooks/exhaustive-deps
+    [keys, d.scenarios, inp, hide, holdingOn] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   const chartRows = rows.map((r) => ({ ...r, cap0: r.cap[0], cap1: r.cap[1], cap2: r.cap[2], cap3: r.cap[3], pay0: r.payG[0] / 12, pay1: r.payG[1] / 12, pay2: r.payG[2] / 12, pay3: r.payG[3] / 12, penNet: r.nPen / 12, expM: r.exp / 12, ...Object.fromEntries(CF.map(([k]) => [`m_${k}`, Math.max(0, Number(r[k])) / 12])) }))
@@ -165,6 +174,16 @@ export function PensionPlanera() {
             <RangeField label="ISK i dag" v={A.isk} min={0} max={10000000} step={1000} unit="kr" w={96} onChange={(v) => set((x) => void (x.isk = v))} />
             <Head label="Överskott sparas på ISK" hint="skatt 1,065 % över 300 000 kr" />
           </Section>
+          <div className="border-b border-line py-3">
+            <label className="flex cursor-pointer items-center gap-2 font-semibold">
+              <input type="checkbox" checked={holdingOn} onChange={() => update((x) => setHolding(x, !holdingOn))} />
+              Jag har ett holdingbolag
+            </label>
+            <p className="mb-0 mt-1 pl-[22px] text-small text-text3">
+              {holdingOn ? 'Bolagets kassa, försäljning av aktier samt lön och utdelning till dig räknas med.' : 'Inget bolag räknas med. Kryssa i om du äger ett bolag vars kapital ska finansiera din pension.'}
+            </p>
+          </div>
+          {holdingOn && (
           <Section title="Holdingbolag" color="#8A5CC2" sum={kr(A.hc + A.sh0)}>
             <RangeField label="Likvida medel i bolaget" v={A.hc} min={0} max={5000000} step={10000} unit="kr" w={96} onChange={(v) => set((x) => void (x.hc = v))} />
             <RangeField label="Onoterade aktier, värde i dag" v={A.sh0} min={0} max={50000000} step={100000} unit="kr" w={96} hint="uppskattat" onChange={(v) => set((x) => void (x.sh0 = v))} />
@@ -182,6 +201,7 @@ export function PensionPlanera() {
             </label>
             <RangeField label="Arbetsgivaravgift" v={A.aga} min={0} max={40} step={0.01} unit="%" onChange={(v) => set((x) => void (x.aga = v))} />
           </Section>
+          )}
           <Section title="Pensioner" color="#2E7D8C" sum={kr(inp.capital.reduce((a, b) => a + b, 0))}>
             {A.p.map((pp, j) => (
               <div key={j} className="flex flex-col gap-[9px]">
@@ -293,7 +313,7 @@ export function PensionPlanera() {
               <div className="text-label text-text2">Förmögenhet när du slutar ({A.R} år)</div>
               <div className="num mt-0.5 text-[21px] font-semibold">{kr(rR.w)}</div>
               <div className="num text-small text-text3">
-                varav likvidt {kr(rR.liq)}, bolaget {kr(rR.hold)}
+                varav likvidt {kr(rR.liq)}, {holdingOn ? `bolaget ${kr(rR.hold)}` : `pensioner ${kr(rR.penA + rR.penT)}`}
               </div>
             </Card>
             <Card className="px-3.5 py-3">
@@ -331,7 +351,7 @@ export function PensionPlanera() {
                   {(
                     [
                       ['Slutar jobba', 'R'],
-                      ['Försäljning av aktierna', 'sale'],
+                      ...(holdingOn ? ([['Försäljning av aktierna', 'sale']] as const) : []),
                       ['Pengarna räcker', 'last'],
                       ['Förmögenhet när du slutar', 'wR'],
                       ['Likvidt sparande vid 55 år', 'l55'],
@@ -369,19 +389,19 @@ export function PensionPlanera() {
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) return null
                       const r = payload[0].payload as SimRow & Record<string, number>
-                      const lines = wView === 'wealth' ? WEALTH.map(([k, n, col]) => ({ label: n, value: kr(Number(r[k])), color: col })) : PENSION_NAMES.map((n, j) => ({ label: n, value: kr(r[`cap${j}`]), color: PC[j] }))
+                      const lines = wView === 'wealth' ? W_.map(([k, n, col]) => ({ label: n, value: kr(Number(r[k])), color: col })) : PENSION_NAMES.map((n, j) => ({ label: n, value: kr(r[`cap${j}`]), color: PC[j] }))
                       return <TipBox minWidth={230} title={`${r.a} år (${r.y})`} rows={lines.reverse()} foot={{ label: 'Totalt', value: kr(wView === 'wealth' ? r.w : r.cap.reduce((a, b) => a + b, 0)) }} />
                     }}
                   />
                   {wView === 'wealth'
-                    ? WEALTH.map(([k, , col]) => <Area key={k} dataKey={k} stackId="w" stroke="none" fill={col} fillOpacity={0.88} isAnimationActive={false} />)
+                    ? W_.map(([k, , col]) => <Area key={k} dataKey={k} stackId="w" stroke="none" fill={col} fillOpacity={0.88} isAnimationActive={false} />)
                     : PC.map((col, j) => <Area key={j} dataKey={`cap${j}`} stackId="p" stroke="none" fill={col} fillOpacity={0.88} isAnimationActive={false} />)}
                   <ReferenceLine x={A.R} stroke="var(--text)" strokeDasharray="3 3" />
                   <ReferenceLine x={55} stroke="var(--text3)" strokeDasharray="2 3" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-            <Legend items={wView === 'wealth' ? WEALTH.map(([, n, col]) => ({ n, col })) : PENSION_NAMES.map((n, j) => ({ n, col: PC[j] }))} extra={<span className="text-text3">Streckat: slutar jobba ({A.R} år) och 55 år</span>} />
+            <Legend items={wView === 'wealth' ? W_.map(([, n, col]) => ({ n, col })) : PENSION_NAMES.map((n, j) => ({ n, col: PC[j] }))} extra={<span className="text-text3">Streckat: slutar jobba ({A.R} år) och 55 år</span>} />
           </Card>
 
           <Card className="px-4 py-3.5" aria-label="Kassaflöde per år">
@@ -407,21 +427,21 @@ export function PensionPlanera() {
                         <TipBox
                           minWidth={240}
                           title={`${r.a} år (${r.y}) · per månad`}
-                          rows={[...CF.filter(([k]) => Number(r[k]) > 0.5).map(([k, n, col]) => ({ label: n, value: kr(Number(r[k]) / 12), color: col })), { label: 'Utgifter', value: kr(-r.exp / 12) }, { label: 'Skatt totalt', value: kr(r.tax / 12) }]}
+                          rows={[...CF_.filter(([k]) => Number(r[k]) > 0.5).map(([k, n, col]) => ({ label: n, value: kr(Number(r[k]) / 12), color: col })), { label: 'Utgifter', value: kr(-r.exp / 12) }, { label: 'Skatt totalt', value: kr(r.tax / 12) }]}
                           foot={{ label: b >= 0 ? 'Sparas på ISK' : r.short > 1 ? 'Saknas' : 'Tas ur sparande', value: kr(Math.abs(b >= 0 ? b : r.short > 1 ? r.short : b) / 12), color: b >= 0 ? 'var(--pos)' : r.short > 1 ? 'var(--neg)' : undefined }}
                         />
                       )
                     }}
                   />
                   {cView === 'cash'
-                    ? CF.map(([k, , col, o]) => <Bar key={k} dataKey={`m_${k}`} stackId="c" fill={col} fillOpacity={o} isAnimationActive={false} />)
+                    ? CF_.map(([k, , col, o]) => <Bar key={k} dataKey={`m_${k}`} stackId="c" fill={col} fillOpacity={o} isAnimationActive={false} />)
                     : PC.map((col, j) => <Bar key={j} dataKey={`pay${j}`} stackId="c" fill={col} isAnimationActive={false} />)}
                   <Line dataKey={cView === 'cash' ? 'expM' : 'penNet'} stroke={cView === 'cash' ? 'var(--neg)' : 'var(--text)'} strokeWidth={1.8} dot={false} isAnimationActive={false} type="stepAfter" />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
             <Legend
-              items={cView === 'cash' ? CF.map(([, n, col, o]) => ({ n, col, o })) : PENSION_NAMES.map((n, j) => ({ n, col: PC[j] }))}
+              items={cView === 'cash' ? CF_.map(([, n, col, o]) => ({ n, col, o })) : PENSION_NAMES.map((n, j) => ({ n, col: PC[j] }))}
               extra={
                 <span className="flex items-center gap-1.5">
                   <span className="h-0.5 w-3.5" style={{ background: cView === 'cash' ? 'var(--neg)' : 'var(--text)' }} />
@@ -452,7 +472,7 @@ export function PensionPlanera() {
                         <th className="th text-right">Utgifter</th>
                         <th className="th text-right">Sparat / uttaget</th>
                         <th className="th text-right">Sparkonto + ISK</th>
-                        <th className="th text-right">Bolaget</th>
+                        {holdingOn && <th className="th text-right">Bolaget</th>}
                         <th className="th text-right">Pensionskapital</th>
                         <th className="th pr-4 text-right">Förmögenhet</th>
                       </tr>
@@ -471,7 +491,7 @@ export function PensionPlanera() {
                   </thead>
                   <tbody>
                     {rows.map((r) => {
-                      const hl = r.a === A.R || r.a === A.saleAge || r.a === 55 ? 'var(--accentSoft)' : undefined
+                      const hl = r.a === A.R || (holdingOn && r.a === A.saleAge) || r.a === 55 ? 'var(--accentSoft)' : undefined
                       const cell = 'td num h-7 text-right'
                       return tableView === 'hushall' ? (
                         <tr key={r.a} style={{ background: hl }}>
@@ -483,7 +503,7 @@ export function PensionPlanera() {
                             {r.diff >= 0 ? kr(r.diff, { sign: true }) : kr(-r.draw, { sign: true })}
                           </td>
                           <td className={cell}>{kr(r.liq)}</td>
-                          <td className={cell}>{kr(r.hold)}</td>
+                          {holdingOn && <td className={cell}>{kr(r.hold)}</td>}
                           <td className={cell}>{kr(r.penA + r.penT)}</td>
                           <td className={`${cell} pr-4 font-semibold`}>{kr(r.w)}</td>
                         </tr>
@@ -506,7 +526,7 @@ export function PensionPlanera() {
             )}
           </Card>
           <p className="m-0 text-small leading-[1.5] text-text3">
-            Förenklad modell i dagens penningvärde, inte rådgivning. Överskott sparas på ISK; underskott tas från sparkonto ovanför bufferten, sedan ISK. ISK: schablonskatt 1,065 % på kapital över 300 000 kr (2026). Bolaget: försäljning av näringsbetingade andelar antas skattefri; lön kostar lön plus arbetsgivaravgift; utdelning inom gränsbelopp 20 %, över gränsbelopp som lön. Skatt på lön och pension efter schablonmässigt grundavdrag, utan jobbskatteavdrag. Livsvarigt uttag räknas med förväntad livslängd 92 år.
+            Förenklad modell i dagens penningvärde, inte rådgivning. Överskott sparas på ISK; underskott tas från sparkonto ovanför bufferten, sedan ISK. ISK: schablonskatt 1,065 % på kapital över 300 000 kr (2026). {holdingOn ? 'Bolaget: försäljning av näringsbetingade andelar antas skattefri; lön kostar lön plus arbetsgivaravgift; utdelning inom gränsbelopp 20 %, över gränsbelopp som lön. ' : ''}Skatt på lön och pension efter schablonmässigt grundavdrag, utan jobbskatteavdrag. Livsvarigt uttag räknas med förväntad livslängd 92 år.
           </p>
         </main>
       </div>

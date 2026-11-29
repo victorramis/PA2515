@@ -34,3 +34,15 @@ describe('pensionsmodellen', () => {
     expect(t).toMatch(/IPS måste betalas ut under minst 5 år/)
   })
 })
+
+describe('utan holdingbolag', () => {
+  it('räknar varken bolagskapital, försäljning, lön eller utdelning', async () => {
+    const { withoutHolding } = await import('./pension-map')
+    const A = defaultScenarios().a50
+    const med = simulate(A, inp).rows
+    const utan = simulate(withoutHolding(A), inp).rows
+    expect(med.some((r) => r.hold > 0)).toBe(true)
+    expect(utan.every((r) => r.hold === 0 && r.nHSal === 0 && r.nDiv === 0)).toBe(true)
+    expect(utan.find((r) => r.a === 60)!.w).toBeLessThan(med.find((r) => r.a === 60)!.w)
+  })
+})
