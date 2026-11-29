@@ -86,3 +86,21 @@ describe('spridning till redan inlästa', () => {
     expect(d.transactions.find((t) => t.id === '7')!.categoryId).toBeNull()
   })
 })
+
+describe('removeTransactions', () => {
+  it('tar bort, uppdaterar importer och minns banktransaktioner', async () => {
+    const { removeTransactions } = await import('./actions')
+    const { seedData } = await import('@/data/seed')
+    const d = seedData()
+    const [a, b, c] = d.transactions
+    a.extId = 'bank-1'
+    d.imports.push({ id: 'imp1', fileName: 'x.csv', accountId: b.accountId, at: '2026-11-01T10:00', txIds: [b.id], duplicates: 0 })
+    d.imports.push({ id: 'imp2', fileName: 'y.csv', accountId: c.accountId, at: '2026-11-01T10:00', txIds: [c.id, 'finns-kvar'], duplicates: 0 })
+    const before = d.transactions.length
+    expect(removeTransactions(d, [a.id, b.id, c.id])).toBe(3)
+    expect(d.transactions.length).toBe(before - 3)
+    expect(d.removedExt).toEqual(['bank-1'])
+    expect(d.imports.find((i) => i.id === 'imp1')).toBeUndefined()
+    expect(d.imports.find((i) => i.id === 'imp2')!.txIds).toEqual(['finns-kvar'])
+  })
+})

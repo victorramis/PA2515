@@ -4,8 +4,9 @@ import { Topbar } from '@/components/layout/Topbar'
 import { Dialog } from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
 import { Button, Segmented, SuccessMark } from '@/components/ui/primitives'
-import { toastOk } from '@/components/ui/toast'
+import { toastOk, toastUndo } from '@/components/ui/toast'
 import { exampleAmexFile } from '@/data/example-files'
+import { removeTransactions } from '@/lib/actions'
 import { autoCategorize, needsReview } from '@/lib/categorize'
 import { formatNumber, isoDate, isoDateTime } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
@@ -33,7 +34,7 @@ export function Import() {
   const [profile, setProfile] = useState<ImportProfile | null>(null)
   const [saveProfile, setSaveProfile] = useState(true)
   const [dragOver, setDragOver] = useState(false)
-  const [confirmUndo, setConfirmUndo] = useState(false)
+  const [undoId, setUndoId] = useState<string | null>(null)
   const [pdf, setPdf] = useState<PdfStatement | null>(null)
   const [reading, setReading] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -138,6 +139,8 @@ export function Import() {
 
   const rec = stage.s === 'done' ? d.imports.find((i) => i.id === stage.importId) : null
   const recTx = rec ? d.transactions.filter((t) => t.importId === rec.id) : []
+  const del = undoId ? d.imports.find((i) => i.id === undoId) ?? null : null
+  const delTx = del ? d.transactions.filter((t) => del.txIds.includes(t.id)) : []
 
   return (
     <>
@@ -197,6 +200,26 @@ export function Import() {
                 Prova med exempelfil
               </Button>
             </div>
+            {d.imports.length > 0 && (
+              <section aria-label="Tidigare importer">
+                <h2 className="mb-2 mt-0 text-[13px] font-semibold">Tidigare importer</h2>
+                <div className="card divide-y divide-line">
+                  {[...d.imports].reverse().map((i) => (
+                    <div key={i.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{i.fileName}</div>
+                        <div className="num text-label text-text2">
+                          {i.at.replace('T', ' ').slice(0, 16)} · {d.accounts.find((a) => a.id === i.accountId)?.name ?? 'Borttaget konto'} · {formatNumber(i.txIds.length)} transaktioner
+                        </div>
+                      </div>
+                      <Button className="text-neg" onClick={() => setUndoId(i.id)} aria-label={`Ta bort importen av ${i.fileName}`}>
+                        Ta bort…
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
             <section aria-label="Sparade importprofiler">
               <h2 className="mb-2 mt-0 text-[13px] font-semibold">Sparade importprofiler</h2>
               <div className="grid grid-cols-3 gap-3">
@@ -448,7 +471,7 @@ export function Import() {
               </Link>
               <Button onClick={reset}>Importera en till fil</Button>
               <span className="flex-1" />
-              <Button className="text-neg" onClick={() => setConfirmUndo(true)}>
+              <Button className="text-neg" onClick={() => setUndoId(rec.id)}>
                 Ångra importen
               </Button>
             </div>
@@ -456,28 +479,25 @@ export function Import() {
         )}
       </main>
 
-      <Dialog open={confirmUndo && !!rec} onClose={() => setConfirmUndo(false)} title={`Ångra importen av ${rec?.fileName}?`}>
-        {rec && (
+      <Dialog open={!!del} onClose={() => setUndoId(null)} title={stage.s === 'done' ? `Ångra importen av ${del?.fileName}?` : `Ta bort importen av ${del?.fileName}?`}>
+        {del && (
           <>
             <p className="mb-[18px] mt-2 text-text2">
-              {rec.txIds.length} transaktioner och {recTx.filter(needsReview).length} poster i Att granska tas bort. Regler du skapat under tiden finns kvar.
+              {formatNumber(delTx.length)} transaktioner från filen tas bort{delTx.some(needsReview) ? `, varav ${delTx.filter(needsReview).length} i Att granska` : ''}. Andra transaktioner och regler du skapat finns kvar. Du kan ångra med ⌘Z direkt efteråt.
             </p>
             <div className="flex justify-end gap-2">
-              <Button onClick={() => setConfirmUndo(false)}>Avbryt</Button>
+              <Button onClick={() => setUndoId(null)}>Avbryt</Button>
               <Button
                 variant="danger"
                 onClick={() => {
-                  const n = rec.txIds.length
-                  update((x) => {
-                    x.transactions = x.transactions.filter((t) => t.importId !== rec.id)
-                    x.imports = x.imports.filter((i) => i.id !== rec.id)
-                  }, 'ångrad import')
-                  setConfirmUndo(false)
-                  reset()
-                  toastOk(`Importen ångrades · ${formatNumber(n)} transaktioner borttagna`)
+                  const n = delTx.length
+                  update((x) => void removeTransactions(x, del.txIds), `borttagen import ${del.fileName}`)
+                  setUndoId(null)
+                  if (stage.s === 'done') reset()
+                  toastUndo(`Importen av ${del.fileName} togs bort · ${formatNumber(n)} transaktioner`)
                 }}
               >
-                Ta bort {rec.txIds.length} transaktioner
+                Ta bort {formatNumber(delTx.length)} transaktioner
               </Button>
             </div>
           </>

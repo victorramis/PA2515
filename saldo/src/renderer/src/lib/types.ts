@@ -169,4 +169,6 @@ export interface AppData {
   privateAssets: PrivateAsset[]
   scenarios: Record<string, import('./pension-sim').Scenario>
   settings: Settings
+  /** Banktransaktioner (extId) som användaren tagit bort: hämtas inte igen vid synk. */
+  removedExt?: string[]
 }

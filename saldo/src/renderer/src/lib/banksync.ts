@@ -49,7 +49,7 @@ async function syncAccount(get: Get, update: Update, accId: string, first: boole
   let added = 0
   update((x) => {
     const a = x.accounts.find((y) => y.id === accId)!
-    const known = new Set(x.transactions.filter((t) => t.accountId === accId && t.extId).map((t) => t.extId))
+    const known = new Set([...x.transactions.filter((t) => t.accountId === accId && t.extId).map((t) => t.extId), ...(x.removedExt ?? [])])
     const existing = x.transactions.filter((t) => t.accountId === accId)
     for (const raw of tx.data) {
       const m = mapTransaction(raw)

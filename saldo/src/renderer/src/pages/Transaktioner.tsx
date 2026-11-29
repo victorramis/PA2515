@@ -7,7 +7,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
 import { Button, EmptyState, Field } from '@/components/ui/primitives'
 import { toastOk, toastUndo } from '@/components/ui/toast'
-import { applySimilar, countSimilar, propagate, runRule, saveText, setManual, similarRule, toCsv } from '@/lib/actions'
+import { applySimilar, countSimilar, propagate, runRule, saveText, setManual, similarRule, toCsv, removeTransactions } from '@/lib/actions'
 import { ruleLabel, SOURCE_TITLE, UNCERTAIN_BELOW } from '@/lib/categorize'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, parseAmount } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
@@ -39,6 +39,7 @@ export function Transaktioner() {
   const [dlg, setDlg] = useState<{ tx: Transaction; cat: string; total: number; open: number } | null>(null)
   const [ruleDlg, setRuleDlg] = useState<Transaction | null>(null)
   const [splitDlg, setSplitDlg] = useState<Transaction | null>(null)
+  const [delIds, setDelIds] = useState<string[] | null>(null)
   const filterRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -103,7 +104,7 @@ export function Transaktioner() {
         filterRef.current?.focus()
         return
       }
-      if (dlg || ruleDlg || splitDlg || useStore.getState().paletteOpen) return
+      if (dlg || ruleDlg || splitDlg || delIds || useStore.getState().paletteOpen) return
       if (e.key === 'Escape') {
         if (typing) (el as HTMLInputElement).blur()
         else if (sel) setSel(null)
@@ -111,6 +112,15 @@ export function Transaktioner() {
         return
       }
       if (typing) return
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        // ⌫ tar bort markerade (eller den öppna) transaktioner, efter bekräftelse.
+        const ids = checked.size ? [...checked] : sel ? [sel] : []
+        if (ids.length) {
+          e.preventDefault()
+          setDelIds(ids)
+        }
+        return
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
         e.preventDefault()
         setChecked(new Set(rows.map((t) => t.id)))
@@ -280,6 +290,9 @@ export function Transaktioner() {
               </label>
               <span className="flex-1" />
               {checked.size < rows.length && <Button onClick={() => setChecked(new Set(rows.map((t) => t.id)))}>Markera alla {rows.length} visade</Button>}
+              <Button className="text-neg" onClick={() => setDelIds([...checked])}>
+                Ta bort…
+              </Button>
               <Button onClick={() => setChecked(new Set())}>Avmarkera</Button>
             </div>
           )}
@@ -381,6 +394,7 @@ export function Transaktioner() {
             onPick={(catId) => pickCategory(selTx, catId)}
             onRule={() => setRuleDlg(selTx)}
             onSplit={() => setSplitDlg(selTx)}
+            onDelete={() => setDelIds([selTx.id])}
           />
         )}
       </div>
@@ -441,6 +455,15 @@ export function Transaktioner() {
         )}
       </Dialog>
 
+      <Dialog open={!!delIds} onClose={() => setDelIds(null)} title={delIds?.length === 1 ? 'Ta bort transaktionen?' : `Ta bort ${delIds?.length ?? 0} transaktioner?`}>
+        {delIds && <DeleteBody ids={delIds} onCancel={() => setDelIds(null)} onDone={(n) => {
+          setChecked((s) => new Set([...s].filter((id) => !delIds.includes(id))))
+          if (sel && delIds.includes(sel)) setSel(null)
+          setDelIds(null)
+          toastUndo(n === 1 ? 'Transaktionen togs bort' : `${n} transaktioner togs bort`)
+        }} />}
+      </Dialog>
+
       {ruleDlg && <RuleDialog tx={ruleDlg} onClose={() => setRuleDlg(null)} />}
       {splitDlg && <SplitDialog tx={splitDlg} onClose={() => setSplitDlg(null)} />}
     </>
@@ -468,7 +491,7 @@ export function CategorySelect({ value, onChange, placeholder, className, style 
   )
 }
 
-function DetailPanel({ tx, onClose, onPick, onRule, onSplit }: { tx: Transaction; onClose: () => void; onPick: (c: string) => void; onRule: () => void; onSplit: () => void }) {
+function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete }: { tx: Transaction; onClose: () => void; onPick: (c: string) => void; onRule: () => void; onSplit: () => void; onDelete: () => void }) {
   const d = useData()
   const update = useStore((s) => s.update)
   const { kr } = useMoney()
@@ -525,6 +548,9 @@ function DetailPanel({ tx, onClose, onPick, onRule, onSplit }: { tx: Transaction
           <Button onClick={onSplit}>Dela upp belopp</Button>
           <Button onClick={onRule}>Skapa regel…</Button>
         </div>
+        <Button className="mt-1 self-start text-neg" onClick={onDelete}>
+          Ta bort transaktion…
+        </Button>
       </div>
     </aside>
   )
@@ -633,3 +659,43 @@ function SplitDialog({ tx, onClose }: { tx: Transaction; onClose: () => void }) 
 }
 
 export const periodLabel = (p: string) => cap(monthLabel(p))
+
+/** Bekräftelse för att ta bort transaktioner. */
+function DeleteBody({ ids, onCancel, onDone }: { ids: string[]; onCancel: () => void; onDone: (n: number) => void }) {
+  const d = useData()
+  const update = useStore((s) => s.update)
+  const { kr } = useMoney()
+  const list = d.transactions.filter((t) => ids.includes(t.id))
+  const fromBank = list.filter((t) => t.extId).length
+  return (
+    <>
+      {list.length === 1 ? (
+        <p className="mb-2 mt-2 text-text2">
+          ”{list[0].description}” {list[0].date} · {kr(list[0].amount, { decimals: 2, sign: true })} tas bort från Saldo.
+        </p>
+      ) : (
+        <p className="mb-2 mt-2 text-text2">
+          {list.length} transaktioner på sammanlagt {kr(list.reduce((a, t) => a + t.amount, 0), { decimals: 2, sign: true })} tas bort från Saldo.
+        </p>
+      )}
+      <p className="mb-[18px] mt-0 text-[12.5px] text-text3">
+        Kontots saldo ändras med beloppet.
+        {fromBank ? ` ${list.length === 1 ? 'Den kommer' : fromBank === list.length ? 'De kommer' : `${fromBank} av dem kommer`} från bankkopplingen och hämtas inte igen vid nästa synk.` : ` Importerar du samma fil igen läses ${list.length === 1 ? 'den' : 'de'} in på nytt.`} Ångra med ⌘Z.
+      </p>
+      <div className="flex justify-end gap-2">
+        <Button onClick={onCancel}>Avbryt</Button>
+        <Button
+          variant="danger"
+          autoFocus
+          onClick={() => {
+            let n = 0
+            update((x) => void (n = removeTransactions(x, ids)), list.length === 1 ? 'borttagen transaktion' : 'borttagna transaktioner')
+            onDone(n)
+          }}
+        >
+          Ta bort{list.length > 1 ? ` ${list.length}` : ''}
+        </Button>
+      </div>
+    </>
+  )
+}

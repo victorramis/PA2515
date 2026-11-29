@@ -148,3 +148,20 @@ export function catchUp(d: AppData): number {
   })
   return list.length
 }
+
+/**
+ * Tar bort transaktioner. Importposter uppdateras (tomma importer försvinner) och
+ * borttagna banktransaktioner kommer inte tillbaka vid nästa synk.
+ */
+export function removeTransactions(d: AppData, ids: string[]): number {
+  const gone = new Set(ids)
+  const removed = d.transactions.filter((t) => gone.has(t.id))
+  if (!removed.length) return 0
+  d.transactions = d.transactions.filter((t) => !gone.has(t.id))
+  const ext = removed.map((t) => t.extId).filter((x): x is string => !!x)
+  if (ext.length) d.removedExt = [...new Set([...(d.removedExt ?? []), ...ext])]
+  d.imports = d.imports
+    .map((i) => ({ ...i, txIds: i.txIds.filter((id) => !gone.has(id)) }))
+    .filter((i) => i.txIds.length > 0)
+  return removed.length
+}
