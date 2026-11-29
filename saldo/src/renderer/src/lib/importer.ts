@@ -26,6 +26,8 @@ export interface ColumnGuess {
 }
 
 export interface Detection {
+  dateReason: string
+  dateSure: boolean
   columns: ColumnGuess[]
   mapping: ColumnMapping
   signPlus: boolean
@@ -122,16 +124,20 @@ function findHeaderRow(t: string[][]): number {
 }
 
 /** Datum i vanliga bankformat, Excel-serienummer inräknat. */
-export function parseDate(v: string): string | null {
+export type DateOrder = 'dmy' | 'mdy'
+
+export function parseDate(v: string, order: DateOrder = 'dmy'): string | null {
   const s = v.trim()
   let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T].*)?$/)
   if (m) return valid(+m[1], +m[2], +m[3])
-  m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/)
+  m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[ T].*)?$/)
   if (m) {
     const a = +m[1]
     const b = +m[2]
-    // Amex och svenska banker: dag först. Månad först bara när dagen inte kan vara en månad.
-    return b > 12 ? valid(+m[3], a, b) : valid(+m[3], b, a)
+    // Entydigt när ena delen är över 12, annars avgör filens datumordning.
+    if (b > 12) return valid(+m[3], a, b)
+    if (a > 12) return valid(+m[3], b, a)
+    return order === 'mdy' ? valid(+m[3], a, b) : valid(+m[3], b, a)
   }
   m = s.match(/^(\d{2})(\d{2})(\d{2})$/)
   if (m && +m[2] <= 12) return valid(2000 + +m[1], +m[2], +m[3])
@@ -143,6 +149,38 @@ export function parseDate(v: string): string | null {
     }
   }
   return null
+}
+
+/** Ser datum som 03/04/2026 ut i kolumnen? */
+export const hasAmbiguousDates = (vals: string[]) => vals.some((v) => /^\d{1,2}[./-]\d{1,2}[./-]\d{4}/.test(v.trim()))
+
+/**
+ * Avgör om datumen är dag först eller månad först. Ett värde över 12 avgör direkt.
+ * Annars väljs tolkningen där raderna ligger i datumordning (kontoutdrag är sorterade).
+ */
+export function detectDateOrder(vals: string[]): { order: DateOrder; reason: string; sure: boolean } {
+  const parts = vals.map((v) => v.trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/)).filter((m): m is RegExpMatchArray => !!m)
+  if (!parts.length) return { order: 'dmy', reason: '', sure: true }
+  const ex = parts.find((m) => +m[2] > 12)
+  if (ex) return { order: 'mdy', reason: `”${ex[0]}” kan bara vara månad/dag/år.`, sure: true }
+  const ed = parts.find((m) => +m[1] > 12)
+  if (ed) return { order: 'dmy', reason: `”${ed[0]}” kan bara vara dag/månad/år.`, sure: true }
+  const breaks = (o: DateOrder) => {
+    const ds = parts.map((m) => parseDate(m[0], o)).filter((x): x is string => !!x)
+    let up = 0
+    let down = 0
+    for (let i = 1; i < ds.length; i++) {
+      if (ds[i] > ds[i - 1]) up++
+      else if (ds[i] < ds[i - 1]) down++
+    }
+    return Math.min(up, down) // antal avbrott i sorteringen
+  }
+  const bd = breaks('dmy')
+  const bm = breaks('mdy')
+  if (bm < bd) return { order: 'mdy', reason: 'Datumen ligger i ordning bara som månad/dag/år.', sure: true }
+  if (bd < bm) return { order: 'dmy', reason: 'Datumen ligger i ordning bara som dag/månad/år.', sure: true }
+  const slash = parts[0][0].includes('/')
+  return slash ? { order: 'mdy', reason: 'Går inte att avgöra säkert. Snedstreck tyder på amerikanskt format (månad/dag/år), som Amex CSV.', sure: false } : { order: 'dmy', reason: 'Går inte att avgöra säkert. Antar svenskt format (dag/månad/år).', sure: false }
 }
 
 function valid(y: number, mo: number, d: number): string | null {
@@ -212,9 +250,11 @@ export function detect(p: ParsedFile): Detection {
     }
     return { index: s.j, letter: letter(s.j), header: s.head, role, conf: Math.max(45, Math.min(99, c)) }
   })
-  const mapping: ColumnMapping = { date: d.j, description: t.j, amount: a.j, balance: b.j >= 0 ? b.j : null }
+  const dates = d.j >= 0 ? p.rows.map((r) => r[d.j] ?? '') : []
+  const dord = detectDateOrder(dates)
+  const mapping: ColumnMapping = { date: d.j, description: t.j, amount: a.j, balance: b.j >= 0 ? b.j : null, ...(hasAmbiguousDates(dates) ? { dateOrder: dord.order } : {}) }
   const sg = guessSign(p, mapping)
-  return { columns, mapping, ...sg }
+  return { columns, mapping, dateReason: dord.reason, dateSure: dord.sure, ...sg }
 }
 
 /** Gissar teckenkonvention: köp som plus (kortfiler) eller minus (bankkonton). */
@@ -248,7 +288,7 @@ export function isDuplicate(c: { date: string; amount: number; description: stri
 export function buildPreview(p: ParsedFile, m: ColumnMapping, signPlus: boolean, accountId: string, existing: Transaction[]): Preview {
   const acct = existing.filter((t) => t.accountId === accountId)
   const rows: PreviewRow[] = p.rows.map((r) => {
-    const date = m.date >= 0 ? parseDate(r[m.date] ?? '') : null
+    const date = m.date >= 0 ? parseDate(r[m.date] ?? '', m.dateOrder) : null
     const raw = m.amount >= 0 ? r[m.amount] ?? '' : ''
     const v = parseAmount(raw)
     const description = m.description >= 0 ? r[m.description] ?? '' : ''
@@ -278,6 +318,22 @@ export function buildPreview(p: ParsedFile, m: ColumnMapping, signPlus: boolean,
 export function matchProfile(p: ParsedFile, profiles: ImportProfile[]): ImportProfile | null {
   const hs = p.headers.map((h) => h.toLowerCase())
   return profiles.find((pr) => pr.headerMatch.length > 0 && pr.headerMatch.every((h) => hs.includes(h.toLowerCase()))) ?? null
+}
+
+/**
+ * En sparad profils kolumner i den här filen. Kolumnerna letas upp på rubriknamn,
+ * eftersom samma bank kan ha kolumnerna i olika ordning (t.ex. Amex Excel och Amex CSV).
+ */
+export function profileMapping(p: ParsedFile, prof: ImportProfile): ColumnMapping {
+  const find = (name: string | undefined, fallback: number) => {
+    if (!name) return fallback
+    const i = p.headers.findIndex((h) => h.toLowerCase() === name.toLowerCase())
+    return i >= 0 ? i : fallback
+  }
+  const [dh, th, ah] = prof.headerMatch
+  const bal = prof.mapping.balance
+  const balance = bal !== null && bal < p.headers.length && /saldo|balance|behållning/i.test(p.headers[bal]) ? bal : p.headers.findIndex((h) => /saldo|balance|behållning/i.test(h))
+  return { date: find(dh, prof.mapping.date), description: find(th, prof.mapping.description), amount: find(ah, prof.mapping.amount), balance: balance >= 0 ? balance : null, ...(prof.mapping.dateOrder ? { dateOrder: prof.mapping.dateOrder } : {}) }
 }
 
 export function mappingFromColumns(cols: ColumnGuess[]): ColumnMapping {

@@ -9,7 +9,7 @@ import { exampleAmexFile } from '@/data/example-files'
 import { autoCategorize, needsReview } from '@/lib/categorize'
 import { formatNumber, isoDate, isoDateTime } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
-import { buildPreview, detect, mappingFromColumns, matchProfile, parseFile, ROLES, type ColumnGuess, type ColumnRole, type ParsedFile } from '@/lib/importer'
+import { buildPreview, detect, mappingFromColumns, matchProfile, parseFile, profileMapping, ROLES, type ColumnGuess, type ColumnRole, type ParsedFile } from '@/lib/importer'
 import { openingFrom, parsePdfStatement, type PdfStatement } from '@/lib/pdf-statement'
 import type { ImportProfile, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
@@ -27,6 +27,8 @@ export function Import() {
   const [cols, setCols] = useState<ColumnGuess[]>([])
   const [signPlus, setSignPlus] = useState(false)
   const [signReason, setSignReason] = useState('')
+  const [dateOrder, setDateOrder] = useState<'dmy' | 'mdy' | undefined>(undefined)
+  const [dateReason, setDateReason] = useState('')
   const [accountId, setAccountId] = useState('')
   const [profile, setProfile] = useState<ImportProfile | null>(null)
   const [saveProfile, setSaveProfile] = useState(true)
@@ -62,13 +64,17 @@ export function Import() {
       let c = det.columns
       if (prof) {
         // Sparad profil vinner över gissningen.
-        const m = prof.mapping
+        const m = profileMapping(p, prof)
         c = c.map((x) => ({ ...x, role: (x.index === m.date ? 'Datum' : x.index === m.description ? 'Beskrivning' : x.index === m.amount ? 'Belopp' : x.index === m.balance ? 'Saldo' : 'Ignorera') as ColumnRole }))
       }
       setFile(p)
       setCols(c)
       setProfile(prof)
       setSignPlus(prof ? prof.signPlus : det.signPlus)
+      // Datumordning: säker gissning från filen vinner, annars profilens val.
+      const dOrder = det.mapping.dateOrder ? (det.dateSure ? det.mapping.dateOrder : prof?.mapping.dateOrder ?? det.mapping.dateOrder) : undefined
+      setDateOrder(dOrder)
+      setDateReason(dOrder && !det.dateSure && prof?.mapping.dateOrder ? `Profilen ”${prof.name}” säger ${dOrder === 'mdy' ? 'månad/dag/år' : 'dag/månad/år'}.` : det.dateReason)
       setSignReason(prof ? `Profilen ”${prof.name}” säger att köp är ${prof.signPlus ? 'plus' : 'minus'}. ${det.signReason}` : det.signReason)
       setAccountId(presetAccount.current ?? prof?.accountId ?? pdfAcct?.id ?? '__new')
       setStage({ s: 'preview' })
@@ -84,7 +90,7 @@ export function Import() {
     } else inputRef.current?.click()
   }
 
-  const mapping = useMemo(() => mappingFromColumns(cols), [cols])
+  const mapping = useMemo(() => ({ ...mappingFromColumns(cols), ...(dateOrder ? { dateOrder } : {}) }), [cols, dateOrder])
   const preview = useMemo(() => (file && accountId ? buildPreview(file, mapping, signPlus, accountId, d.transactions) : null), [file, mapping, signPlus, accountId, d.transactions])
   const mappingOk = mapping.date >= 0 && mapping.amount >= 0 && mapping.description >= 0
 
@@ -273,7 +279,8 @@ export function Import() {
                       if (p) {
                         setSignPlus(p.signPlus)
                         setAccountId(p.accountId)
-                        const m = p.mapping
+                        if (dateOrder && p.mapping.dateOrder) setDateOrder(p.mapping.dateOrder)
+                        const m = file ? profileMapping(file, p) : p.mapping
                         setCols((cs) => cs.map((x) => ({ ...x, role: (x.index === m.date ? 'Datum' : x.index === m.description ? 'Beskrivning' : x.index === m.amount ? 'Belopp' : x.index === m.balance ? 'Saldo' : 'Ignorera') as ColumnRole })))
                       }
                     }}
@@ -297,8 +304,25 @@ export function Import() {
                   Köp i filen är
                   <Segmented label="Teckenkonvention" value={signPlus ? 'plus' : 'minus'} onChange={(v) => setSignPlus(v === 'plus')} options={[{ value: 'plus', label: 'plus (+)' }, { value: 'minus', label: 'minus (−)' }]} />
                 </div>
+                {dateOrder && (
+                  <div className="flex items-center gap-2 text-[12.5px] text-text2">
+                    Datum är
+                    <Segmented
+                      label="Datumformat"
+                      value={dateOrder}
+                      onChange={(v) => (setDateOrder(v as 'dmy' | 'mdy'), setDateReason(''))}
+                      options={[
+                        { value: 'dmy', label: 'DD/MM/ÅÅÅÅ' },
+                        { value: 'mdy', label: 'MM/DD/ÅÅÅÅ' }
+                      ]}
+                    />
+                  </div>
+                )}
               </div>
-              <div className="-mt-1.5 text-label text-text2">{signReason}</div>
+              <div className="-mt-1.5 text-label text-text2">
+                {signReason}
+                {dateOrder && dateReason ? ` Datumformat: ${dateReason}` : ''}
+              </div>
               {!mappingOk && <div className="rounded-lg bg-neg-soft px-3 py-2 text-[12.5px]">Välj vilka kolumner som är datum, beskrivning och belopp.</div>}
               <div className="card sticky-head max-h-[480px] overflow-auto">
                 <table className="w-full border-collapse">

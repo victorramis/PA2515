@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
-import { buildPreview, detect, parseDate, parseFile } from './importer'
+import { buildPreview, detect, detectDateOrder, parseDate, parseFile } from './importer'
 import type { Transaction } from './types'
 
 const HB = `Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo
@@ -79,5 +79,31 @@ describe('Amex-Excel med rader före rubriken', () => {
   })
   it('avvisar PDF', () => {
     expect(() => parseFile('kontoutdrag.pdf', new ArrayBuffer(4))).toThrow(/ingen CSV- eller Excel-fil/)
+  })
+})
+
+describe('Datumformat MM/DD/YYYY (Amex CSV)', () => {
+  const AMEX = `Datum,Beskrivning,Kortmedlem,Konto #,Belopp
+11/24/2026,ICA KVANTUM VALLENTUNA,VICTOR,-41009,642.30
+11/03/2026,SPOTIFY,VICTOR,-41009,"129,00"
+11/02/2026,SAS AIRLINES,VICTOR,-41009,2450.00
+10/28/2026,BETALNING MOTTAGEN TACK,VICTOR,-41009,-5000.00
+`
+  it('känns igen och används i förhandsgranskningen', () => {
+    const p = parseFile('activity.csv', AMEX)
+    const d = detect(p)
+    expect(d.mapping.dateOrder).toBe('mdy')
+    expect(d.dateSure).toBe(true)
+    const pv = buildPreview(p, d.mapping, d.signPlus, 'amex', [])
+    expect(pv.rows.map((r) => r.date)).toEqual(['2026-11-24', '2026-11-03', '2026-11-02', '2026-10-28'])
+  })
+  it('utan dag över 12 avgör sorteringen', () => {
+    expect(detectDateOrder(['11/03/2026', '11/02/2026', '10/28/2026'].slice(0, 2).concat(['10/09/2026'])).order).toBe('mdy')
+    expect(detectDateOrder(['03/11/2026', '02/11/2026', '09/10/2026']).order).toBe('dmy')
+  })
+  it('svenska datum påverkas inte', () => {
+    expect(parseDate('03/11/2026')).toBe('2026-11-03')
+    expect(parseDate('03/11/2026', 'mdy')).toBe('2026-03-11')
+    expect(parseDate('24/11/2026', 'mdy')).toBe('2026-11-24')
   })
 })

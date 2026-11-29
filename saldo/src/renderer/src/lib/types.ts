@@ -79,6 +79,8 @@ export interface ColumnMapping {
   description: number
   amount: number
   balance: number | null
+  /** Ordning i datum som 03/04/2026: dag först (dmy, svenskt) eller månad först (mdy, t.ex. Amex CSV). */
+  dateOrder?: 'dmy' | 'mdy'
 }
 
 export interface ImportProfile {
