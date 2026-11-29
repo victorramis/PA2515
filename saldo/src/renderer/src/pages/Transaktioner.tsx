@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon'
 import { Button, EmptyState, Field } from '@/components/ui/primitives'
 import { toastOk, toastUndo } from '@/components/ui/toast'
 import { applySimilar, countSimilar, propagate, runRule, saveText, setManual, similarRule, toCsv, removeTransactions } from '@/lib/actions'
-import { ruleLabel, SOURCE_TITLE, UNCERTAIN_BELOW } from '@/lib/categorize'
+import { merchantId, merchantKey, normalizeMerchant, ruleLabel, SOURCE_TITLE, UNCERTAIN_BELOW } from '@/lib/categorize'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, parseAmount } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { ownTransfers } from '@/lib/analytics'
@@ -413,6 +413,14 @@ export function Transaktioner() {
             onRule={() => setRuleDlg(selTx)}
             onSplit={() => setSplitDlg(selTx)}
             onDelete={() => setDelIds([selTx.id])}
+            onOpen={(id) => setSel(id)}
+            onShowAll={() => {
+              setQ(merchantKey(selTx.description))
+              setAllPeriods(true)
+              setAcct('')
+              setCat('')
+              setOnlyUncat(false)
+            }}
           />
         )}
       </div>
@@ -509,7 +517,7 @@ export function CategorySelect({ value, onChange, placeholder, className, style 
   )
 }
 
-function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete }: { tx: Transaction; onClose: () => void; onPick: (c: string) => void; onRule: () => void; onSplit: () => void; onDelete: () => void }) {
+function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete, onOpen, onShowAll }: { tx: Transaction; onClose: () => void; onPick: (c: string) => void; onRule: () => void; onSplit: () => void; onDelete: () => void; onOpen: (id: string) => void; onShowAll: () => void }) {
   const d = useData()
   const update = useStore((s) => s.update)
   const { kr } = useMoney()
@@ -570,6 +578,7 @@ function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete }: { tx: T
           Ta bort transaktion…
         </Button>
       </div>
+      <SameDescription tx={tx} onOpen={onOpen} onShowAll={onShowAll} />
     </aside>
   )
 }
@@ -715,5 +724,71 @@ function DeleteBody({ ids, onCancel, onDone }: { ids: string[]; onCancel: () => 
         </Button>
       </div>
     </>
+  )
+}
+
+/** Alla transaktioner med samma beskrivning (eller, utvidgat, samma handlare). */
+function SameDescription({ tx, onOpen, onShowAll }: { tx: Transaction; onOpen: (id: string) => void; onShowAll: () => void }) {
+  const d = useData()
+  const { kr } = useMoney()
+  const c = useCats()
+  const [wide, setWide] = useState(false)
+  const { exact, merchant } = useMemo(() => {
+    const nk = normalizeMerchant(tx.description)
+    const mk = merchantId(tx.description)
+    const byDate = (a: Transaction, b: Transaction) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
+    return {
+      exact: d.transactions.filter((t) => normalizeMerchant(t.description) === nk).sort(byDate),
+      merchant: mk ? d.transactions.filter((t) => merchantId(t.description) === mk).sort(byDate) : []
+    }
+  }, [d.transactions, tx.description])
+  const list = wide && merchant.length > exact.length ? merchant : exact
+  const total = list.reduce((a, t) => a + t.amount, 0)
+  const months = new Set(list.map((t) => monthKey(t.date))).size
+  const acctName = (id: string) => shortAcct(d.accounts.find((a) => a.id === id)?.name ?? '')
+  return (
+    <section aria-label="Samma beskrivning" className="flex flex-col gap-2 border-t border-line px-4 py-3.5">
+      <div className="flex items-baseline gap-2">
+        <h3 className="m-0 flex-1 text-label font-semibold text-text2">{wide && merchant.length > exact.length ? 'Samma handlare' : 'Samma beskrivning'}</h3>
+        <span className="num text-label text-text3">{list.length} st</span>
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-md bg-surface2 px-2.5 py-2 text-label">
+        <span className="text-text2">Totalt</span>
+        <span className="num text-right font-semibold">{kr(total, { decimals: 2, sign: true })}</span>
+        <span className="text-text2">Snitt per gång</span>
+        <span className="num text-right">{kr(total / Math.max(1, list.length), { decimals: 2, sign: true })}</span>
+        <span className="text-text2">Snitt per månad</span>
+        <span className="num text-right">{kr(total / Math.max(1, months), { decimals: 0, sign: true })}</span>
+        <span className="text-text2">Period</span>
+        <span className="num text-right">{list.length ? `${list[list.length - 1].date.slice(0, 7)} – ${list[0].date.slice(0, 7)}` : ''}</span>
+      </div>
+      {merchant.length > exact.length && (
+        <label className="flex items-center gap-1.5 text-label text-text2">
+          <input type="checkbox" checked={wide} onChange={() => setWide(!wide)} /> Ta med alla från {merchantKey(tx.description).split(' ')[0]}… ({merchant.length} st)
+        </label>
+      )}
+      <ul className="m-0 flex max-h-[320px] list-none flex-col overflow-auto p-0" aria-label="Transaktioner med samma beskrivning">
+        {list.map((t) => (
+          <li key={t.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(t.id)}
+              aria-current={t.id === tx.id ? 'true' : undefined}
+              className="grid w-full cursor-pointer grid-cols-[78px_1fr_auto] items-center gap-2 rounded-md border-0 px-1.5 py-1 text-left text-[12px] text-text hover:bg-surface2"
+              style={{ background: t.id === tx.id ? 'var(--accentSoft)' : undefined }}
+              title={`${t.description} · ${c.name(t.categoryId)}`}
+            >
+              <span className="num whitespace-nowrap text-text2">{t.date}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="h-1.5 w-1.5 flex-none rounded-sm" style={{ background: c.hex(t.categoryId) }} />
+                <span className="truncate text-text2">{wide ? t.description : acctName(t.accountId)}</span>
+              </span>
+              <span className="num text-right" style={{ color: t.amount > 0 ? 'var(--pos)' : undefined }}>{kr(t.amount, { decimals: 2, sign: true })}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Button className="self-start" onClick={onShowAll}>Visa alla i listan</Button>
+    </section>
   )
 }
