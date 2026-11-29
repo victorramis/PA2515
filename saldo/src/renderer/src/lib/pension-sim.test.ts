@@ -46,3 +46,21 @@ describe('utan holdingbolag', () => {
     expect(utan.find((r) => r.a === 60)!.w).toBeLessThan(med.find((r) => r.a === 60)!.w)
   })
 })
+
+describe('andra utgiftsnivå från en viss ålder', () => {
+  it('80 000 kr/mån från pension till 75 år, därefter 60 000 kr/mån', () => {
+    const sc = defaultScenarios().a50
+    sc.expR = 80000
+    sc.exp2 = { from: 75, amount: 60000 }
+    const rows = simulate(sc, inp).rows
+    const at = (a: number) => rows.find((r) => r.a === a)!.exp
+    expect(at(49)).toBe(sc.expW * 12)
+    expect(at(50)).toBe(80000 * 12)
+    expect(at(74)).toBe(80000 * 12)
+    expect(at(75)).toBe(60000 * 12)
+    expect(at(90)).toBe(60000 * 12)
+    // Utan andra nivå: samma utgift hela vägen.
+    const base = simulate({ ...sc, exp2: null }, inp).rows
+    expect(base.find((r) => r.a === 80)!.exp).toBe(80000 * 12)
+  })
+})

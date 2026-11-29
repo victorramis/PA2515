@@ -15,6 +15,8 @@ export interface Scenario {
   netEmp: number // nettolön per månad
   expW: number // utgifter per månad medan jag jobbar
   expR: number // utgifter per månad efter att jag slutat
+  /** Andra utgiftsnivå efter att jag slutat: från en viss ålder (t.ex. lägre från 75 år). */
+  exp2?: { from: number; amount: number } | null
   rA: number // real avkastning sparfas %, ISK och pension
   rP: number // real avkastning uttagsfas %, pension
   sp: number // sparkonton i dag
@@ -168,7 +170,7 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
     const nHSal = hSal * (1 - ts)
     const nDiv = divLow - tD + divHigh * (1 - ts)
     const net = nEmp + nPen + nHSal + nDiv
-    const exp = (a < A.R ? A.expW : A.expR) * 12
+    const exp = (a < A.R ? A.expW : A.exp2 && a >= A.exp2.from ? A.exp2.amount : A.expR) * 12
 
     sp *= 1 + rS
     isk = isk * (1 + rA) - Math.max(0, isk - iskFree) * iskR

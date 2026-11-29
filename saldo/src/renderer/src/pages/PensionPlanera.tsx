@@ -157,13 +157,30 @@ export function PensionPlanera() {
           <Section title="Arbete och utgifter" color="#7A8691" sum={`slutar ${A.R} år`}>
             <RangeField label="Ålder när jag slutar jobba" v={A.R} min={MIN_R} max={MAX_R} step={1} unit="år" onChange={setR} />
             <RangeField label="Nettolön per månad, anställning" v={A.netEmp} min={0} max={150000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.netEmp = v))} />
-            <RangeField label="Utgifter per månad medan jag jobbar" v={A.expW} min={5000} max={120000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expW = v))} />
+            <RangeField label="Utgifter per månad medan jag jobbar" v={A.expW} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expW = v))} />
             {avg12 > 0 && (
               <Button className="h-6 self-start text-label" onClick={() => set((x) => void (x.expW = avg12))}>
                 Använd snitt senaste 12 mån: {kr(avg12)}
               </Button>
             )}
-            <RangeField label="Utgifter per månad efter att jag slutat" v={A.expR} min={5000} max={120000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expR = v))} />
+            <RangeField label={A.exp2 ? `Utgifter per månad från ${A.R} till ${Math.max(A.R, A.exp2.from)} år` : 'Utgifter per månad efter att jag slutat'} v={A.expR} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expR = v))} />
+            <label className="flex items-center gap-2 text-small text-text2">
+              <input
+                type="checkbox"
+                checked={!!A.exp2}
+                onChange={() => set((x) => void (x.exp2 = x.exp2 ? null : { from: Math.max(x.R + 1, 75), amount: Math.round((x.expR * 0.75) / 500) * 500 }))}
+              />
+              Andra utgifter från en viss ålder
+            </label>
+            {A.exp2 && (
+              <div className="flex flex-col gap-3 rounded-lg border border-line px-3 py-2.5">
+                <RangeField label="Från ålder" v={A.exp2.from} min={Math.min(A.R + 1, 95)} max={95} step={1} unit="år" onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, from: v }))} />
+                <RangeField label={`Utgifter per månad från ${A.exp2.from} år`} v={A.exp2.amount} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, amount: v }))} />
+                <div className="text-small text-text3">
+                  {A.exp2.amount < A.expR ? `${kr(A.expR - A.exp2.amount)} mindre per månad` : A.exp2.amount > A.expR ? `${kr(A.exp2.amount - A.expR)} mer per månad` : 'Samma som tidigare'} från {A.exp2.from} år.
+                </div>
+              </div>
+            )}
             <RangeField label="Real avkastning, sparfas (ISK, pension)" v={A.rA} min={0} max={7} step={0.1} unit="%" onChange={(v) => set((x) => void (x.rA = v))} />
             <RangeField label="Real avkastning, uttagsfas (pension)" v={A.rP} min={0} max={5} step={0.1} unit="%" onChange={(v) => set((x) => void (x.rP = v))} />
           </Section>
