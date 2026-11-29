@@ -4,7 +4,7 @@ import { Toaster } from 'sonner'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { LockScreen } from '@/components/layout/LockScreen'
 import { Sidebar } from '@/components/layout/Sidebar'
-import { toastOk } from '@/components/ui/toast'
+import { reportSync, toastOk } from '@/components/ui/toast'
 import { isDark, useStore } from '@/store'
 import { Oversikt } from '@/pages/Oversikt'
 import { Transaktioner } from '@/pages/Transaktioner'
@@ -57,6 +57,23 @@ function Shell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [nav, setPalette, toggleHide, undo])
+
+  // Automatisk banksynk medan appen är öppen (bara riktiga kopplingar via Enable Banking).
+  const syncEvery = useStore((s) => s.data?.settings.syncEvery)
+  useEffect(() => {
+    const hours = syncEvery === 'Var 6:e timme' || syncEvery === 'Varje timme' ? 6 : syncEvery === 'Var 12:e timme' ? 12 : 0
+    if (!hours || !window.saldo) return
+    const check = () => {
+      const st = useStore.getState()
+      const accs = st.data?.accounts.filter((a) => a.eb && !a.syncError) ?? []
+      if (!accs.length || st.syncing) return
+      const oldest = Math.min(...accs.map((a) => (a.updatedAt ? new Date(a.updatedAt).getTime() : 0)))
+      if (Date.now() - oldest >= hours * 3600000) st.sync().then(reportSync)
+    }
+    const first = setTimeout(check, 5000)
+    const t = setInterval(check, 10 * 60000)
+    return () => (clearTimeout(first), clearInterval(t))
+  }, [syncEvery])
 
   // Lås efter inaktivitet (bara i Electron med Touch ID påslaget).
   useEffect(() => {

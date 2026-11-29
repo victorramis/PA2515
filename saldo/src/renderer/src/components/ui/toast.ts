@@ -21,3 +21,10 @@ export function toastOk(message: string) {
 export function toastError(message: string) {
   sonner.error(message, { duration: 6000 })
 }
+
+/** Resultat av en riktig banksynk. null = inga riktiga kopplingar (exempeldata). */
+export function reportSync(s: { accounts: number; added: number; errors: string[] } | null) {
+  if (!s) return
+  if (s.errors.length) toastError(s.errors.join(' · '))
+  else toastOk(s.added ? `${s.added} nya transaktioner hämtade från banken` : 'Synkat · inga nya transaktioner')
+}

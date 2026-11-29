@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon'
 import { CategoryChip } from '@/components/ui/category-chip'
 import { useMoney } from '@/lib/hooks'
 import { useStore } from '@/store'
+import { reportSync } from '@/components/ui/toast'
 
 export function CommandPalette() {
   const open = useStore((s) => s.paletteOpen)
@@ -30,7 +31,7 @@ export function CommandPalette() {
     { label: 'Planera pension', key: 'G P', run: () => go('/pension/planera') },
     { label: 'Ny kategori', key: '⌘⇧N', run: () => go('/kategorier?ny=1') },
     { label: 'Förnya bankkoppling', key: '', run: () => go('/konton') },
-    { label: 'Synka banker nu', key: '', run: () => (setOpen(false), sync()) },
+    { label: 'Synka banker nu', key: '', run: () => (setOpen(false), sync().then(reportSync)) },
     { label: 'Dölj eller visa belopp', key: '⌘⇧H', run: () => (setOpen(false), toggleHide()) },
     { label: 'Inställningar', key: '⌘,', run: () => go('/installningar') }
   ]

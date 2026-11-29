@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, safeStorage, shell, s
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { registerMinPension } from './minpension'
+import { registerEnableBanking } from './enablebanking'
 
 const isMac = process.platform === 'darwin'
 const dataDir = () => app.getPath('userData')
@@ -73,10 +74,23 @@ ipcMain.handle('key:import', async () => {
   if (!pem.includes('PRIVATE KEY')) throw new Error('Filen innehåller ingen privat nyckel.')
   // Nyckeln lagras krypterad och lämnar aldrig main-processen. JWT för Enable Banking signeras här.
   writeFileSync(keyFile(), encrypt(pem))
-  return { fileName: basename(r.filePaths[0]), importedAt: new Date().toISOString().slice(0, 10) }
+  // Enable Banking döper nyckelfilen efter applikationens id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.pem
+  const appId = basename(r.filePaths[0]).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] ?? null
+  return { fileName: basename(r.filePaths[0]), importedAt: new Date().toISOString().slice(0, 10), appId }
 })
 
 registerMinPension(() => main)
+registerEnableBanking(
+  () => main,
+  () => {
+    if (!existsSync(keyFile())) return null
+    try {
+      return decrypt(readFileSync(keyFile()))
+    } catch {
+      return null
+    }
+  }
+)
 
 ipcMain.handle('touchid:prompt', async (_e, reason: string) => {
   if (!isMac || !systemPreferences.canPromptTouchID()) return true

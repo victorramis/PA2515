@@ -1,6 +1,7 @@
 import { Icon } from '@/components/ui/icon'
 import { cap, monthLabel, shiftMonth, isoDate, monthKey } from '@/lib/format'
 import { isDark, useStore } from '@/store'
+import { reportSync } from '@/components/ui/toast'
 
 export function Topbar({ title, showPeriod = false }: { title: string; showPeriod?: boolean }) {
   const { period, setPeriod, hide, toggleHide, setPalette, syncing, lastSync, sync, setTheme } = useStore()
@@ -34,7 +35,7 @@ export function Topbar({ title, showPeriod = false }: { title: string; showPerio
         <kbd>⌘K</kbd>
       </button>
       {hasBank && (
-        <button type="button" onClick={() => sync()} title="Synka nu" className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-1.5 text-label text-text2">
+        <button type="button" onClick={() => sync().then(reportSync)} title="Synka nu" className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-1.5 text-label text-text2">
           {syncing ? <span className="spinner" style={{ width: 10, height: 10 }} /> : <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: expired ? 'var(--warn)' : 'var(--pos)' }} />}
           <span className="num">{syncing ? 'Synkar…' : `Synkat ${lastSync}`}</span>
         </button>

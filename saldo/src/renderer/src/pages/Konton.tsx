@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Topbar } from '@/components/layout/Topbar'
 import { BankIdQr, Waiting } from '@/components/ui/bankid'
 import { Dialog } from '@/components/ui/dialog'
 import { Button, Field, SuccessMark } from '@/components/ui/primitives'
-import { toastOk, toastUndo } from '@/components/ui/toast'
+import { reportSync, toastOk, toastUndo } from '@/components/ui/toast'
 import { accountBalance } from '@/lib/analytics'
 import { addDays, daysBetween, formatNumber, isoDate, parseAmount } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
 import type { Account } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
+import { BANK_STYLE, connectBank, ebReady } from '@/lib/banksync'
+import { consentDays, type EbBank } from '../../../shared/enablebanking'
 
 export const BANKS: [string, string, string][] = [
   ['Handelsbanken', 'HB', '#1F4E8C'],
@@ -60,6 +62,7 @@ export function Konton() {
 
   const status = (a: Account): { text: string; color: string; sub: string } => {
     if (a.kind === 'bank') {
+      if (a.syncError) return { text: a.syncError, color: 'var(--neg)', sub: a.consentUntil ? `Samtycke t.o.m. ${a.consentUntil}` : '' }
       const left = a.consentUntil ? daysBetween(today, a.consentUntil) : 999
       if (left < 0) return { text: 'Kopplingen har gått ut', color: 'var(--neg)', sub: `Samtycke gick ut ${a.consentUntil}` }
       if (left <= d.settings.consentReminder) return { text: `Samtycket löper ut om ${left} ${left === 1 ? 'dag' : 'dagar'}`, color: 'var(--warn)', sub: `Samtycke t.o.m. ${a.consentUntil}` }
@@ -103,7 +106,7 @@ export function Konton() {
                 {g.items.map((a) => {
                   const st = status(a)
                   const bal = accountBalance(a, d.transactions)
-                  const renew = a.kind === 'bank' && a.consentUntil && daysBetween(today, a.consentUntil) <= d.settings.consentReminder
+                  const renew = a.kind === 'bank' && ((a.consentUntil && daysBetween(today, a.consentUntil) <= d.settings.consentReminder) || !!a.syncError)
                   return (
                     <div key={a.id} className="flex items-center gap-3.5 border-b border-line px-4 py-3 last:border-b-0">
                       <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold text-white" style={{ background: a.logoBg }}>
@@ -129,7 +132,7 @@ export function Konton() {
                             Förnya
                           </Button>
                         ) : a.kind === 'bank' ? (
-                          <Button disabled={!!syncing} onClick={() => sync().then(() => toastOk(`${a.bank} är synkad`))}>
+                          <Button disabled={!!syncing} onClick={() => sync().then((r) => (r ? reportSync(r) : toastOk(`${a.bank} är synkad`)))}>
                             {syncing ? 'Synkar…' : 'Synka nu'}
                           </Button>
                         ) : a.kind === 'manual' ? (
@@ -201,6 +204,61 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
   const close = () => setFlow(null)
   const connected = new Set(d.accounts.filter((a) => a.kind === 'bank').map((a) => a.bank))
   const title = renew ? 'Förnya bankkoppling' : flow.mode === 'csv' ? 'Lägg till konto via CSV' : 'Lägg till bank'
+  // Riktig koppling via Enable Banking i Mac-appen. Exempelkonton och webbläsarläget simuleras.
+  const renewAcc = renew ? d.accounts.find((a) => a.id === flow.renewId) : undefined
+  const live = !!window.saldo && (!renew || !!renewAcc?.eb)
+  const ready = ebReady(d)
+  const update = useStore((st) => st.update)
+  const [banks, setBanks] = useState<EbBank[] | null>(null)
+  const [banksErr, setBanksErr] = useState<string | null>(null)
+  const [picked, setPicked] = useState<EbBank | null>(null)
+  const [progress, setProgress] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  const [result, setResult] = useState<{ accounts: number; added: number; errors: string[]; renewed: number } | null>(null)
+  const started = useRef(false)
+
+  useEffect(() => {
+    if (!live || !ready || banks) return
+    window.saldo!.eb.banks(d.settings.key!.appId, 'SE').then((r) => (r.ok ? setBanks(r.data.sort((a, b) => a.name.localeCompare(b.name, 'sv'))) : setBanksErr(r.error)))
+  }, [live, ready, banks, d.settings.key])
+
+  // Starta inloggningen när BankID-steget visas.
+  useEffect(() => {
+    if (!live || !ready || flow.step !== 'bankid' || started.current) return
+    started.current = true
+    setErr(null)
+    const bank = picked ?? banks?.find((b) => b.name === flow.bank) ?? { name: flow.bank ?? renewAcc?.eb?.aspsp ?? '', country: renewAcc?.eb?.country ?? 'SE' }
+    connectBank(() => useStore.getState().data!, update, bank, setProgress).then((r) => {
+      started.current = false
+      if (!r.ok) {
+        setErr(r.cancelled ? 'Inloggningen avbröts. Starta igen när du är redo.' : r.error)
+        return
+      }
+      setResult({ ...r.summary, renewed: r.renewed })
+      setFlow({ ...flow, step: 'done' })
+    })
+  }, [flow, live, ready, picked, banks, renewAcc, update, setFlow])
+
+  if (live && !ready && flow.mode !== 'csv')
+    return (
+      <Dialog open onClose={close} title={<span className="block border-b border-line px-5 py-4">{title}</span>} width={460} padded={false}>
+        <div className="flex flex-col gap-3 p-5">
+          <p className="m-0">Bankkoppling kräver att Enable Banking är inställt: importera nyckelfilen och testa anslutningen under Inställningar.</p>
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setFlow({ mode: 'csv', step: 'csv' })}>Ladda upp CSV i stället</Button>
+            <Button variant="primary" onClick={() => (close(), nav('/installningar'))}>
+              Till Inställningar
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    )
+
+  const bankList: [string, string, string, EbBank | null][] = live
+    ? (banks ?? []).map((b) => [b.name, ...(BANK_STYLE[b.name] ?? [b.name.slice(0, 2).toUpperCase(), '#7A8691']), b] as [string, string, string, EbBank])
+    : BANKS.map((b) => [b[0], b[1], b[2], null])
+  const days = live ? consentDays(picked ?? banks?.find((b) => b.name === (flow.bank ?? renewAcc?.eb?.aspsp))) : 180
+
   return (
     <Dialog open onClose={close} title={<span className="block border-b border-line px-5 py-4">{title}</span>} width={460} padded={false}>
       {flow.step === 'search' && (
@@ -210,8 +268,10 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
             <input className="f h-[34px] w-full text-[14px]" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sök bank" />
           </label>
           <div className="mt-2.5 max-h-[300px] overflow-auto">
-            {BANKS.filter((b) => b[0].toLowerCase().includes(q.toLowerCase())).map(([n, ab, bg]) => (
-              <button key={n} type="button" onClick={() => setFlow({ ...flow, step: 'confirm', bank: n })} className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-text hover:bg-surface2">
+            {live && !banks && !banksErr && <div className="px-2.5 py-3"><Waiting>Hämtar banker från Enable Banking…</Waiting></div>}
+            {banksErr && <div className="rounded-md bg-neg-soft px-3 py-2 text-[12.5px]">Kunde inte hämta banker: {banksErr}</div>}
+            {bankList.filter((b) => b[0].toLowerCase().includes(q.toLowerCase())).map(([n, ab, bg, eb]) => (
+              <button key={n} type="button" onClick={() => (setPicked(eb), setFlow({ ...flow, step: 'confirm', bank: n }))} className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-text hover:bg-surface2">
                 <span aria-hidden="true" className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-[10px] font-bold text-white" style={{ background: bg }}>
                   {ab}
                 </span>
@@ -280,7 +340,7 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
           </p>
           <ul className="mb-4 mt-0 pl-[18px] text-[12.5px] leading-[1.7] text-text2">
             <li>Endast läsrätt. Saldo kan inte flytta pengar.</li>
-            <li>Samtycket gäller i 180 dagar, sedan förnyar du med BankID.</li>
+            <li>Samtycket gäller i {days} dagar, sedan förnyar du med BankID.</li>
             {!renew && <li>Upp till 24 månaders historik hämtas första gången.</li>}
           </ul>
           <div className="flex justify-end gap-2">
@@ -291,7 +351,30 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
           </div>
         </div>
       )}
-      {flow.step === 'bankid' && (
+      {flow.step === 'bankid' && live && (
+        <div className="flex flex-col gap-3 p-5">
+          {err ? (
+            <>
+              <div className="rounded-lg bg-neg-soft px-3 py-2.5 text-[12.5px]">
+                <strong className="font-semibold">Kopplingen gick inte hela vägen.</strong> {err}
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button onClick={close}>Avbryt</Button>
+                <Button variant="primary" onClick={() => (setErr(null), setFlow({ ...flow, step: 'confirm' }))}>
+                  Försök igen
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="font-semibold">Logga in hos {flow.bank ?? renewAcc?.bank} i fönstret som öppnades</div>
+              <p className="m-0 text-[12.5px] text-text2">Välj BankID på bankens sida och skanna QR-koden med BankID-appen, eller öppna BankID på den här datorn. Fönstret stängs automatiskt när banken är klar.</p>
+              <Waiting>{progress || 'Startar inloggningen…'}</Waiting>
+            </>
+          )}
+        </div>
+      )}
+      {flow.step === 'bankid' && !live && (
         <div className="flex items-center gap-5 p-5">
           <BankIdQr />
           <div className="flex-1">
@@ -319,7 +402,14 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
         <div className="px-5 py-6 text-center">
           <SuccessMark />
           <div className="mt-2.5 font-semibold">{renew ? `${flow.bank} är förnyad` : `${flow.bank} är ansluten`}</div>
-          <p className="num mb-4 mt-1 text-[12.5px] text-text2">{renew ? `Samtycket gäller nu till ${addDays(today, 180)}.` : 'Kontot är tillagt. Historik hämtas i bakgrunden, ca 1 minut.'}</p>
+          <p className="num mb-4 mt-1 text-[12.5px] text-text2">
+            {result
+              ? `${result.accounts} ${result.accounts === 1 ? 'konto' : 'konton'} · ${result.added} nya transaktioner hämtade${renew ? ` · samtycket gäller till ${useStore.getState().data?.accounts.find((a) => a.id === flow.renewId)?.consentUntil ?? ''}` : ''}.`
+              : renew
+                ? `Samtycket gäller nu till ${addDays(today, 180)}.`
+                : 'Kontot är tillagt. Historik hämtas i bakgrunden, ca 1 minut.'}
+          </p>
+          {result && result.errors.length > 0 && <p className="mb-4 mt-0 rounded-md bg-warn-soft px-3 py-2 text-left text-[12.5px]">{result.errors.join(' · ')}</p>}
           <Button
             variant="primary"
             autoFocus

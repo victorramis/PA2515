@@ -15,6 +15,14 @@ const api: SaldoBridge = {
     ipcRenderer.on('minpension:event', h)
     return () => ipcRenderer.removeListener('minpension:event', h)
   },
+  eb: {
+    application: (appId) => ipcRenderer.invoke('eb:application', appId),
+    banks: (appId, country) => ipcRenderer.invoke('eb:banks', appId, country),
+    connect: (req) => ipcRenderer.invoke('eb:connect', req),
+    balances: (appId, uid) => ipcRenderer.invoke('eb:balances', appId, uid),
+    transactions: (appId, uid, dateFrom, longest) => ipcRenderer.invoke('eb:transactions', appId, uid, dateFrom, longest),
+    deleteSession: (appId, sessionId) => ipcRenderer.invoke('eb:delete-session', appId, sessionId)
+  },
   promptTouchId: (reason) => ipcRenderer.invoke('touchid:prompt', reason),
   saveFile: (name, content) => ipcRenderer.invoke('file:save', name, content),
   pickFile: (ext) => ipcRenderer.invoke('file:pick', ext),

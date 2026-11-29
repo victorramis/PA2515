@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { emptyData, seedData } from '@/data/seed'
+import { syncAll, type SyncSummary } from '@/lib/banksync'
 import { isoDate, monthKey } from '@/lib/format'
 import type { AppData } from '@/lib/types'
 
@@ -37,7 +38,8 @@ interface State {
   resetData: (mode: 'example' | 'empty') => void
   unlock: () => void
   lock: () => void
-  sync: () => Promise<void>
+  /** Synkar banker. Returnerar sammanfattning för riktiga kopplingar, annars null. */
+  sync: () => Promise<SyncSummary | null>
 }
 
 const LS_KEY = 'saldo-state-v1'
@@ -182,19 +184,28 @@ export const useStore = create<State>((set, get) => ({
 
   sync: async () => {
     const d = get().data
-    if (!d || get().syncing) return
-    const banks = d.accounts.filter((a) => a.kind === 'bank' && (!a.consentUntil || a.consentUntil >= isoDate(new Date())))
-    for (let i = 0; i < banks.length; i++) {
-      set({ syncing: `Synkar ${banks[i].bank}… ${i + 1} av ${banks.length} konton` })
-      await new Promise((r) => setTimeout(r, 450))
+    if (!d || get().syncing) return null
+    const today = isoDate(new Date())
+    let summary: SyncSummary | null = null
+    // Riktiga bankkopplingar via Enable Banking (Mac-appen).
+    if (window.saldo && d.accounts.some((a) => a.eb)) {
+      summary = await syncAll(() => get().data!, get().update, (msg) => set({ syncing: msg }))
+    }
+    // Konton utan riktig koppling (exempeldata): uppdatera bara tidpunkten.
+    const demo = d.accounts.filter((a) => a.kind === 'bank' && !a.eb && (!a.consentUntil || a.consentUntil >= today))
+    for (let i = 0; i < demo.length; i++) {
+      set({ syncing: `Synkar ${demo[i].bank}… ${i + 1} av ${demo.length} konton` })
+      await new Promise((r) => setTimeout(r, 300))
     }
     const t = nowTime()
-    get().update((x) => {
-      x.accounts.forEach((a) => {
-        if (banks.some((b) => b.id === a.id)) a.updatedAt = `${isoDate(new Date())}T${t}`
+    if (demo.length)
+      get().update((x) => {
+        x.accounts.forEach((a) => {
+          if (demo.some((b) => b.id === a.id)) a.updatedAt = `${today}T${t}`
+        })
       })
-    })
     set({ syncing: null, lastSync: t })
+    return summary
   }
 }))
 

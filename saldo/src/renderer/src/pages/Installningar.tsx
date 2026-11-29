@@ -13,6 +13,9 @@ import { DEFAULT_SETTINGS } from '@/data/seed'
 import { hasHolding, setHolding } from '@/lib/pension-map'
 import { useData, useStore, type Theme } from '@/store'
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const SUGGESTED_REDIRECT = 'https://localhost/saldo-callback'
+
 function Row({ children }: { children: ReactNode }) {
   return <div className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">{children}</div>
 }
@@ -51,13 +54,39 @@ export function Installningar() {
       if (window.saldo) {
         const k = await window.saldo.importKeyFile()
         if (k) {
-          set({ key: { ...k, appId: s.key?.appId ?? 'a3f1c0e2-••••-••••-••••-7b42' } })
-          toastOk('Nyckeln är importerad och lagrad i nyckelringen')
+          const appId = k.appId ?? (UUID.test(s.key?.appId ?? '') ? s.key!.appId : '')
+          // Ny nyckel: anslutningen behöver testas igen innan banker kan kopplas.
+          update((x) => void (x.settings.key = { fileName: k.fileName, importedAt: k.importedAt, appId }))
+          toastOk(appId ? 'Nyckeln är importerad. Testar anslutningen…' : 'Nyckeln är importerad. Ange applikations-id:t och testa anslutningen.')
+          if (appId) testConnection(appId)
         }
       } else keyInput.current?.click()
     } catch (e) {
       toastError((e as Error).message)
     }
+  }
+
+  const [testing, setTesting] = useState(false)
+  const [testErr, setTestErr] = useState<string | null>(null)
+  const testConnection = async (appId = s.key?.appId ?? '') => {
+    if (!window.saldo) return
+    setTesting(true)
+    setTestErr(null)
+    const r = await window.saldo.eb.application(appId)
+    setTesting(false)
+    if (!r.ok) {
+      setTestErr(r.status === 401 ? `Enable Banking godkände inte nyckeln (${r.error}). Kontrollera att .pem-filen och applikations-id:t hör ihop.` : r.error)
+      update((x) => x.settings.key && Object.assign(x.settings.key, { active: undefined, environment: undefined, redirectUrl: undefined }))
+      return
+    }
+    const a = r.data
+    update((x) => {
+      if (!x.settings.key) return
+      const keep = a.redirect_urls.includes(x.settings.key.redirectUrl ?? '') ? x.settings.key.redirectUrl : a.redirect_urls[0]
+      Object.assign(x.settings.key, { appName: a.name, environment: a.environment, active: a.active, redirectUrl: keep })
+    })
+    if (!a.redirect_urls.length) setTestErr('Applikationen saknar omdirigeringsadress. Lägg till en i Enable Bankings Control Panel.')
+    else toastOk(a.active ? `Anslutningen fungerar · ${a.name} är aktiv` : `Anslutningen fungerar, men ${a.name} är inte aktiverad än`)
   }
 
   const exportData = async (fmt: 'csv' | 'json') => {
@@ -118,24 +147,67 @@ export function Installningar() {
             {s.dataMode === 'bank' ? (
               <>
                 <Row>
+                  <details className="flex-1">
+                    <summary className="!py-0 text-[13px]">Så kommer du igång med Enable Banking</summary>
+                    <ol className="mb-0 mt-2 flex flex-col gap-1.5 pl-[18px] text-[12.5px] leading-[1.5] text-text2">
+                      <li>Logga in på enablebanking.com och öppna <strong>API applications</strong> i Control Panel.</li>
+                      <li>Välj miljön <strong>Production</strong> och låt webbläsaren skapa nyckeln. Namn: t.ex. Saldo.</li>
+                      <li>Omdirigeringsadress: <code>{SUGGESTED_REDIRECT}</code>. Saldo fångar den innan den laddas, så adressen behöver inte finnas.</li>
+                      <li>Production kräver även beskrivning, e-post för dataskydd samt adresser till integritetspolicy och villkor. För eget bruk räcker din e-post och en sida du själv äger.</li>
+                      <li>Tryck <strong>Register</strong>. Filen <code>&lt;applikations-id&gt;.pem</code> hamnar i Hämtade filer. Spara den säkert.</li>
+                      <li>Aktivera appen med <strong>Activate by linking accounts</strong>: välj din bank och logga in med BankID. Då kan appen läsa dina egna konton utan avtal.</li>
+                      <li>Importera .pem-filen här och tryck <strong>Testa anslutning</strong>. Koppla sedan banken under Konton.</li>
+                    </ol>
+                  </details>
+                </Row>
+                <Row>
                   <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
                     <Icon name="key" size={16} stroke={1.8} />
                   </span>
-                  <Label title={<span className="font-medium">Enable Banking-nyckel</span>} sub={s.key ? `${s.key.fileName} · importerad ${s.key.importedAt} · lagrad i nyckelringen` : 'Ingen nyckel importerad. Bankkoppling kräver en nyckelfil (.pem) från Enable Banking.'} />
+                  <Label title={<span className="font-medium">Enable Banking-nyckel</span>} sub={s.key ? `${s.key.fileName} · importerad ${s.key.importedAt} · lagrad krypterat på den här datorn` : 'Ingen nyckel importerad. Bankkoppling kräver nyckelfilen (.pem) från Enable Banking.'} />
                   <Button variant={s.key ? 'default' : 'primary'} onClick={importKey}>
                     {s.key ? 'Importera ny fil…' : 'Importera nyckel…'}
                   </Button>
                 </Row>
                 {s.key && (
                   <Row>
-                    <Label title="Applikations-id" />
-                    <code className="num text-label text-text2">{s.key.appId}</code>
+                    <Label title="Applikations-id" sub="Står i filnamnet och i Control Panel" />
+                    <input
+                      key={s.key.appId}
+                      className="f num w-[300px] font-mono text-[12px]"
+                      defaultValue={s.key.appId}
+                      placeholder="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+                      aria-label="Applikations-id"
+                      onBlur={(e) => {
+                        const v = e.target.value.trim()
+                        if (v === s.key!.appId) return
+                        if (!UUID.test(v)) return toastError('Applikations-id ska se ut som aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.')
+                        update((x) => void Object.assign(x.settings.key!, { appId: v, active: undefined, environment: undefined, redirectUrl: undefined }))
+                      }}
+                    />
+                  </Row>
+                )}
+                {s.key && window.saldo && (
+                  <Row>
+                    <div className="flex-1">
+                      <div>Anslutning</div>
+                      <div className="text-label" style={{ color: testErr ? 'var(--neg)' : s.key.redirectUrl ? (s.key.active ? 'var(--pos)' : 'var(--warn)') : 'var(--text3)' }}>
+                        {testErr ??
+                          (s.key.redirectUrl
+                            ? `${s.key.appName ?? 'Applikationen'} · ${s.key.environment === 'PRODUCTION' ? 'Production' : s.key.environment === 'SANDBOX' ? 'Sandbox (testbanker)' : s.key.environment} · ${s.key.active ? 'aktiv' : 'inte aktiverad – länka dina konton i Control Panel'}`
+                            : 'Inte testad än')}
+                      </div>
+                      {s.key.redirectUrl && <div className="num text-small text-text3">Omdirigering: {s.key.redirectUrl}</div>}
+                    </div>
+                    <Button variant={s.key.redirectUrl ? 'default' : 'primary'} disabled={testing || !UUID.test(s.key.appId)} onClick={() => testConnection()}>
+                      {testing ? 'Testar…' : 'Testa anslutning'}
+                    </Button>
                   </Row>
                 )}
                 <Row>
-                  <Label title="Synka automatiskt" />
+                  <Label title="Synka automatiskt" sub="Medan Saldo är öppet. Bankerna begränsar hur ofta data får hämtas utan att du är inloggad." />
                   <select className="f" value={s.syncEvery} onChange={(e) => set({ syncEvery: e.target.value })}>
-                    {['Var 6:e timme', 'Varje timme', 'Endast manuellt'].map((o) => (
+                    {['Var 6:e timme', 'Var 12:e timme', 'Endast manuellt'].map((o) => (
                       <option key={o}>{o}</option>
                     ))}
                   </select>

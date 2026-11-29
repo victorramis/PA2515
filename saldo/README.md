@@ -67,11 +67,23 @@ Tolkningen bygger inte på exakta CSS-klasser, men den är skriven utan tillgån
 
 I webbläsarläget (`npm run dev:web`) går avläsningen inte att göra; där kan granskningen visas med exempelvärden som inte sparas.
 
+## Bankkoppling via Enable Banking
+
+Kontoinformation (PSD2) via Enable Banking. Nyckeln och alla API-anrop finns i main-processen (`src/main/enablebanking.ts`, `src/main/jwt.ts`); översättningen i `src/shared/enablebanking.ts` och synken i `src/renderer/src/lib/banksync.ts`.
+
+1. Registrera en applikation i Enable Bankings Control Panel (API applications): miljö **Production**, låt webbläsaren skapa nyckeln, omdirigeringsadress `https://localhost/saldo-callback`. Production kräver även beskrivning, e-post för dataskydd och adresser till integritetspolicy och villkor.
+2. Aktivera applikationen med **Activate by linking accounts** (logga in hos din bank med BankID). Då kan den läsa dina egna konton utan avtal ("restricted mode").
+3. I Saldo: Inställningar → Bankdata → **Importera nyckel…** (`<applikations-id>.pem`) → **Testa anslutning**.
+4. Konton → **+ Lägg till bank** → välj bank → logga in med BankID i fönstret som öppnas. Saldo fångar omdirigeringen (adressen behöver inte finnas), skapar sessionen och hämtar konton, saldo och upp till 24 månaders historik.
+
+Synk (knappen, toppraden eller automatiskt var 6:e/12:e timme medan appen är öppen) hämtar från senaste transaktionen minus en vecka. Dubbletter känns igen på bankens `entry_reference`, väntande transaktioner tas inte med, och saldot från banken styr kontots saldo. Förnya med BankID innan samtycket går ut; kontona känns igen och behåller sin historik.
+
+`SALDO_EB_API=http://127.0.0.1:PORT npm run dev` pekar anropen mot en lokal låtsasserver för test.
+
 ## Riktigt eller simulerat
 
-Gränssnittet och logiken för kategorisering, import, analys och pensionsmodell är på riktigt. Följande kräver externa tjänster och är **simulerade** tills de kopplas in:
+Gränssnittet och logiken för kategorisering, import, analys, pensionsmodell, minPension-avläsning och bankkoppling via Enable Banking är på riktigt. Exempeldatans bankkonton är inte kopplade och simuleras vid synk. Följande kräver externa tjänster och är **simulerade** tills de kopplas in:
 
-- **Enable Banking**: nyckelfilen (.pem) importeras och lagras krypterad i main-processen, men inga API-anrop görs ännu. ”Lägg till bank”, ”Förnya” och ”Synka nu” går igenom BankID-flödet med knappen *Simulera godkänt*. Nästa steg: signera JWT i main-processen och hämta konton/transaktioner.
 - **AI-förslag**: en lokal nyckelordsmotor (`aiSuggest`) med säkerhet i procent. Kan bytas mot en språkmodell i main-processen som bara får beskrivning och belopp.
 - **Säkerhetskopia varje natt** och **bevakad mapp** är inställningar utan schemaläggning bakom.
 - Lagringen är en krypterad JSON-fil, inte SQLite som i överlämningen; datamodellen följer tabellerna där och kan flyttas till SQLite senare.

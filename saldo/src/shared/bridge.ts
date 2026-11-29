@@ -1,5 +1,6 @@
 /** Kontraktet mellan main-processen och gränssnittet (window.saldo). */
 import type { ReadResult } from './minpension'
+import type { EbApplication, EbBalance, EbBank, EbConnectRequest, EbResult, EbSession, EbTransaction } from './enablebanking'
 
 export interface PickedFile {
   name: string
@@ -9,6 +10,8 @@ export interface PickedFile {
 export interface KeyFileInfo {
   fileName: string
   importedAt: string
+  /** Applikations-id ur filnamnet (Enable Banking döper filen efter id:t), annars null. */
+  appId: string | null
 }
 
 export interface SaldoBridge {
@@ -27,6 +30,15 @@ export interface SaldoBridge {
   saveMinPensionDebug(): Promise<string | null>
   /** 'found' skickas automatiskt när pensionsbelopp syns i fönstret (payload är ReadResult). */
   onMinPension(cb: (event: 'navigated' | 'closed' | 'found', payload?: unknown) => void): () => void
+  /** Enable Banking. Nyckeln används bara i main-processen. */
+  eb: {
+    application(appId: string): Promise<EbResult<EbApplication>>
+    banks(appId: string, country: string): Promise<EbResult<EbBank[]>>
+    connect(req: EbConnectRequest): Promise<EbResult<EbSession>>
+    balances(appId: string, uid: string): Promise<EbResult<EbBalance[]>>
+    transactions(appId: string, uid: string, dateFrom: string, longest: boolean): Promise<EbResult<EbTransaction[]>>
+    deleteSession(appId: string, sessionId: string): Promise<EbResult<unknown>>
+  }
   promptTouchId(reason: string): Promise<boolean>
   saveFile(defaultName: string, content: string): Promise<string | null>
   pickFile(extensions: string[]): Promise<PickedFile | null>

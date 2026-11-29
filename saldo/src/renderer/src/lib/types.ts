@@ -33,6 +33,8 @@ export interface Transaction {
   context?: string
   note?: string
   importId?: string
+  /** Bankens id för transaktionen (Enable Banking entry_reference), för att undvika dubbletter vid synk. */
+  extId?: string
   skipped?: boolean // ”Hoppa över” i Att granska
 }
 
@@ -63,6 +65,10 @@ export interface Account {
   updatedAt: string // senaste synk/import/uppdatering, ISO med tid
   consentUntil?: string
   profileId?: string
+  /** Kopplat via Enable Banking: session, kontots uid i sessionen och ett id som håller över sessioner. */
+  eb?: { sessionId: string; uid: string; aspsp: string; country: string; key: string }
+  /** Senaste fel vid synk, t.ex. utgånget samtycke. */
+  syncError?: string
 }
 
 export interface ColumnMapping {
@@ -138,7 +144,7 @@ export interface Settings {
   keepBackups: string
   csvReminder: string
   watchFolder: string
-  key?: { fileName: string; importedAt: string; appId: string }
+  key?: { fileName: string; importedAt: string; appId: string; redirectUrl?: string; environment?: string; active?: boolean; appName?: string }
   /** Har användaren ett holdingbolag? Av: bolaget döljs och räknas inte med. Saknas: på om bolagsdata finns. */
   holding?: boolean
 }
