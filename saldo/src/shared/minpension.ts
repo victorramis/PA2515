@@ -20,6 +20,10 @@ export interface PageSnapshot {
   url: string
   title: string
   blocks: string[][]
+  /** Större omgivande block för varje block (null om samma). */
+  wide?: (string[] | null)[]
+  /** Närmaste rubrik ovanför varje block, t.ex. ”Din intjänade pension”. */
+  headings?: string[]
   text: string
 }
 
@@ -40,15 +44,32 @@ export interface ReadResult {
 /* ------------------------------------------------------------------ */
 /* Körs inne i minPension-fönstret. Får inte referera något utanför sig själv. */
 export function extractPage(): PageSnapshot {
-  const AMT = /\d{1,3}(?:[   .]\d{3})+(?:,\d+)?\s*(?:kronor|kr|SEK)(?![a-zåäö])|\d{4,}(?:,\d+)?\s*(?:kronor|kr|SEK)(?![a-zåäö])/g
+  const SEP = '[ \\u00a0\\u202f\\u2009.]'
+  const AMT = new RegExp(`\\d{1,3}(?:${SEP}\\d{3})+(?:,\\d+)?\\s*(?:kronor|kr|SEK)(?![a-zåäö])|\\d{4,}(?:,\\d+)?\\s*(?:kronor|kr|SEK)(?![a-zåäö])|\\b\\d{1,3}\\s*(?:kronor|kr|SEK)(?![a-zåäö])`, 'g')
   const count = (t: string) => (t.match(AMT) || []).length
   const lines = (t: string) =>
     t
       .split(/\n|\t/)
-      .map((s) => s.replace(/\s+/g, ' ').trim())
+      .map((x) => x.replace(/\s+/g, ' ').trim())
       .filter(Boolean)
+  const headingOf = (el: HTMLElement): string => {
+    // Närmaste rubrik ovanför: först i elementets egna förfäder, sedan föregående syskon.
+    let a: HTMLElement | null = el
+    while (a) {
+      let sib: Element | null = a.previousElementSibling
+      while (sib) {
+        const h = sib.matches('h1,h2,h3,h4,h5') ? sib : sib.querySelector('h1,h2,h3,h4,h5')
+        if (h) return (h as HTMLElement).innerText.trim()
+        sib = sib.previousElementSibling
+      }
+      a = a.parentElement
+    }
+    return ''
+  }
   const seen = new Set<string>()
   const blocks: string[][] = []
+  const wide: (string[] | null)[] = []
+  const headings: string[] = []
   const all = Array.from(document.querySelectorAll<HTMLElement>('body *'))
   for (const el of all) {
     if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue
@@ -56,18 +77,28 @@ export function extractPage(): PageSnapshot {
     if (t.length > 160 || count(t) !== 1) continue
     // Bara det innersta elementet som innehåller beloppet.
     if (Array.from(el.children).some((c) => count((c as HTMLElement).innerText || '') === 1)) continue
-    // Väx uppåt till ett ”kort”: så länge föräldern bara innehåller ett par belopp och är kort.
+    // Smalt block: väx så länge föräldern bara innehåller detta belopp (t.ex. en rad i en förklaring).
     let box: HTMLElement = el
     for (let i = 0; i < 8 && box.parentElement; i++) {
       const p = box.parentElement
       const pt = p.innerText || ''
-      if (pt.length > 700 || count(pt) > 3) break
+      if (pt.length > 400 || count(pt) !== 1) break
       box = p
+    }
+    // Brett block: ett kort med upp till tre belopp (kapital, prognos, förändring). Används om det smala saknar namn.
+    let big: HTMLElement = box
+    for (let i = 0; i < 6 && big.parentElement; i++) {
+      const p = big.parentElement
+      const pt = p.innerText || ''
+      if (pt.length > 700 || count(pt) > 3) break
+      big = p
     }
     const key = box.innerText
     if (seen.has(key)) continue
     seen.add(key)
     blocks.push(lines(key))
+    wide.push(big !== box ? lines(big.innerText) : null)
+    headings.push(headingOf(box))
   }
   // Tabellrader som egna block.
   document.querySelectorAll('tr').forEach((tr) => {
@@ -75,9 +106,11 @@ export function extractPage(): PageSnapshot {
     if (count(t) >= 1 && count(t) <= 3 && !seen.has(t)) {
       seen.add(t)
       blocks.push(lines(t.replace(/\t/g, '\n')))
+      wide.push(null)
+      headings.push(headingOf(tr as HTMLElement))
     }
   })
-  return { url: location.href, title: document.title, blocks, text: (document.body.innerText || '').slice(0, 300000) }
+  return { url: location.href, title: document.title, blocks, wide, headings, text: (document.body.innerText || '').slice(0, 300000) }
 }
 /* ------------------------------------------------------------------ */
 
@@ -95,16 +128,18 @@ export const COMPANIES = [
 ]
 
 const NAME_RE =
-  /(inkomstpension|premiepension|garantipension|tilläggspension|ATP|tjänstepension|ITPK|ITP ?1|ITP ?2|ITP|SAF-?LO|AKAP-?KR|AKAP-?KL|KAP-?KL|PA ?16|PA-?03|PISA|PFA ?\d*|avtalspension|privat pensionssparande|pensionssparande|IPS|pensionsförsäkring|fondförsäkring|traditionell (?:pensions)?försäkring|kapitalförsäkring|efterlevandeskydd|PPM)/i
+  /(allmän pension|inkomstpension|premiepension|garantipension|tilläggspension|ATP|tjänstepension|ITPK|ITP ?1|ITP ?2|ITP|SAF-?LO|AKAP-?KR|AKAP-?KL|KAP-?KL|PA ?16|PA-?03|PISA|PFA ?\d*|avtalspension|privat pensionssparande|pensionssparande|IPS|pensionsförsäkring|fondförsäkring|traditionell (?:pensions)?försäkring|kapitalförsäkring|efterlevandeskydd|PPM)/i
 const VALUE_LABEL = /(värde|behållning|kapital|saldo|marknadsvärde|fondvärde|försäkringskapital|återköpsvärde|summa sparat)/i
-const MONTHLY = /(\/\s*mån|per månad|i månaden|kr\s*\/\s*mån|månadsbelopp|utbetalning|prognos|per år|\/\s*år|livsvarig|från \d{2} år)/i
+const MONTHLY = /(före skatt|efter skatt|betalas in|\/\s*mån|per månad|i månaden|kr\s*\/\s*mån|månadsbelopp|utbetalning|prognos|per år|\/\s*år|livsvarig|från \d{2} år)/i
+/** Avsnitt vars belopp inte är sparat kapital (”Ditt pensionssparande … kr/mån betalas in”). */
+const SKIP_SECTION = /(ditt pensionssparande|betalas in|inbetalning|prognos|simulera|utbetalning)/i
 const TOTAL = /(totalt|summa|sammanlagt|total)/i
-const AMT_RE = /(\d{1,3}(?:[   .]\d{3})+|\d{4,}|\d{1,3})(?:,(\d{1,2}))?\s*(?:kronor|kr|SEK)(?![a-zåäö])/g
+const AMT_RE = /(\d{1,3}(?:[    .]\d{3})+|\d{4,}|\d{1,3})(?:,(\d{1,2}))?\s*(?:kronor|kr|SEK)(?![a-zåäö])/g
 
 export function parseKr(s: string): number[] {
   const out: number[] = []
   for (const m of s.matchAll(AMT_RE)) {
-    const v = Number(m[1].replace(/[   .]/g, '') + (m[2] ? '.' + m[2] : ''))
+    const v = Number(m[1].replace(/[    .]/g, '') + (m[2] ? '.' + m[2] : ''))
     if (Number.isFinite(v)) out.push(v)
   }
   return out
@@ -145,6 +180,8 @@ export function parseBlock(lines: string[]): Omit<ScrapedPension, 'via'> | null 
     const amts = parseKr(l)
     if (!amts.length) return
     const ctx = `${lines[i - 1] ?? ''} ${l}`
+    // ”+ 9 640 kr”, ”−300 kr”: inbetalning eller förändring, inte kapital.
+    if (/^[+\u2212-]\s*\d/.test(l)) return
     if (MONTHLY.test(l) || (MONTHLY.test(lines[i - 1] ?? '') && !VALUE_LABEL.test(lines[i - 1] ?? ''))) return
     if (TOTAL.test(l) && !NAME_RE.test(l)) return
     const isLab = VALUE_LABEL.test(ctx)
@@ -171,7 +208,7 @@ export function findTotal(text: string): number | null {
   const lines = text.split('\n').map((s) => s.trim()).filter(Boolean)
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]
-    if (/^totalt?\b|total[t]?.*(pension|kapital|värde|sparat)|(pension|kapital).*total/i.test(l)) {
+    if (/^totalt?\b|total[t]?.*(pension|kapital|värde|sparat)|(pension|kapital).*total|intjänade? pension|^intjänat\b/i.test(l)) {
       const next = lines[i + 1] ?? ''
       if (MONTHLY.test(l) || (!parseKr(l).length && MONTHLY.test(next))) continue
       const a = parseKr(l)[0] ?? parseKr(next)[0]
@@ -255,14 +292,27 @@ export function dedupe(list: ScrapedPension[]): ScrapedPension[] {
 
 export function buildResult(page: PageSnapshot | null, json: CapturedJson[]): ReadResult {
   const fromJson = parseJson(json).map((p) => ({ ...p, via: 'json' as const }))
-  const fromPage = page ? (page.blocks.map(parseBlock).filter(Boolean) as Omit<ScrapedPension, 'via'>[]).map((p) => ({ ...p, via: 'sida' as const })) : []
+  const fromPage: ScrapedPension[] = []
+  page?.blocks.forEach((b, i) => {
+    const heading = page.headings?.[i] ?? ''
+    // Inbetalningar per månad och prognoser är inte sparat kapital.
+    if (SKIP_SECTION.test(heading) && !/intjän|behållning|värde/i.test(heading)) return
+    const p = parseBlock(b) ?? (page.wide?.[i] ? parseBlock(page.wide[i]!) : null)
+    if (p) fromPage.push({ ...p, via: 'sida' })
+  })
   // JSON först: den är exaktare. Sidans block kompletterar.
   let pensions = dedupe([...fromJson, ...fromPage])
-  // Ta bort rader som bara är summor av andra rader (t.ex. ”Allmän pension” = inkomst + premie).
+  // Summarader per typ (”Allmän pension” = inkomst + premie) tas bort när detaljraderna finns.
+  // Finns bara summaraden, som på minPensions översikt, är den själva värdet.
+  const isCategory = (p: ScrapedPension) => /^(allmän pension|tjänstepension|privat pension|privat pensionssparande)$/i.test(p.name.trim())
   pensions = pensions.filter((p) => {
-    const others = pensions.filter((o) => o !== p && o.kind === p.kind)
-    const sum = others.reduce((s, o) => s + o.value, 0)
-    return !(others.length >= 2 && Math.abs(sum - p.value) < 2 && !NAME_RE.test(p.name.replace(/allmän pension/i, '')))
+    if (!isCategory(p)) return true
+    const details = pensions.filter((o) => o !== p && o.kind === p.kind && !isCategory(o))
+    const sum = details.reduce((a, o) => a + o.value, 0)
+    return !(details.length >= 1 && Math.abs(sum - p.value) < 2)
+  })
+  pensions.forEach((p) => {
+    if (!p.company && isCategory(p)) p.company = p.kind === 'Allmän' ? 'Pensionsmyndigheten' : 'Flera bolag'
   })
   const text = page?.text ?? ''
   const loggedIn = !!page && !/logga in|bankid/i.test(page.title) && (/logga ut/i.test(text) || pensions.length > 0)

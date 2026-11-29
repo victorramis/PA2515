@@ -11,7 +11,7 @@ const api: SaldoBridge = {
   closeMinPension: () => ipcRenderer.invoke('minpension:close'),
   saveMinPensionDebug: () => ipcRenderer.invoke('minpension:debug'),
   onMinPension: (cb) => {
-    const h = (_e: unknown, ev: 'navigated' | 'closed', payload?: string) => cb(ev, payload)
+    const h = (_e: unknown, ev: 'navigated' | 'closed' | 'found', payload?: unknown) => cb(ev, payload)
     ipcRenderer.on('minpension:event', h)
     return () => ipcRenderer.removeListener('minpension:event', h)
   },

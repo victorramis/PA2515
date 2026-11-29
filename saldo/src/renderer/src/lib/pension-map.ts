@@ -2,6 +2,7 @@ import type { ScrapedPension } from '../../../shared/minpension'
 import type { AppData, PensionItem } from './types'
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-zåäö0-9]/g, '')
+const KIND_COLOR = { Allmän: '#2E7D8C', Tjänste: '#D9822B', Privat: '#8A5CC2' } as const
 const COLORS = ['#2E7D8C', '#3E95CF', '#D9822B', '#8A5CC2', '#3F9B5F', '#B5932A', '#C4537A', '#5B6BD6', '#A8674A', '#7A8691']
 
 /** Hittar befintlig pension som en avläst rad motsvarar. */
@@ -10,6 +11,8 @@ export function matchItem(items: PensionItem[], s: Pick<ScrapedPension, 'name' |
   const n = norm(s.name)
   const c = norm(s.company)
   const sameCompany = (i: PensionItem) => !c || norm(i.company).includes(c) || c.includes(norm(i.company))
+  // Summarader från minPensions översikt (”Tjänstepension”, ”Allmän pension”) matchar bara exakt samma namn.
+  if (/^(allmän pension|tjänstepension|privat pension)$/i.test(s.name.trim())) return free.find((i) => norm(i.name) === n) ?? null
   return (
     free.find((i) => norm(i.name) === n && sameCompany(i)) ??
     free.find((i) => (norm(i.name).includes(n) || n.includes(norm(i.name))) && n.length >= 3 && sameCompany(i)) ??
@@ -31,7 +34,8 @@ export function newItem(s: Pick<ScrapedPension, 'name' | 'company' | 'kind'>, ex
     sub: s.kind === 'Allmän' ? 'Allmän pension' : s.kind === 'Tjänste' ? 'Tjänstepension' : 'Privat pension',
     company: s.company || 'Okänt bolag',
     kind: s.kind,
-    color: COLORS.find((c) => !used.has(c)) ?? COLORS[existing.length % COLORS.length]
+    // Typens färg i första hand: allmän petrol, tjänste orange, privat violett.
+    color: [KIND_COLOR[s.kind], ...COLORS].find((c) => !used.has(c)) ?? KIND_COLOR[s.kind]
   }
 }
 

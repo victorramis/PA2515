@@ -47,9 +47,15 @@ export function PensionOversikt() {
 
   const delta = p.total - p.prevTotal
   const B = pensionBuckets(d)
+  // Uppdelad allmän pension när den finns (inkomst + premie), annars en summa som på minPensions översikt.
+  const split = B[1] > 0
   const kinds = [
-    { id: 'k0', name: 'Inkomstpension', color: '#2E7D8C', v: B[0] },
-    { id: 'k1', name: 'Premiepension', color: '#3E95CF', v: B[1] },
+    ...(split
+      ? [
+          { id: 'k0', name: 'Inkomstpension', color: '#2E7D8C', v: B[0] },
+          { id: 'k1', name: 'Premiepension', color: '#3E95CF', v: B[1] }
+        ]
+      : [{ id: 'k0', name: 'Allmän pension', color: '#2E7D8C', v: B[0] }]),
     { id: 'k2', name: 'Tjänstepension', color: '#D9822B', v: B[2] },
     { id: 'k3', name: 'Privat pension', color: '#8A5CC2', v: B[3] }
   ]
@@ -88,7 +94,7 @@ export function PensionOversikt() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-4 gap-4">
+        <div className={`grid gap-4 ${kinds.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {kinds.map((k) => (
             <Card key={k.id} className="px-4 py-3.5">
               <div className="flex items-center gap-2 text-label text-text2">

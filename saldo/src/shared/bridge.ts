@@ -25,7 +25,8 @@ export interface SaldoBridge {
   closeMinPension(): Promise<void>
   /** Sparar avläsningen till fil för felsökning (innehåller personuppgifter). */
   saveMinPensionDebug(): Promise<string | null>
-  onMinPension(cb: (event: 'navigated' | 'closed', payload?: string) => void): () => void
+  /** 'found' skickas automatiskt när pensionsbelopp syns i fönstret (payload är ReadResult). */
+  onMinPension(cb: (event: 'navigated' | 'closed' | 'found', payload?: unknown) => void): () => void
   promptTouchId(reason: string): Promise<boolean>
   saveFile(defaultName: string, content: string): Promise<string | null>
   pickFile(extensions: string[]): Promise<PickedFile | null>

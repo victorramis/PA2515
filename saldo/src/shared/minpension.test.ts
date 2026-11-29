@@ -82,3 +82,21 @@ describe('buildResult', () => {
     expect(r.pensions).toHaveLength(0)
   })
 })
+
+describe('minPensions översikt (summor per typ)', () => {
+  it('läser intjänad allmän och tjänstepension, hoppar över inbetalning och prognos', () => {
+    const page = {
+      url: 'https://www.minpension.se/oversikt',
+      title: 'Översikt - minPension',
+      text: 'Ditt pensionssparande\n9 640 kr/mån\nDin intjänade pension\n6 793 479 kr\nDin pensionsprognos vid 69 år\n70 400 kr före skatt',
+      blocks: [['9 640 kr/mån'], ['+ 9 640 kr', 'Allmän pension'], ['0 kr', 'Tjänstepension'], ['6 793 479 kr'], ['4 983 540 kr', 'Tjänstepension'], ['1 809 939 kr', 'Allmän pension'], ['Din pensionsprognos vid 69 år', '70 400 kr före skatt']],
+      headings: ['Ditt pensionssparande', 'Ditt pensionssparande', 'Ditt pensionssparande', 'Din intjänade pension', 'Din intjänade pension', 'Din intjänade pension', 'Din intjänade pension']
+    }
+    const r = buildResult(page, [])
+    expect(r.pensions.map((p) => [p.name, p.value, p.kind, p.company])).toEqual([
+      ['Tjänstepension', 4983540, 'Tjänste', 'Flera bolag'],
+      ['Allmän pension', 1809939, 'Allmän', 'Pensionsmyndigheten']
+    ])
+    expect(r.total).toBe(6793479)
+  })
+})

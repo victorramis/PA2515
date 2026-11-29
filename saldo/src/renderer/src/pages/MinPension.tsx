@@ -37,14 +37,27 @@ export function MinPension() {
   const [excluded, setExcluded] = useState<Record<string, boolean>>({})
   const [fetchedAt, setFetchedAt] = useState('')
   const [phase, setPhase] = useState(0)
+  const [removeMissing, setRemoveMissing] = useState(true)
   const saving = useRef(false)
+  const stepRef = useRef(step)
+  stepRef.current = step
   const p = latestPension(d)
 
   // Händelser från minPension-fönstret.
   useEffect(() => {
     if (!bridge) return
     return bridge.onMinPension((ev, payload) => {
-      if (ev === 'navigated' && payload) setUrl(payload)
+      if (ev === 'navigated' && typeof payload === 'string') setUrl(payload)
+      if (ev === 'found' && payload && stepRef.current === 2) {
+        // Lästes av automatiskt när beloppen syntes efter inloggningen.
+        setProblem(null)
+        setResult(payload as ReadResult)
+        setEdits({})
+        setExcluded({})
+        setFetchedAt(isoDateTime(new Date()))
+        setStep(4)
+        toastOk('Dina pensioner lästes av från minPension')
+      }
       if (ev === 'closed' && !saving.current) {
         setStep((s) => (s === 2 || s === 3 ? 1 : s))
         setProblem((pr) => pr ?? 'minPension-fönstret stängdes. Öppna det igen när du vill läsa av.')
@@ -145,6 +158,13 @@ export function MinPension() {
   const save = async () => {
     saving.current = true
     update((x) => {
+      if (removeMissing && missing.length) {
+        // Pensioner som inte längre finns (t.ex. exempeldata) tas bort med sin historik.
+        const gone = new Set(missing.map((m) => m.id))
+        x.pensions = x.pensions.filter((it) => !gone.has(it.id))
+        x.snapshots.forEach((sn) => gone.forEach((id) => delete sn.values[id]))
+        x.snapshots = x.snapshots.filter((sn) => Object.keys(sn.values).length > 0)
+      }
       const values: Record<string, { value: number; valueDate: string }> = {}
       view.filter((r) => r.inc).forEach((r) => {
         let id = r.item?.id
@@ -212,8 +232,8 @@ export function MinPension() {
                 <p className="mb-3.5 mt-0 text-text2">Saldo öppnar minPension i ett eget fönster. Du loggar in med BankID direkt hos minPension. När dina pensioner visas läser Saldo av sidan och visar vad som hittades innan något sparas.</p>
                 <ol className="mb-[18px] mt-0 pl-[18px] leading-[1.8]">
                   <li>Logga in med BankID i fönstret som öppnas.</li>
-                  <li>Gå till översikten där dina pensioner och deras värden visas.</li>
-                  <li>Klicka på ”Läs av sidan” här i Saldo, granska och spara.</li>
+                  <li>Stanna på översikten där din intjänade pension visas.</li>
+                  <li>Saldo läser av beloppen automatiskt. Granska och spara.</li>
                 </ol>
                 <Button variant="primary" className="h-[34px]" onClick={open}>
                   Öppna minPension
@@ -249,8 +269,8 @@ export function MinPension() {
                   </div>
                   <div className="max-w-[380px]">
                     <div className="text-[15px] font-semibold">Logga in och visa dina pensioner</div>
-                    <p className="mb-3.5 mt-1.5 text-[12.5px] text-text2">Välj Mobilt BankID på minPensions sida. När översikten med dina pensioner och belopp syns i fönstret, klicka på knappen nedan.</p>
-                    <Waiting>Väntar på att du loggar in…</Waiting>
+                    <p className="mb-3.5 mt-1.5 text-[12.5px] text-text2">Välj Mobilt BankID på minPensions sida. När översikten med dina pensioner syns läser Saldo av beloppen automatiskt. Händer inget kan du klicka på knappen nedan.</p>
+                    <Waiting>Väntar på att dina pensioner ska synas…</Waiting>
                     <div className="mt-4 flex gap-2">
                       <Button variant="primary" className="h-8" onClick={read}>
                         Läs av sidan
@@ -325,7 +345,7 @@ export function MinPension() {
                           </div>
                         </td>
                         <td className="td h-[52px] max-w-[180px] truncate">{r.s.company || <span className="text-text3">Okänt</span>}</td>
-                        <td className="td num h-[52px] text-text2">{r.s.valueDate ?? '–'}</td>
+                        <td className="td num h-[52px] text-text2" title={r.s.valueDate ? undefined : 'Sidan visar inget värdedatum; dagens datum används'}>{r.s.valueDate ?? isoDate(new Date())}</td>
                         <td className="td num h-[52px] text-right text-text2">{r.prev != null ? kr(r.prev) : '–'}</td>
                         <td className="td h-[52px] text-right">
                           <label className="flex items-center justify-end gap-1.5">
@@ -341,7 +361,7 @@ export function MinPension() {
                                 const n = parseAmount(e.target.value)
                                 if (n !== null) setEdits({ ...edits, [r.key]: n })
                               }}
-                              style={{ borderColor: r.changed ? 'var(--accent)' : !r.s.valueDate || !r.s.company ? 'var(--warn)' : 'var(--line)' }}
+                              style={{ borderColor: r.changed ? 'var(--accent)' : !r.s.company ? 'var(--warn)' : 'var(--line)' }}
                             />
                             <span className="text-text2">kr</span>
                           </label>
@@ -365,13 +385,17 @@ export function MinPension() {
                 </Banner>
               )}
               {missing.length > 0 && (
-                <Banner level="warn" title={`${missing.length === 1 ? 'En pension' : `${missing.length} pensioner`} från förra hämtningen hittades inte:`}>
-                  {missing.map((m) => m.name).join(', ')}. De ingår inte i den här hämtningen om du sparar.
-                </Banner>
+                <div className="flex flex-col gap-2 rounded-lg border border-line bg-warn-soft px-3.5 py-2.5 text-[12.5px]">
+                  <div>
+                    <strong className="font-semibold">{missing.length === 1 ? 'En pension' : `${missing.length} pensioner`} i Saldo finns inte på minPension:</strong> {missing.map((m) => m.name).join(', ')}.
+                  </div>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={removeMissing} onChange={() => setRemoveMissing(!removeMissing)} />
+                    Ta bort {missing.length === 1 ? 'den' : 'dem'} ur Saldo, med historik (rekommenderas om det är exempeldata)
+                  </label>
+                </div>
               )}
-              {view.some((r) => !r.s.valueDate || !r.s.company) && (
-                <div className="text-label text-text3">Gult fält: värdedatum eller bolag kunde inte läsas från sidan. Kontrollera beloppet.</div>
-              )}
+              {view.some((r) => !r.s.company) && <div className="text-label text-text3">Gult fält: bolaget kunde inte läsas från sidan. Kontrollera beloppet.</div>}
               <div className="flex items-center justify-end gap-2">
                 {bridge && !demo && (
                   <>

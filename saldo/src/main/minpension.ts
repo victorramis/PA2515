@@ -17,6 +17,7 @@ const MAX_BODY = 3_000_000
 let win: BrowserWindow | null = null
 let captured: CapturedJson[] = []
 let lastPage: PageSnapshot | null = null
+let poll: ReturnType<typeof setInterval> | null = null
 
 const isMinPension = (url: string) => {
   try {
@@ -26,7 +27,7 @@ const isMinPension = (url: string) => {
   }
 }
 
-function send(owner: WebContents | null, event: string, payload?: unknown) {
+function send(owner: WebContents | null, event: 'navigated' | 'closed' | 'found', payload?: unknown) {
   if (owner && !owner.isDestroyed()) owner.send('minpension:event', event, payload)
 }
 
@@ -128,7 +129,30 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
     })
     wc.on('did-navigate', (_ev, url) => send(owner, 'navigated', url))
     wc.on('did-navigate-in-page', (_ev, url) => send(owner, 'navigated', url))
+    // Automatisk avläsning: så fort pensionsbelopp syns efter inloggningen skickas resultatet till appen.
+    let busy = false
+    let sentKey = ''
+    poll = setInterval(async () => {
+      if (busy || !win || win.isDestroyed() || wc.isLoading()) return
+      busy = true
+      try {
+        const page = await readPage()
+        const r = buildResult(page, captured)
+        const key = r.pensions.map((x) => `${x.name}:${x.value}`).join('|')
+        if (r.pensions.length && key !== sentKey) {
+          sentKey = key
+          lastPage = page
+          send(owner, 'found', r)
+        }
+      } catch {
+        /* sidan byts just nu */
+      } finally {
+        busy = false
+      }
+    }, 2000)
     win.on('closed', () => {
+      if (poll) clearInterval(poll)
+      poll = null
       win = null
       captured = []
       part.clearStorageData().catch(() => undefined)
