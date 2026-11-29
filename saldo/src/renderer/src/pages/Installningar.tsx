@@ -10,6 +10,7 @@ import { useCats } from '@/lib/hooks'
 import { KOMMUNER } from '@/lib/pension-sim'
 import type { AppData, Settings } from '@/lib/types'
 import { DEFAULT_SETTINGS } from '@/data/seed'
+import { initials } from '@/lib/profiles'
 import { hasHolding, setHolding } from '@/lib/pension-map'
 import { useData, useStore, type Theme } from '@/store'
 
@@ -44,7 +45,8 @@ export function Installningar() {
   const resetData = useStore((s) => s.resetData)
   const c = useCats()
   const s = d.settings
-  const [confirm, setConfirm] = useState<null | 'empty' | 'example'>(null)
+  const [confirm, setConfirm] = useState<null | 'empty' | 'example' | 'user'>(null)
+  const { profile, profiles, renameProfile, removeProfile, switchUser } = useStore()
   const keyInput = useRef<HTMLInputElement>(null)
   const restoreInput = useRef<HTMLInputElement>(null)
   const set = (p: Partial<Settings>) => update((x) => void Object.assign(x.settings, p))
@@ -132,6 +134,40 @@ export function Installningar() {
           e.target.value = ''
         }} />
         <div className="mx-auto flex max-w-[720px] flex-col gap-[22px]">
+          <Section title="Användare">
+            <Row>
+              <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[12px] font-semibold text-white" style={{ background: profile?.color }}>
+                {initials(profile?.name ?? '')}
+              </span>
+              <label htmlFor="pname" className="flex-1">
+                Namn
+                <div className="text-label text-text3">Visas i sidopanelen och när Saldo startar</div>
+              </label>
+              <input
+                id="pname"
+                key={profile?.id + (profile?.name ?? '')}
+                className="f w-[220px]"
+                defaultValue={profile?.name}
+                maxLength={40}
+                onBlur={(e) => {
+                  const v = e.target.value.trim()
+                  if (profile && v && v !== profile.name) renameProfile(profile.id, v).then(() => toastOk(`Bytte namn till ${v}`))
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              />
+            </Row>
+            <Row>
+              <Label title="Byt användare" sub={`${profiles.length} ${profiles.length === 1 ? 'användare' : 'användare'} på den här datorn. Varje användare har egen data.`} />
+              <Button onClick={() => switchUser()}>Byt användare…</Button>
+            </Row>
+            <Row>
+              <Label title="Ta bort användaren" sub="Tar bort användaren med all data och Enable Banking-nyckel från den här datorn" />
+              <Button className="text-neg" onClick={() => setConfirm('user')}>
+                Ta bort {profile?.name}…
+              </Button>
+            </Row>
+          </Section>
+
           <Section title="Utseende">
             <Row>
               <Label title="Tema" sub="Följer macOS som standard" />
@@ -343,8 +379,36 @@ export function Installningar() {
           </Section>
         </div>
       </main>
-      <Dialog open={!!confirm} onClose={() => setConfirm(null)} title={confirm === 'empty' ? 'Rensa all data?' : 'Återställ exempeldata?'}>
-        {(() => {
+      <Dialog open={!!confirm} onClose={() => setConfirm(null)} title={confirm === 'user' ? `Ta bort ${profile?.name}?` : confirm === 'empty' ? 'Rensa all data?' : 'Återställ exempeldata?'}>
+        {confirm === 'user' ? (
+          <>
+            <p className="mb-2 mt-2 text-text2">Användaren och allt som hör till den tas bort från den här datorn:</p>
+            <ul className="m-0 mb-3 flex flex-col gap-1 pl-[18px] text-[13px]">
+              {(dataSummary(d).length ? dataSummary(d) : [{ label: 'Inställningar', sub: undefined }]).filter((it) => !it.label.startsWith('Pensionsplaneringens')).map((it) => (
+                <li key={it.label}>
+                  <strong className="num font-semibold">{it.label}</strong>
+                  {it.sub && <span className="num text-text2"> · {it.sub}</span>}
+                </li>
+              ))}
+              {s.key && <li><strong className="font-semibold">Enable Banking-nyckeln</strong></li>}
+            </ul>
+            <p className="mb-[18px] mt-0 text-small text-text3">Det går inte att ångra. Exportera gärna först (JSON). Andra användare påverkas inte.</p>
+            <div className="flex justify-end gap-2">
+              <Button onClick={() => setConfirm(null)}>Avbryt</Button>
+              <Button
+                variant="danger"
+                onClick={async () => {
+                  const n = profile?.name
+                  setConfirm(null)
+                  if (profile) await removeProfile(profile.id)
+                  toastOk(`${n} är borttagen`)
+                }}
+              >
+                Ta bort {profile?.name}
+              </Button>
+            </div>
+          </>
+        ) : (() => {
           const items = dataSummary(d)
           const empty = confirm === 'empty'
           return (

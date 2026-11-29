@@ -1,13 +1,12 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, safeStorage, shell, systemPreferences } from 'electron'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { join, basename } from 'node:path'
+import { join, basename, dirname } from 'node:path'
+import { activeProfile, profileKey, registerProfiles } from './profiles'
 import { registerMinPension } from './minpension'
 import { registerEnableBanking } from './enablebanking'
 
 const isMac = process.platform === 'darwin'
 const dataDir = () => app.getPath('userData')
-const dataFile = () => join(dataDir(), 'saldo-data.bin')
-const keyFile = () => join(dataDir(), 'enable-banking-key.bin')
 
 function encrypt(text: string): Buffer {
   if (safeStorage.isEncryptionAvailable()) return Buffer.concat([Buffer.from('ENC1'), safeStorage.encryptString(text)])
@@ -49,19 +48,7 @@ function createWindow(): void {
   else main.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-ipcMain.handle('state:load', () => {
-  if (!existsSync(dataFile())) return null
-  try {
-    return decrypt(readFileSync(dataFile()))
-  } catch {
-    return null
-  }
-})
-
-ipcMain.handle('state:save', (_e, json: string) => {
-  mkdirSync(dataDir(), { recursive: true })
-  writeFileSync(dataFile(), encrypt(json))
-})
+registerProfiles(decrypt, encrypt)
 
 ipcMain.handle('key:import', async () => {
   const r = await dialog.showOpenDialog(main!, {
@@ -73,7 +60,10 @@ ipcMain.handle('key:import', async () => {
   const pem = readFileSync(r.filePaths[0], 'utf8')
   if (!pem.includes('PRIVATE KEY')) throw new Error('Filen innehåller ingen privat nyckel.')
   // Nyckeln lagras krypterad och lämnar aldrig main-processen. JWT för Enable Banking signeras här.
-  writeFileSync(keyFile(), encrypt(pem))
+  const who = activeProfile()
+  if (!who) throw new Error('Ingen användare är vald.')
+  mkdirSync(dirname(profileKey(who)), { recursive: true })
+  writeFileSync(profileKey(who), encrypt(pem))
   // Enable Banking döper nyckelfilen efter applikationens id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.pem
   const appId = basename(r.filePaths[0]).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] ?? null
   return { fileName: basename(r.filePaths[0]), importedAt: new Date().toISOString().slice(0, 10), appId }
@@ -83,9 +73,11 @@ registerMinPension(() => main)
 registerEnableBanking(
   () => main,
   () => {
-    if (!existsSync(keyFile())) return null
+    // Varje användare har sin egen nyckel.
+    const who = activeProfile()
+    if (!who || !existsSync(profileKey(who))) return null
     try {
-      return decrypt(readFileSync(keyFile()))
+      return decrypt(readFileSync(profileKey(who)))
     } catch {
       return null
     }

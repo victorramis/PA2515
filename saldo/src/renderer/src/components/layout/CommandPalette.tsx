@@ -33,7 +33,8 @@ export function CommandPalette() {
     { label: 'Förnya bankkoppling', key: '', run: () => go('/konton') },
     { label: 'Synka banker nu', key: '', run: () => (setOpen(false), sync().then(reportSync)) },
     { label: 'Dölj eller visa belopp', key: '⌘⇧H', run: () => (setOpen(false), toggleHide()) },
-    { label: 'Inställningar', key: '⌘,', run: () => go('/installningar') }
+    { label: 'Inställningar', key: '⌘,', run: () => go('/installningar') },
+    { label: 'Byt användare', key: '', run: () => (setOpen(false), useStore.getState().switchUser()) }
   ]
   const hits = useMemo(() => {
     const s = q.trim().toLowerCase()

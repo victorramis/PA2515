@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { profileApi } from '@/lib/profiles'
+import type { ProfileInfo } from '../../../shared/bridge'
 import { emptyData, seedData } from '@/data/seed'
 import { syncAll, type SyncSummary } from '@/lib/banksync'
 import { isoDate, monthKey } from '@/lib/format'
@@ -13,6 +15,9 @@ interface UndoEntry {
 
 interface State {
   ready: boolean
+  /** Alla användare och den som är vald (null = välj användare). */
+  profiles: ProfileInfo[]
+  profile: ProfileInfo | null
   data: AppData | null // null = första start (Kom igång)
   onboarded: boolean
   theme: Theme
@@ -26,6 +31,11 @@ interface State {
   lastSync: string
   // actions
   init: () => Promise<void>
+  openProfile: (id: string) => Promise<void>
+  createProfile: (name: string) => Promise<void>
+  renameProfile: (id: string, name: string) => Promise<void>
+  removeProfile: (id: string) => Promise<void>
+  switchUser: () => Promise<void>
   /** Ändrar data. Med label sparas ett ångra-steg. */
   update: (fn: (d: AppData) => void, label?: string) => void
   undo: () => string | null
@@ -42,30 +52,24 @@ interface State {
   sync: () => Promise<SyncSummary | null>
 }
 
-const LS_KEY = 'saldo-state-v1'
 const UI_KEY = 'saldo-ui-v1'
 
-async function loadRaw(): Promise<string | null> {
-  try {
-    if (window.saldo) return await window.saldo.loadState()
-    return localStorage.getItem(LS_KEY)
-  } catch {
-    return null
-  }
-}
-
+/** init körs bara en gång (React StrictMode anropar effekter två gånger). */
+let initOnce: Promise<void> | null = null
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+let pending: string | null = null
 function persist(data: AppData | null, onboarded: boolean) {
   if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    const json = JSON.stringify({ data, onboarded })
-    try {
-      if (window.saldo) window.saldo.saveState(json)
-      else localStorage.setItem(LS_KEY, json)
-    } catch {
-      /* lagring kan saknas i förhandsvisning */
-    }
-  }, 250)
+  pending = JSON.stringify({ data, onboarded })
+  saveTimer = setTimeout(flush, 250)
+}
+/** Skriver väntande ändringar direkt (innan användarbyte). */
+async function flush() {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = null
+  const json = pending
+  pending = null
+  if (json) await profileApi.save(json).catch(() => undefined)
 }
 
 function persistUi(s: Pick<State, 'theme' | 'period'>) {
@@ -84,6 +88,8 @@ const nowTime = () => {
 
 export const useStore = create<State>((set, get) => ({
   ready: false,
+  profiles: [],
+  profile: null,
   data: null,
   onboarded: false,
   theme: 'system',
@@ -96,7 +102,7 @@ export const useStore = create<State>((set, get) => ({
   syncing: null,
   lastSync: '06:42',
 
-  init: async () => {
+  init: () => (initOnce ??= (async () => {
     let theme: Theme = 'system'
     try {
       const ui = JSON.parse(localStorage.getItem(UI_KEY) || '{}')
@@ -104,7 +110,24 @@ export const useStore = create<State>((set, get) => ({
     } catch {
       /* ignoreras */
     }
-    const raw = await loadRaw()
+    const systemDark = window.saldo ? (await window.saldo.systemTheme()) === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    let list = await profileApi.list()
+    // ?demo (webbläsarläget): en användare med exempeldata.
+    if (new URLSearchParams(location.search).has('demo') && !list.profiles.length) {
+      const p = await profileApi.create('Demo')
+      await profileApi.open(p.id)
+      await profileApi.save(JSON.stringify({ data: seedData(), onboarded: true }))
+      list = await profileApi.list()
+    }
+    set({ theme, systemDark, profiles: list.profiles })
+    // En enda användare öppnas direkt; annars visas användarväljaren.
+    if (list.profiles.length === 1) await get().openProfile(list.profiles[0].id)
+    set({ ready: true })
+  })()),
+
+  openProfile: async (id) => {
+    await flush()
+    const raw = await profileApi.open(id)
     let data: AppData | null = null
     let onboarded = false
     if (raw) {
@@ -116,24 +139,46 @@ export const useStore = create<State>((set, get) => ({
         /* trasig fil: börja om */
       }
     }
-    const params = new URLSearchParams(location.search)
-    if (params.has('demo') && !data) {
-      data = seedData()
-      onboarded = true
-    }
-    const systemDark = window.saldo ? (await window.saldo.systemTheme()) === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    const list = await profileApi.list()
     const lastTx = data?.transactions.reduce((m, t) => (t.date > m ? t.date : m), '')
     set({
-      ready: true,
+      profiles: list.profiles,
+      profile: list.profiles.find((p) => p.id === id) ?? null,
       data,
       onboarded,
-      theme,
-      systemDark,
+      undoStack: [],
+      syncing: null,
       hide: !!data?.settings.hideOnStart,
       locked: !!data?.settings.touchId && !!window.saldo && onboarded,
       period: monthKey(lastTx && lastTx > isoDate(new Date()) ? lastTx : isoDate(new Date())),
       lastSync: data?.accounts.find((a) => a.kind === 'bank')?.updatedAt.slice(11, 16) ?? nowTime()
     })
+  },
+
+  createProfile: async (name) => {
+    const p = await profileApi.create(name)
+    await get().openProfile(p.id)
+  },
+
+  renameProfile: async (id, name) => {
+    const list = await profileApi.rename(id, name)
+    set({ profiles: list.profiles, profile: list.profiles.find((p) => p.id === get().profile?.id) ?? get().profile })
+  },
+
+  removeProfile: async (id) => {
+    if (get().profile?.id === id) {
+      if (saveTimer) clearTimeout(saveTimer)
+      pending = null
+      set({ profile: null, data: null, onboarded: false, undoStack: [], locked: false })
+    }
+    const list = await profileApi.remove(id)
+    set({ profiles: list.profiles })
+  },
+
+  switchUser: async () => {
+    await flush()
+    const list = await profileApi.list()
+    set({ profiles: list.profiles, profile: null, data: null, onboarded: false, undoStack: [], locked: false, syncing: null, paletteOpen: false })
   },
 
   update: (fn, label) => {

@@ -18,6 +18,7 @@ import { PensionPlanera } from '@/pages/PensionPlanera'
 import { MinPension } from '@/pages/MinPension'
 import { KomIgang } from '@/pages/KomIgang'
 import { Installningar } from '@/pages/Installningar'
+import { ValjAnvandare } from '@/pages/ValjAnvandare'
 
 const IDLE: Record<string, number> = { '5 minuter': 5, '15 minuter': 15, '1 timme': 60 }
 
@@ -104,7 +105,7 @@ function Shell() {
 }
 
 export function App() {
-  const { ready, data, onboarded, locked, init, setSystemDark } = useStore()
+  const { ready, data, onboarded, locked, init, setSystemDark, profile } = useStore()
   const dark = useStore(isDark)
 
   useEffect(() => {
@@ -124,7 +125,9 @@ export function App() {
   return (
     <HashRouter>
       <Toaster position="bottom-center" theme={dark ? 'dark' : 'light'} toastOptions={{ style: { background: 'var(--toast)', color: 'var(--toastText)', border: 0, fontSize: 13 } }} />
-      {locked ? (
+      {!profile ? (
+        <ValjAnvandare />
+      ) : locked ? (
         <LockScreen />
       ) : !data || !onboarded ? (
         <KomIgang />

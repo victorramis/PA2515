@@ -67,6 +67,12 @@ Tolkningen bygger inte på exakta CSS-klasser, men den är skriven utan tillgån
 
 I webbläsarläget (`npm run dev:web`) går avläsningen inte att göra; där kan granskningen visas med exempelvärden som inte sparas.
 
+## Flera användare
+
+Varje användare har egna konton, transaktioner, regler, pensioner, inställningar och egen Enable Banking-nyckel. Med en enda användare öppnas Saldo direkt; med flera visas ”Vem använder Saldo?” vid start. Byt användare via namnet överst i sidofältet, ⌘K → ”Byt användare” eller Inställningar → Användare. Där kan du också byta namn eller ta bort användaren. Nya användare skapas och tas bort i användarväljaren (”Hantera användare”).
+
+Data sparas krypterat i `~/Library/Application Support/Saldo/profiles/`. Befintlig data från en äldre version flyttas automatiskt till en första användare med Mac-användarens namn.
+
 ## Bankkoppling via Enable Banking
 
 Kontoinformation (PSD2) via Enable Banking. Nyckeln och alla API-anrop finns i main-processen (`src/main/enablebanking.ts`, `src/main/jwt.ts`); översättningen i `src/shared/enablebanking.ts` och synken i `src/renderer/src/lib/banksync.ts`.

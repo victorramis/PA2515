@@ -3,7 +3,13 @@ import type { SaldoBridge } from '../shared/bridge'
 
 const api: SaldoBridge = {
   platform: process.platform,
-  loadState: () => ipcRenderer.invoke('state:load'),
+  profiles: {
+    list: () => ipcRenderer.invoke('profiles:list'),
+    create: (name) => ipcRenderer.invoke('profiles:create', name),
+    rename: (id, name) => ipcRenderer.invoke('profiles:rename', id, name),
+    remove: (id) => ipcRenderer.invoke('profiles:delete', id),
+    open: (id) => ipcRenderer.invoke('profiles:open', id)
+  },
   saveState: (json) => ipcRenderer.invoke('state:save', json),
   importKeyFile: () => ipcRenderer.invoke('key:import'),
   openMinPension: () => ipcRenderer.invoke('minpension:open'),

@@ -14,10 +14,31 @@ export interface KeyFileInfo {
   appId: string | null
 }
 
+export interface ProfileInfo {
+  id: string
+  name: string
+  color: string
+  createdAt: string
+  lastOpened?: string
+}
+
+export interface ProfileList {
+  profiles: ProfileInfo[]
+  last: string | null
+}
+
 export interface SaldoBridge {
   platform: string
-  /** Läser sparad appdata (krypterad med safeStorage när det finns). */
-  loadState(): Promise<string | null>
+  /** Användare. Varje användare har egen krypterad data och egen banknyckel. */
+  profiles: {
+    list(): Promise<ProfileList>
+    create(name: string): Promise<ProfileInfo>
+    rename(id: string, name: string): Promise<ProfileList>
+    remove(id: string): Promise<ProfileList>
+    /** Gör användaren aktiv och returnerar dess sparade data (null om ny). */
+    open(id: string): Promise<string | null>
+  }
+  /** Sparar den aktiva användarens data (krypterad med safeStorage när det finns). */
   saveState(json: string): Promise<void>
   /** Väljer och lagrar Enable Banking-nyckeln (.pem) i nyckelringen. */
   importKeyFile(): Promise<KeyFileInfo | null>

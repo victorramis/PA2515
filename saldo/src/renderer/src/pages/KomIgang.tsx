@@ -11,6 +11,8 @@ const STEPS = ['Om dig', 'Bankdata', 'Importera Amex', 'Hämta pension']
 
 export function KomIgang() {
   const finish = useStore((s) => s.finishOnboarding)
+  const profileName = useStore((s) => s.profile?.name)
+  const switchUser = useStore((s) => s.switchUser)
   const setTheme = useStore((s) => s.setTheme)
   const dark = useStore(isDark)
   const [step, setStep] = useState(1)
@@ -38,7 +40,10 @@ export function KomIgang() {
     <div className="flex h-full min-w-[1200px] flex-col bg-bg">
       <div className="drag flex h-[52px] flex-none items-center gap-2 px-[18px]">
         <span className="w-[70px]" />
-        <span className="flex-1 text-center text-[13px] font-semibold text-text2">Välkommen till Saldo</span>
+        <span className="flex-1 text-center text-[13px] font-semibold text-text2">Välkommen till Saldo{profileName ? `, ${profileName}` : ''}</span>
+        <Button variant="ghost" onClick={() => switchUser()}>
+          Byt användare
+        </Button>
         <Button onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Byt till ljust läge' : 'Byt till mörkt läge'} className="w-7 justify-center p-0">
           <Icon name={dark ? 'sun' : 'moon'} size={15} />
         </Button>

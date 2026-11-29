@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { needsReview } from '@/lib/categorize'
 import { useStore } from '@/store'
+import { initials } from '@/lib/profiles'
 
 interface Item {
   to: string
@@ -42,6 +43,8 @@ export function Logo({ size = 26 }: { size?: number }) {
 
 export function Sidebar() {
   const queue = useStore((s) => s.data?.transactions.filter(needsReview).length ?? 0)
+  const profile = useStore((s) => s.profile)
+  const switchUser = useStore((s) => s.switchUser)
   const main: Item[] = [
     { to: '/', label: 'Översikt', icon: 'overview' },
     { to: '/transaktioner', label: 'Transaktioner', icon: 'list' },
@@ -63,13 +66,24 @@ export function Sidebar() {
     >
       {/* Trafikljusen ritas av macOS (titleBarStyle hiddenInset). */}
       <div className="h-[52px] flex-none" />
-      <div className="flex items-center gap-2.5 px-[18px] pb-4 pt-0.5">
+      <button
+        type="button"
+        onClick={() => switchUser()}
+        title="Byt användare"
+        aria-label={`Användare ${profile?.name ?? ''}. Byt användare`}
+        className="mx-2.5 mb-3 flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-text hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)]"
+      >
         <Logo />
-        <div className="flex flex-col leading-tight">
+        <div className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="text-[14px] font-[650]">Saldo</span>
-          <span className="text-small text-text2">Victor · privatekonomi</span>
+          <span className="truncate text-small text-text2">{profile?.name ?? ''} · byt användare</span>
         </div>
-      </div>
+        {profile && (
+          <span aria-hidden="true" className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-[10px] font-semibold text-white" style={{ background: profile.color }}>
+            {initials(profile.name)}
+          </span>
+        )}
+      </button>
       <div className="flex flex-1 flex-col gap-px overflow-auto px-2.5">
         {main.map((it) => (
           <NavItem key={it.to} it={it} />
