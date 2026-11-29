@@ -39,6 +39,8 @@ export interface ReadResult {
   title: string
   loggedIn: boolean
   jsonCount: number
+  /** Sant när minPensions översikt (”Din intjänade pension”) kändes igen. */
+  overview?: boolean
 }
 
 /* ------------------------------------------------------------------ */
@@ -75,6 +77,11 @@ export function extractPage(): PageSnapshot {
   const all = Array.from(document.querySelectorAll<HTMLElement>('body *'))
   for (const el of all) {
     if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue
+    // Text för skärmläsare och diagrambeskrivningar (”Figur som visar …”) är inte egna värden.
+    const rect = el.getBoundingClientRect()
+    if (rect.width < 4 || rect.height < 4) continue
+    if (el.closest('figure,figcaption,svg,[role="img"],[aria-hidden="true"],.sr-only,.visually-hidden')) continue
+    if (/^\s*(figur|diagram|grafik|bild) (som|över|med)/i.test(el.innerText || '')) continue
     const t = el.innerText || ''
     if (t.length > 160 || count(t) !== 1) continue
     // Bara det innersta elementet som innehåller beloppet.
@@ -294,7 +301,59 @@ export function dedupe(list: ScrapedPension[]): ScrapedPension[] {
   return out
 }
 
+const CATEGORY_LABEL = /^(allmän pension|tjänstepension|privat pension)$/i
+
+/**
+ * minPensions översikt, läst som text i den ordning sidan visar den:
+ *   Din intjänade pension · 6 793 479 kr · 0 kr · Privat pension · 4 983 540 kr · Tjänstepension · 1 809 939 kr · Allmän pension
+ * Bara belopp som står ensamma på sin rad intill en exakt typrubrik räknas. Diagrambeskrivningar,
+ * inbetalningar (”+ 9 640 kr”) och prognoser hoppar vi över.
+ */
+export function parseOverviewText(text: string): { total: number | null; rows: { kind: ScrapedKind; name: string; value: number }[] } | null {
+  const lines = text.split(/\n|\t/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const start = lines.findIndex((l) => /^din intjänade pension$|^intjänad pension$|^din intjänade pension\b/i.test(l))
+  if (start < 0) return null
+  const end = lines.findIndex((l, i) => i > start && /prognos|utforska|ditt pensionssparande|simulera/i.test(l) && !parseKr(l).length)
+  const sec = lines.slice(start + 1, end > start ? end : start + 40)
+  const amountOnly = (l: string) => parseKr(l).length === 1 && !/^[+\u2212-]/.test(l) && !/[A-Za-zÅÄÖåäö]{3,}/.test(l.replace(AMT_RE, ''))
+  let total: number | null = null
+  const rows: { kind: ScrapedKind; name: string; value: number }[] = []
+  const used = new Set<number>()
+  // Första beloppet är summan om det är störst och fler belopp följer (då paras det inte med en typ).
+  const amts = sec.map((l, i) => (amountOnly(l) ? i : -1)).filter((i) => i >= 0)
+  const first = amts[0]
+  if (first !== undefined && amts.length >= 3) {
+    const v = parseKr(sec[first])[0]
+    if (amts.slice(1).every((i) => parseKr(sec[i])[0] <= v)) {
+      total = v
+      used.add(first)
+    }
+  }
+  sec.forEach((l, i) => {
+    if (!amountOnly(l) || used.has(i)) return
+    const after = sec[i + 1] ?? ''
+    const before = sec[i - 1] ?? ''
+    const label = CATEGORY_LABEL.test(after) && !used.has(i + 1) ? i + 1 : CATEGORY_LABEL.test(before) && !used.has(i - 1) && !amountOnly(sec[i - 2] ?? '') ? i - 1 : -1
+    if (label < 0) {
+      if (total === null && !rows.length) total = parseKr(l)[0]
+      return
+    }
+    used.add(label)
+    const name = sec[label].replace(/^./, (c) => c.toUpperCase())
+    if (!rows.some((r) => r.name.toLowerCase() === name.toLowerCase())) rows.push({ name, value: parseKr(l)[0], kind: classify(name, '') })
+  })
+  return rows.length ? { total, rows } : null
+}
+
 export function buildResult(page: PageSnapshot | null, json: CapturedJson[]): ReadResult {
+  // minPensions översikt: summor per typ. Används i första hand, utan fondinnehav och diagramtext.
+  const ov = page ? parseOverviewText(page.text) : null
+  if (ov && ov.rows.some((r) => r.value > 0)) {
+    const pensions: ScrapedPension[] = ov.rows
+      .filter((r) => r.value > 0)
+      .map((r) => ({ name: r.name, company: r.kind === 'Allmän' ? 'Pensionsmyndigheten' : 'Flera bolag', value: r.value, valueDate: null, kind: r.kind, via: 'sida' as const }))
+    return { pensions, total: ov.total ?? findTotal(page!.text), url: page!.url, title: page!.title, loggedIn: true, jsonCount: json.length, overview: true }
+  }
   const fromJson = parseJson(json).map((p) => ({ ...p, via: 'json' as const }))
   const fromPage: ScrapedPension[] = []
   page?.blocks.forEach((b, i) => {

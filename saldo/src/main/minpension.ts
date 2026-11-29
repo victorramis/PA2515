@@ -132,6 +132,7 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
     // Automatisk avläsning: så fort pensionsbelopp syns efter inloggningen skickas resultatet till appen.
     let busy = false
     let sentKey = ''
+    let prevKey = ''
     poll = setInterval(async () => {
       if (busy || !win || win.isDestroyed() || wc.isLoading()) return
       busy = true
@@ -139,7 +140,10 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
         const page = await readPage()
         const r = buildResult(page, captured)
         const key = r.pensions.map((x) => `${x.name}:${x.value}`).join('|')
-        if (r.pensions.length && key !== sentKey) {
+        // Skicka när översikten känns igen, annars först när samma resultat setts två gånger (sidan klar).
+        const stable = key === prevKey
+        prevKey = key
+        if (r.pensions.length && key !== sentKey && (r.overview || stable)) {
           sentKey = key
           lastPage = page
           send(owner, 'found', r)

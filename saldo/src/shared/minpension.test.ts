@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildResult, findTotal, parseBlock, parseJson, parseKr, parseSwedishDate } from './minpension'
+import { buildResult, findTotal, parseBlock, parseJson, parseKr, parseOverviewText, parseSwedishDate } from './minpension'
 
 describe('grundtolkning', () => {
   it('belopp', () => {
@@ -105,7 +105,7 @@ describe('summan på översikten blir aldrig en egen pension', () => {
   const base = {
     url: 'https://www.minpension.se/oversikt',
     title: 'Översikt - minPension',
-    text: 'Din intjänade pension\n6 793 479 kr\nTjänstepension\nAllmän pension'
+    text: 'Din intjänade pension\n6 793 479 kr\n0 kr\nPrivat pension\n4 983 540 kr\nTjänstepension\n1 809 939 kr\nAllmän pension'
   }
   it('ensamt belopp under ”Din intjänade pension” med diagrametiketter runt omkring', () => {
     const r = buildResult(
@@ -154,5 +154,30 @@ describe('summarubrik i samma block som diagrametiketter', () => {
   it('ett kort med etiketten ”Pensionskapital” läses fortfarande', () => {
     const r = buildResult({ url: '', title: 'Mina pensioner', text: 'Logga ut', blocks: [['ITP 1', 'SEB Pension och Försäkring', 'Pensionskapital', '624 200 kr']], headings: ['Tjänstepension'] }, [])
     expect(r.pensions.map((p) => p.value)).toEqual([624200])
+  })
+})
+
+describe('översikten läst som text', () => {
+  const OVERVIEW = [
+    'Översikt', 'Intjänat', 'Simulera', 'Jämföra', 'Mer', 'Välkommen!',
+    'Ditt pensionssparande', '9 640 kr/mån', 'betalas in till din pension.',
+    '+ 9 640 kr', 'Allmän pension', '0 kr', 'Tjänstepension', '0 kr', 'Privat pension',
+    'Din intjänade pension', '6 793 479 kr',
+    'Figur som visar förhållandet mellan din inkomstpension, premiepension och tjänstepension. Inkomstpension 6 793 479 kr',
+    '0 kr', 'Privat pension', '4 983 540 kr', 'Tjänstepension', '1 809 939 kr', 'Allmän pension',
+    'Utforska delarna i din pension', 'Din pensionsprognos vid 69 år', '70 400 kr före skatt'
+  ].join('\n')
+  it('ger bara typ-summorna och totalen', () => {
+    const r = buildResult({ url: 'https://www.minpension.se/', title: 'Översikt', text: OVERVIEW, blocks: [['Inkomstpension', '6 793 479 kr']] }, [
+      { url: 'https://www.minpension.se/api', body: [{ name: 'AMF Aktiefond Europa', company: 'Nordnet', value: 38424 }] }
+    ])
+    expect(r.pensions.map((p) => [p.name, p.value, p.kind])).toEqual([
+      ['Tjänstepension', 4983540, 'Tjänste'],
+      ['Allmän pension', 1809939, 'Allmän']
+    ])
+    expect(r.total).toBe(6793479)
+  })
+  it('fungerar även utan summarad', () => {
+    expect(parseOverviewText('Din intjänade pension\n4 983 540 kr\nTjänstepension\n1 809 939 kr\nAllmän pension')!.rows.map((r) => r.value)).toEqual([4983540, 1809939])
   })
 })
