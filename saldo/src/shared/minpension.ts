@@ -53,7 +53,9 @@ export function extractPage(): PageSnapshot {
       .map((x) => x.replace(/\s+/g, ' ').trim())
       .filter(Boolean)
   const headingOf = (el: HTMLElement): string => {
-    // Närmaste rubrik ovanför: först i elementets egna förfäder, sedan föregående syskon.
+    // Rubrik i blocket självt först (”Din intjänade pension” + summan), sedan närmaste rubrik ovanför.
+    const own = el.querySelector('h1,h2,h3,h4,h5')
+    if (own) return (own as HTMLElement).innerText.trim()
     let a: HTMLElement | null = el
     while (a) {
       let sib: Element | null = a.previousElementSibling
@@ -133,6 +135,8 @@ const VALUE_LABEL = /(värde|behållning|kapital|saldo|marknadsvärde|fondvärde
 const MONTHLY = /(före skatt|efter skatt|betalas in|\/\s*mån|per månad|i månaden|kr\s*\/\s*mån|månadsbelopp|utbetalning|prognos|per år|\/\s*år|livsvarig|från \d{2} år)/i
 /** Avsnitt vars belopp inte är sparat kapital (”Ditt pensionssparande … kr/mån betalas in”). */
 const SKIP_SECTION = /(ditt pensionssparande|betalas in|inbetalning|prognos|simulera|utbetalning)/i
+/** Rubriker vars stora siffra är en summa av allt: ”Din intjänade pension”, ”Totalt pensionskapital”. */
+const TOTAL_HEADING = /(intjänade? pension|^intjänat|^totalt?\b|totalt pensionskapital|ditt pensionskapital|din samlade|^summa)/i
 const TOTAL = /(totalt|summa|sammanlagt|total)/i
 const AMT_RE = /(\d{1,3}(?:[    .]\d{3})+|\d{4,}|\d{1,3})(?:,(\d{1,2}))?\s*(?:kronor|kr|SEK)(?![a-zåäö])/g
 
@@ -297,7 +301,14 @@ export function buildResult(page: PageSnapshot | null, json: CapturedJson[]): Re
     const heading = page.headings?.[i] ?? ''
     // Inbetalningar per månad och prognoser är inte sparat kapital.
     if (SKIP_SECTION.test(heading) && !/intjän|behållning|värde/i.test(heading)) return
-    const p = parseBlock(b) ?? (page.wide?.[i] ? parseBlock(page.wide[i]!) : null)
+    // Ett ensamt belopp utan namn under en summarubrik (”Din intjänade pension 6 793 479 kr”) är totalen,
+    // inte en pension. Leta då inte efter ett namn i omgivningen (där kan diagrametiketter ligga).
+    const bare = b.every((l) => !/[A-Za-zÅÄÖåäö]{3,}/.test(l.replace(AMT_RE, '')))
+    if (bare && TOTAL_HEADING.test(heading)) return
+    // Summarubrik i själva blocket före första beloppet: beloppet är totalen (runt den kan diagrametiketter stå).
+    const firstAmt = b.findIndex((l) => parseKr(l).length > 0)
+    if (b.slice(0, Math.max(0, firstAmt)).some((l) => TOTAL_HEADING.test(l) && !NAME_RE.test(l))) return
+    const p = parseBlock(b) ?? (page.wide?.[i] && !bare ? parseBlock(page.wide[i]!) : null)
     if (p) fromPage.push({ ...p, via: 'sida' })
   })
   // JSON först: den är exaktare. Sidans block kompletterar.
@@ -311,10 +322,19 @@ export function buildResult(page: PageSnapshot | null, json: CapturedJson[]): Re
     const sum = details.reduce((a, o) => a + o.value, 0)
     return !(details.length >= 1 && Math.abs(sum - p.value) < 2)
   })
+  // En rad som är lika stor som sidans totalsumma, eller som summan av alla andra rader, är en summering.
+  const total = findTotal(page?.text ?? '')
+  pensions = pensions.filter((p) => {
+    const others = pensions.filter((o) => o !== p)
+    if (!others.length) return true
+    const sum = others.reduce((a, o) => a + o.value, 0)
+    const isTotal = total !== null && Math.abs(p.value - total) < 2
+    return !(isTotal || (others.length >= 2 && Math.abs(sum - p.value) < 2))
+  })
   pensions.forEach((p) => {
     if (!p.company && isCategory(p)) p.company = p.kind === 'Allmän' ? 'Pensionsmyndigheten' : 'Flera bolag'
   })
   const text = page?.text ?? ''
   const loggedIn = !!page && !/logga in|bankid/i.test(page.title) && (/logga ut/i.test(text) || pensions.length > 0)
-  return { pensions, total: findTotal(text), url: page?.url ?? '', title: page?.title ?? '', loggedIn, jsonCount: json.length }
+  return { pensions, total, url: page?.url ?? '', title: page?.title ?? '', loggedIn, jsonCount: json.length }
 }

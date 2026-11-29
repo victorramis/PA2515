@@ -100,3 +100,59 @@ describe('minPensions översikt (summor per typ)', () => {
     expect(r.total).toBe(6793479)
   })
 })
+
+describe('summan på översikten blir aldrig en egen pension', () => {
+  const base = {
+    url: 'https://www.minpension.se/oversikt',
+    title: 'Översikt - minPension',
+    text: 'Din intjänade pension\n6 793 479 kr\nTjänstepension\nAllmän pension'
+  }
+  it('ensamt belopp under ”Din intjänade pension” med diagrametiketter runt omkring', () => {
+    const r = buildResult(
+      {
+        ...base,
+        blocks: [['6 793 479 kr'], ['4 983 540 kr', 'Tjänstepension'], ['1 809 939 kr', 'Allmän pension']],
+        wide: [['Din intjänade pension', '6 793 479 kr', 'Inkomstpension', 'Premiepension'], null, null],
+        headings: ['Din intjänade pension', 'Din intjänade pension', 'Din intjänade pension']
+      },
+      []
+    )
+    expect(r.pensions.map((p) => p.name)).toEqual(['Tjänstepension', 'Allmän pension'])
+    expect(r.pensions.reduce((a, p) => a + p.value, 0)).toBe(6793479)
+  })
+  it('tar bort en rad som är lika med summan av de andra, även med namn', () => {
+    const r = buildResult(
+      {
+        ...base,
+        text: '',
+        blocks: [['Inkomstpension', '6 793 479 kr'], ['4 983 540 kr', 'Tjänstepension'], ['1 809 939 kr', 'Allmän pension']],
+        headings: ['', '', '']
+      },
+      []
+    )
+    expect(r.pensions.map((p) => p.value)).toEqual([4983540, 1809939])
+  })
+})
+
+describe('summarubrik i samma block som diagrametiketter', () => {
+  it('”Din intjänade pension 6 793 479 kr Tjänstepension Inkomstpension …” räknas inte', () => {
+    const r = buildResult(
+      {
+        url: 'https://www.minpension.se/oversikt',
+        title: 'Översikt - minPension',
+        text: 'Din intjänade pension\n6 793 479 kr',
+        blocks: [['Din intjänade pension', '6 793 479 kr', 'Tjänstepension', 'Inkomstpension', 'Premiepension'], ['4 983 540 kr', 'Tjänstepension'], ['1 809 939 kr', 'Allmän pension']],
+        headings: ['Din intjänade pension', 'Din intjänade pension', 'Din intjänade pension']
+      },
+      []
+    )
+    expect(r.pensions.map((p) => [p.name, p.value])).toEqual([
+      ['Tjänstepension', 4983540],
+      ['Allmän pension', 1809939]
+    ])
+  })
+  it('ett kort med etiketten ”Pensionskapital” läses fortfarande', () => {
+    const r = buildResult({ url: '', title: 'Mina pensioner', text: 'Logga ut', blocks: [['ITP 1', 'SEB Pension och Försäkring', 'Pensionskapital', '624 200 kr']], headings: ['Tjänstepension'] }, [])
+    expect(r.pensions.map((p) => p.value)).toEqual([624200])
+  })
+})
