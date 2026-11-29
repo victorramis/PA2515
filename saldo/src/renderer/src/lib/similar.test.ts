@@ -104,3 +104,29 @@ describe('removeTransactions', () => {
     expect(d.imports.find((i) => i.id === 'imp2')!.txIds).toEqual(['finns-kvar'])
   })
 })
+
+describe('removeAccount', () => {
+  it('tar bort kontot med transaktioner, importer, regler och profiler', async () => {
+    const { removeAccount, accountFootprint } = await import('./actions')
+    const { seedData } = await import('@/data/seed')
+    const d = seedData()
+    const acc = d.accounts.find((a) => d.profiles.some((p) => p.accountId === a.id))!
+    const f = accountFootprint(d, acc.id)
+    expect(f.transactions).toBeGreaterThan(0)
+    const n = d.transactions.length
+    acc.eb = { sessionId: 's1', uid: 'u', aspsp: 'X', country: 'SE', key: 'k' }
+    expect(removeAccount(d, acc.id)).toEqual({ sessionId: 's1' })
+    expect(d.accounts.some((a) => a.id === acc.id)).toBe(false)
+    expect(d.transactions.length).toBe(n - f.transactions)
+    expect(d.profiles.some((p) => p.accountId === acc.id)).toBe(false)
+    expect(d.imports.some((i) => i.accountId === acc.id)).toBe(false)
+  })
+  it('behåller sessionen när ett annat konto använder den', async () => {
+    const { removeAccount } = await import('./actions')
+    const { seedData } = await import('@/data/seed')
+    const d = seedData()
+    const [a, b] = d.accounts
+    a.eb = b.eb = { sessionId: 's1', uid: 'u', aspsp: 'X', country: 'SE', key: 'k' }
+    expect(removeAccount(d, a.id).sessionId).toBeNull()
+  })
+})

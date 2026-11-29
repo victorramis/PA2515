@@ -165,3 +165,29 @@ export function removeTransactions(d: AppData, ids: string[]): number {
     .filter((i) => i.txIds.length > 0)
   return removed.length
 }
+
+/** Det som försvinner med ett konto (för bekräftelsen). */
+export function accountFootprint(d: AppData, accountId: string) {
+  return {
+    transactions: d.transactions.filter((t) => t.accountId === accountId).length,
+    imports: d.imports.filter((i) => i.accountId === accountId).length,
+    rules: d.rules.filter((r) => r.accountId === accountId).length,
+    profiles: d.profiles.filter((p) => p.accountId === accountId).length
+  }
+}
+
+/**
+ * Tar bort ett konto med dess transaktioner, importer, kontobundna regler och importprofiler.
+ * Returnerar bankkopplingens session om inget annat konto använder den (så att den kan avslutas).
+ */
+export function removeAccount(d: AppData, accountId: string): { sessionId: string | null } {
+  const acct = d.accounts.find((a) => a.id === accountId)
+  if (!acct) return { sessionId: null }
+  d.accounts = d.accounts.filter((a) => a.id !== accountId)
+  d.transactions = d.transactions.filter((t) => t.accountId !== accountId)
+  d.imports = d.imports.filter((i) => i.accountId !== accountId)
+  d.rules = d.rules.filter((r) => r.accountId !== accountId)
+  d.profiles = d.profiles.filter((p) => p.accountId !== accountId)
+  const sid = acct.eb?.sessionId ?? null
+  return { sessionId: sid && !d.accounts.some((a) => a.eb?.sessionId === sid) ? sid : null }
+}

@@ -10,6 +10,8 @@ import { addDays, daysBetween, formatNumber, isoDate, parseAmount } from '@/lib/
 import { useMoney } from '@/lib/hooks'
 import type { Account } from '@/lib/types'
 import { uid } from '@/lib/utils'
+import { accountFootprint, removeAccount } from '@/lib/actions'
+import { Icon } from '@/components/ui/icon'
 import { useData, useStore } from '@/store'
 import { BANK_STYLE, connectBank, ebReady } from '@/lib/banksync'
 import { consentDays, type EbBank } from '../../../shared/enablebanking'
@@ -40,6 +42,7 @@ export function Konton() {
   const [sp, setSp] = useSearchParams()
   const [flow, setFlow] = useState<Flow>(null)
   const [manual, setManual] = useState<Account | 'new' | null>(null)
+  const [del, setDel] = useState<Account | null>(null)
   const today = isoDate(new Date())
 
   useEffect(() => {
@@ -141,6 +144,9 @@ export function Konton() {
                           <Button onClick={() => nav(`/import?konto=${a.id}`)}>Importera</Button>
                         )}
                       </div>
+                      <Button variant="ghost" aria-label={`Ta bort kontot ${a.name}`} title="Ta bort konto" className="w-7 justify-center p-0 text-text3 hover:text-neg" onClick={() => setDel(a)}>
+                        <Icon name="close" size={14} />
+                      </Button>
                     </div>
                   )
                 })}
@@ -159,6 +165,7 @@ export function Konton() {
       </main>
 
       {flow && <BankFlowDialog flow={flow} setFlow={setFlow} onAdd={addBank} onRenew={renewBank} />}
+      {del && <DeleteAccountDialog account={del} onClose={() => setDel(null)} />}
       {manual && <ManualDialog account={manual === 'new' ? null : manual} onClose={() => setManual(null)} />}
     </>
   )
@@ -467,6 +474,48 @@ function ManualDialog({ account, onClose }: { account: Account | null; onClose: 
           </Button>
         </div>
       </form>
+    </Dialog>
+  )
+}
+
+function DeleteAccountDialog({ account, onClose }: { account: Account; onClose: () => void }) {
+  const d = useData()
+  const update = useStore((s) => s.update)
+  const { kr } = useMoney()
+  const [busy, setBusy] = useState(false)
+  const f = accountFootprint(d, account.id)
+  const bal = accountBalance(account, d.transactions)
+  const parts = [
+    f.transactions ? `${formatNumber(f.transactions)} transaktioner` : null,
+    f.imports ? `${f.imports} ${f.imports === 1 ? 'import' : 'importer'}` : null,
+    f.rules ? `${f.rules} ${f.rules === 1 ? 'regel som gäller kontot' : 'regler som gäller kontot'}` : null,
+    f.profiles ? `${f.profiles} ${f.profiles === 1 ? 'importprofil' : 'importprofiler'}` : null
+  ].filter(Boolean)
+  return (
+    <Dialog open onClose={onClose} title={`Ta bort ${account.name}?`} width={440}>
+      <p className="mb-2 mt-2 text-text2">
+        Kontot{bal ? ` (saldo ${kr(bal, { decimals: 2 })})` : ''} tas bort från Saldo{parts.length ? ' tillsammans med ' + parts.join(', ').replace(/, ([^,]*)$/, ' och $1') : ''}. Översikt, analys och nettoförmögenhet räknas om utan kontot.
+      </p>
+      {account.eb && <p className="mb-2 mt-0 text-[12.5px] text-text2">Bankkopplingen avslutas också hos Enable Banking. Vill du ha kontot tillbaka kopplar du banken igen med BankID.</p>}
+      <p className="mb-[18px] mt-0 text-[12.5px] text-text3">Ångra med ⌘Z direkt efteråt{account.eb ? ' (då behöver kopplingen förnyas)' : ''}.</p>
+      <div className="flex justify-end gap-2">
+        <Button onClick={onClose}>Avbryt</Button>
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            let sid: string | null = null
+            update((x) => void (sid = removeAccount(x, account.id).sessionId), `borttaget konto ${account.name}`)
+            const appId = d.settings.key?.appId
+            if (sid && appId && window.saldo) await window.saldo.eb.deleteSession(appId, sid).catch(() => undefined)
+            onClose()
+            toastUndo(`${account.name} togs bort${f.transactions ? ` · ${formatNumber(f.transactions)} transaktioner` : ''}`)
+          }}
+        >
+          Ta bort konto
+        </Button>
+      </div>
     </Dialog>
   )
 }
