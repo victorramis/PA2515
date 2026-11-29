@@ -493,8 +493,9 @@ export function Import() {
                   const n = delTx.length
                   update((x) => void removeTransactions(x, del.txIds), `borttagen import ${del.fileName}`)
                   setUndoId(null)
-                  if (stage.s === 'done') reset()
-                  toastUndo(`Importen av ${del.fileName} togs bort · ${formatNumber(n)} transaktioner`)
+                  const undoing = stage.s === 'done'
+                  if (undoing) reset()
+                  toastUndo(undoing ? `Importen ångrades · ${formatNumber(n)} transaktioner borttagna` : `Importen av ${del.fileName} togs bort · ${formatNumber(n)} transaktioner`)
                 }}
               >
                 Ta bort {formatNumber(delTx.length)} transaktioner
