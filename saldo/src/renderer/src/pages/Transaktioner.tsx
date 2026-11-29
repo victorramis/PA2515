@@ -117,9 +117,14 @@ export function Transaktioner() {
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         const n = Math.max(0, Math.min(rows.length - 1, cursor + (e.key === 'ArrowDown' ? 1 : -1)))
+        if (e.shiftKey) {
+          // ⇧↑/⇧↓ utökar markeringen.
+          if (anchor.current === null) anchor.current = cursor
+          setChecked((s) => new Set([...s, rows[cursor].id, rows[n].id]))
+        }
         setCursor(n)
         v.scrollToIndex(n)
-        if (sel) setSel(rows[n]?.id ?? null)
+        if (sel && !e.shiftKey) setSel(rows[n]?.id ?? null)
       } else if (e.key === 'Enter' && rows[cursor]) {
         setSel(rows[cursor].id)
       } else if (e.key === ' ' && rows[cursor]) {
@@ -138,6 +143,33 @@ export function Transaktioner() {
       else n.add(id)
       return n
     })
+
+  // Markering som i Finder: ⌘-klick lägger till/tar bort, ⇧-klick markerar ett intervall från förra klicket.
+  const anchor = useRef<number | null>(null)
+  const selectRange = (to: number) => {
+    const from = anchor.current ?? to
+    const [a, b] = from < to ? [from, to] : [to, from]
+    setChecked((s) => {
+      const n = new Set(s)
+      rows.slice(a, b + 1).forEach((t) => n.add(t.id))
+      return n
+    })
+  }
+  const clickRow = (e: React.MouseEvent, index: number, id: string) => {
+    if (e.shiftKey) {
+      e.preventDefault()
+      selectRange(index)
+    } else if (e.metaKey || e.ctrlKey) {
+      toggle(id)
+      anchor.current = index
+    } else {
+      setSel(id)
+      anchor.current = index
+    }
+    setCursor(index)
+  }
+  const uncatVisible = rows.filter((t) => !t.categoryId)
+  const checkedSum = rows.filter((t) => checked.has(t.id)).reduce((a, t) => a + t.amount, 0)
 
   const bulk = (catId: string) => {
     if (!catId) return
@@ -228,6 +260,11 @@ export function Transaktioner() {
               </label>
               <span className="flex-1" />
               <span className="num text-label text-text2">{rows.length} transaktioner</span>
+              {uncatVisible.length > 0 && (
+                <Button onClick={() => setChecked(new Set(uncatVisible.map((t) => t.id)))} title="Markera alla okategoriserade i listan för att kategorisera dem på en gång">
+                  Markera okategoriserade ({uncatVisible.length})
+                </Button>
+              )}
               <Button onClick={exportCsv}>
                 <Icon name="upload" size={14} stroke={1.8} />
                 Exportera
@@ -236,11 +273,13 @@ export function Transaktioner() {
           ) : (
             <div role="toolbar" aria-label="Massåtgärder" className="mb-3 flex h-7 items-center gap-2.5 rounded-lg bg-accent-soft py-1 pl-3 pr-2" style={{ boxSizing: 'content-box' }}>
               <strong className="num font-semibold text-accent">{checked.size} markerade</strong>
+              <span className="num text-[12.5px] text-text2">{kr(checkedSum, { decimals: 2, sign: true })}</span>
               <label className="flex items-center gap-1.5 text-[12.5px]">
                 Kategorisera som
-                <CategorySelect value="" onChange={bulk} placeholder="Välj kategori…" />
+                <CategorySelect value="" onChange={bulk} placeholder="Välj kategori…" className="min-w-[180px]" />
               </label>
               <span className="flex-1" />
+              {checked.size < rows.length && <Button onClick={() => setChecked(new Set(rows.map((t) => t.id)))}>Markera alla {rows.length} visade</Button>}
               <Button onClick={() => setChecked(new Set())}>Avmarkera</Button>
             </div>
           )}
@@ -286,14 +325,31 @@ export function Transaktioner() {
                         aria-selected={on}
                         className="absolute left-0 right-0 grid cursor-default items-center border-b border-line"
                         style={{ gridTemplateColumns: GRID, height: ROW, transform: `translateY(${vi.start}px)`, background: on ? 'var(--accentSoft)' : ck ? 'var(--surface2)' : vi.index === cursor ? 'color-mix(in srgb, var(--surface2) 60%, transparent)' : undefined }}
-                        onClick={() => (setSel(t.id), setCursor(vi.index))}
+                        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                        onClick={(e) => clickRow(e, vi.index, t.id)}
                       >
-                        <div role="cell" className="pl-3.5" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" aria-label={`Markera ${t.description}`} checked={ck} onChange={() => toggle(t.id)} />
-                        </div>
+                        <label
+                          role="cell"
+                          className="flex h-full cursor-pointer items-center pl-3.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={`Markera ${t.description}`}
+                            checked={ck}
+                            onChange={(e) => {
+                              // ⇧-klick markerar intervallet från förra klicket, annars växlas raden.
+                              if ((e.nativeEvent as MouseEvent).shiftKey) selectRange(vi.index)
+                              else {
+                                toggle(t.id)
+                                anchor.current = vi.index
+                              }
+                            }}
+                          />
+                        </label>
                         <div role="cell" className="num whitespace-nowrap px-3 text-text2">{t.date}</div>
                         <div role="cell" className="truncate px-3 font-medium">
-                          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-text" onClick={() => setSel(t.id)}>{t.description}</button>
+                          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-text">{t.description}</button>
                         </div>
                         <div role="cell" className="truncate px-3 text-text2">{shortAcct(d.accounts.find((a) => a.id === t.accountId)?.name)}</div>
                         <div role="cell" className="min-w-0 overflow-hidden px-3"><CategoryChip tx={t} /></div>
@@ -312,6 +368,7 @@ export function Transaktioner() {
             <span><span className="src">I</span> inlärd</span>
             <span><span className="src">AI</span> AI-förslag</span>
             <span className="flex-1" />
+            <span className="text-text3">⌘-klick eller ⇧-klick markerar flera</span>
             <span className="num">Summa visade: {kr(sum, { decimals: 2, sign: true })}</span>
           </div>
         </main>
