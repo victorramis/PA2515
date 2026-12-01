@@ -158,7 +158,8 @@ export const useStore = create<State>((set, get) => ({
       syncing: null,
       hide: !!data?.settings.hideOnStart,
       locked: !!data?.settings.touchId && !!window.saldo && onboarded,
-      period: monthKey(lastTx && lastTx > isoDate(new Date()) ? lastTx : isoDate(new Date())),
+      // Senaste månaden med transaktioner (i början av en månad, eller med exempeldata, är innevarande månad ofta tom).
+      period: monthKey(lastTx || isoDate(new Date())),
       lastSync: data?.accounts.find((a) => a.kind === 'bank')?.updatedAt.slice(11, 16) ?? nowTime()
     })
   },
