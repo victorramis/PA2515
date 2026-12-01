@@ -28,7 +28,7 @@ const CF: [keyof SimRow, string, string, number][] = [
   ['nEmp', 'Lön, anställning', '#7A8691', 1],
   ['nHSal', 'Lön från bolaget', '#8A5CC2', 1],
   ['nDiv', 'Utdelning', '#B5932A', 1],
-  ['nPen', 'Pension', '#2E7D8C', 1],
+  ['nPen', 'Pension efter skatt', '#2E7D8C', 1],
   ['draw', 'Uttag ur sparande', '#3E95CF', 0.55]
 ]
 
@@ -442,7 +442,7 @@ export function PensionPlanera() {
 
           <Card className="px-4 py-3.5" aria-label="Kassaflöde per år">
             <div className="flex items-center gap-3">
-              <h2 className="m-0 flex-1 text-[13px] font-semibold">{cView === 'cash' ? 'Kassaflöde · per månad, snitt per år' : 'Pension per månad och källa'}</h2>
+              <h2 className="m-0 flex-1 text-[13px] font-semibold">{cView === 'cash' ? 'Kassaflöde efter skatt · per månad, snitt per år' : 'Pension per månad och källa, före skatt'}</h2>
               <Segmented label="Visa" value={cView} onChange={setCView} options={[{ value: 'cash', label: 'Kassaflöde' }, { value: 'payout', label: 'Pension' }]} />
             </div>
             <div className="mt-3 h-[190px]">
@@ -457,13 +457,13 @@ export function PensionPlanera() {
                       if (!active || !payload?.length) return null
                       const r = payload[0].payload as SimRow & Record<string, number>
                       if (cView === 'payout')
-                        return <TipBox minWidth={240} title={`${r.a} år (${r.y}) · per månad`} rows={[...PENSION_NAMES.map((n, j) => ({ label: n, value: kr(r[`pay${j}`]), color: PC[j] })), { label: 'Skatt', value: kr(-r.penTax / 12) }]} foot={{ label: 'Netto efter skatt', value: kr(r.penNet) }} />
+                        return <TipBox minWidth={240} title={`${r.a} år (${r.y}) · per månad`} rows={[...PENSION_NAMES.map((n, j) => ({ label: `${n} före skatt`, value: kr(r[`pay${j}`]), color: PC[j] })), { label: 'Skatt', value: kr(-r.penTax / 12) }]} foot={{ label: 'Netto efter skatt', value: kr(r.penNet) }} />
                       const b = r.net - r.exp
                       return (
                         <TipBox
                           minWidth={240}
                           title={`${r.a} år (${r.y}) · per månad`}
-                          rows={[...CF_.filter(([k]) => Number(r[k]) > 0.5).map(([k, n, col]) => ({ label: n, value: kr(Number(r[k]) / 12), color: col })), { label: 'Utgifter', value: kr(-r.exp / 12) }, { label: 'Skatt totalt', value: kr(r.tax / 12) }]}
+                          rows={[...CF_.filter(([k]) => Number(r[k]) > 0.5).map(([k, n, col]) => ({ label: n, value: kr(Number(r[k]) / 12), color: col })), { label: 'Utgifter', value: kr(-r.exp / 12) }, { label: 'Skatt (redan avdragen)', value: kr(r.tax / 12) }]}
                           foot={{ label: b >= 0 ? 'Sparas på ISK' : r.short > 1 ? 'Saknas' : 'Tas ur sparande', value: kr(Math.abs(b >= 0 ? b : r.short > 1 ? r.short : b) / 12), color: b >= 0 ? 'var(--pos)' : r.short > 1 ? 'var(--neg)' : undefined }}
                         />
                       )
