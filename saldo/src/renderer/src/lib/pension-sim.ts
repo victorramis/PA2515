@@ -30,6 +30,10 @@ export interface Scenario {
   saleAge: number
   salePrice: number
   rH: number // real avkastning i bolaget %
+  /** Fakturering via eget företag: kr per månad exklusive moms, mellan två åldrar. */
+  inv?: number
+  invFrom?: number
+  invTo?: number
   hFrom: number
   hTo: number
   hSal: number // lön från bolaget per månad, brutto
@@ -62,6 +66,8 @@ export interface SimRow {
   sp: number
   isk: number
   hold: number
+  invoiced: number // fakturerat via eget företag, kr per år ex moms
+  corpTax: number // bolagsskatt på faktureringens vinst
   penA: number
   penT: number
   cap: number[] // kapital per pension
@@ -93,6 +99,9 @@ export interface SimResult {
 export const KOMMUNER: Record<string, number> = { Vallentuna: 30.98, Täby: 29.63, Stockholm: 30.55, Norrtälje: 32.83, Danderyd: 30.08, Sollentuna: 31.2 }
 
 export const PENSION_NAMES = ['Inkomstpension', 'Premiepension', 'Tjänstepension', 'Privat pension (IPS)']
+
+/** Bolagsskatt 2026. */
+export const CORP_TAX = 0.206
 
 /** Normen i inkomstpensionen: delningstalet räknar med 1,6 % real tillväxt. */
 export const IP_NORM = 0.016
@@ -185,11 +194,20 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
     hc *= 1 + rH
     if (a === A.saleAge) hc += A.salePrice
     const shares = a < A.saleAge ? A.sh0 + ((A.salePrice - A.sh0) * (a - start)) / Math.max(1, A.saleAge - start) : 0
+    // Fakturering fyller på bolagets kassa. Vinsten (fakturerat minus lön och arbetsgivaravgift)
+    // beskattas med bolagsskatt innan något kan delas ut.
+    const invoiced = A.inv && A.invFrom !== undefined && A.invTo !== undefined && a >= A.invFrom && a <= A.invTo ? A.inv * 12 : 0
+    hc += invoiced
+    const withdraw = a >= A.hFrom && a <= A.hTo
     let hSal = 0
     let div = 0
-    if (a >= A.hFrom && a <= A.hTo) {
+    if (withdraw) {
       hSal = Math.min(A.hSal * 12, Math.max(0, hc) / (1 + aga))
       hc -= hSal * (1 + aga)
+    }
+    const corpTax = invoiced ? Math.max(0, invoiced - hSal * (1 + aga)) * CORP_TAX : 0
+    hc -= corpTax
+    if (withdraw) {
       div = Math.min(A.hDiv, Math.max(0, hc))
       hc -= div
       if (hSal + div < A.hSal * 12 + A.hDiv - 1 && cashOut === null) cashOut = a
@@ -257,6 +275,8 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
       tax: tE + tD,
       diff,
       divHigh,
+      invoiced,
+      corpTax,
       w: sp + isk + hold + pc.reduce((x, y) => x + y, 0)
     })
   }

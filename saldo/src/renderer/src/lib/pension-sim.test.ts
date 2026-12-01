@@ -87,3 +87,32 @@ describe('inkomstpension enligt reglerna', () => {
     console.log('inkomstpension/mån vid 65:', Math.round(at65.payG[0] / 12), 'kapital vid 65:', Math.round(k))
   })
 })
+
+describe('fakturering via eget företag', () => {
+  it('fyller på kassan efter bolagsskatt, bara mellan valda åldrar', () => {
+    const base = defaultScenarios().a50 // lön/utdelning från 50 till 54
+    const sc = { ...base, inv: 100000, invFrom: 40, invTo: 44 }
+    const a = simulate(base, inp).rows
+    const b = simulate(sc, inp).rows
+    const r = (rows: typeof a, age: number) => rows.find((x) => x.a === age)!
+    // Ingen lön under åren 40–44: hela vinsten 1,2 mn beskattas med 20,6 %.
+    expect(r(b, 40).invoiced).toBe(1200000)
+    expect(r(b, 40).corpTax).toBeCloseTo(1200000 * 0.206, 0)
+    expect(r(b, 39).invoiced).toBe(0)
+    expect(r(b, 45).invoiced).toBe(0)
+    // Kassan ökar med fakturerat efter skatt (plus avkastning på det).
+    expect(r(b, 40).hold - r(a, 40).hold).toBeCloseTo(1200000 * 0.794, 0)
+    expect(r(b, 44).hold - r(a, 44).hold).toBeGreaterThan(5 * 1200000 * 0.794)
+  })
+  it('lön och arbetsgivaravgift dras av innan vinstskatt', () => {
+    const sc = { ...defaultScenarios().a50, inv: 50000, invFrom: 50, invTo: 50 } // lön 30 000/mån från 50
+    const row = simulate(sc, inp).rows.find((x) => x.a === 50)!
+    const salaryCost = 30000 * 12 * (1 + 0.3142)
+    expect(row.corpTax).toBeCloseTo((600000 - salaryCost) * 0.206, 0)
+  })
+  it('räknas inte utan eget företag', async () => {
+    const { withoutHolding } = await import('./pension-map')
+    const sc = withoutHolding({ ...defaultScenarios().a50, inv: 100000, invFrom: 40, invTo: 44 })
+    expect(simulate(sc, inp).rows.find((x) => x.a === 40)!.invoiced).toBe(0)
+  })
+})

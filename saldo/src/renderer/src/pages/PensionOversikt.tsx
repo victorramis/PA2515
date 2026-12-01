@@ -201,7 +201,7 @@ export function PensionOversikt() {
             right={
               <>
                 <label className="flex cursor-pointer items-center gap-1.5 text-label text-text2">
-                  <input type="checkbox" checked={holdingOn} onChange={() => update((x) => setHolding(x, !holdingOn))} /> Jag har ett holdingbolag
+                  <input type="checkbox" checked={holdingOn} onChange={() => update((x) => setHolding(x, !holdingOn))} /> Jag har ett eget företag
                 </label>
                 <span className="num text-label text-text2">Totalt med pension {kr(p.total + privTotal)}</span>
                 <Link to="/pension/planera" className="text-label">
@@ -210,7 +210,7 @@ export function PensionOversikt() {
               </>
             }
           >
-            Kapital före 55 år · {holdingOn ? 'privat sparande och holdingbolag' : 'privat sparande'}
+            Kapital före 55 år · {holdingOn ? 'privat sparande och eget företag' : 'privat sparande'}
           </CardTitle>
           <div className={`grid gap-4 ${assets.length + 1 >= 4 ? 'grid-cols-4' : assets.length + 1 === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <Card className="px-4 py-3.5">

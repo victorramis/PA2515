@@ -20,7 +20,7 @@ const PC = ['#2E7D8C', '#3E95CF', '#D9822B', '#8A5CC2']
 const WEALTH: [keyof SimRow, string, string][] = [
   ['penA', 'Allmän pension', '#2E7D8C'],
   ['penT', 'Tjänste- och privat pension', '#D9822B'],
-  ['hold', 'Holdingbolag', '#8A5CC2'],
+  ['hold', 'Eget företag', '#8A5CC2'],
   ['isk', 'ISK', '#3E95CF'],
   ['sp', 'Sparkonto', '#3F9B5F']
 ]
@@ -194,19 +194,37 @@ export function PensionPlanera() {
           <div className="border-b border-line py-3">
             <label className="flex cursor-pointer items-center gap-2 font-semibold">
               <input type="checkbox" checked={holdingOn} onChange={() => update((x) => setHolding(x, !holdingOn))} />
-              Jag har ett holdingbolag
+              Jag har ett eget företag
             </label>
             <p className="mb-0 mt-1 pl-[22px] text-small text-text3">
-              {holdingOn ? 'Bolagets kassa, försäljning av aktier samt lön och utdelning till dig räknas med.' : 'Inget bolag räknas med. Kryssa i om du äger ett bolag vars kapital ska finansiera din pension.'}
+              {holdingOn ? 'Företagets kassa, fakturering, försäljning av aktier samt lön och utdelning till dig räknas med.' : 'Inget företag räknas med. Kryssa i om du äger ett aktiebolag (t.ex. holding- eller konsultbolag) vars kapital eller fakturering ska finansiera din pension.'}
             </p>
           </div>
           {holdingOn && (
-          <Section title="Holdingbolag" color="#8A5CC2" sum={kr(A.hc + A.sh0)}>
+          <Section title="Eget företag" color="#8A5CC2" sum={kr(A.hc + A.sh0)}>
             <RangeField label="Likvida medel i bolaget" v={A.hc} min={0} max={5000000} step={10000} unit="kr" w={96} onChange={(v) => set((x) => void (x.hc = v))} />
             <RangeField label="Onoterade aktier, värde i dag" v={A.sh0} min={0} max={50000000} step={100000} unit="kr" w={96} hint="uppskattat" onChange={(v) => set((x) => void (x.sh0 = v))} />
             <RangeField label="Försäljning vid ålder" v={A.saleAge} min={age + 1} max={70} step={1} unit="år" onChange={(v) => set((x) => void (x.saleAge = v))} />
             <RangeField label="Förväntat pris till bolaget" v={A.salePrice} min={0} max={50000000} step={100000} unit="kr" w={96} hint="skattefritt" onChange={(v) => set((x) => void (x.salePrice = v))} />
             <RangeField label="Real avkastning i bolaget" v={A.rH} min={0} max={6} step={0.1} unit="%" onChange={(v) => set((x) => void (x.rH = v))} />
+            <Head label="Fakturering" hint="fyller på bolagets kassa" />
+            <RangeField label="Fakturerat per månad ex moms" v={A.inv ?? 0} min={0} max={300000} step={1000} unit="kr" w={96} onChange={(v) => set((x) => void ((x.inv = v), (x.invFrom ??= Math.max(age, x.R)), (x.invTo ??= Math.max(age, x.R) + 4)))} />
+            {(A.inv ?? 0) > 0 && (
+              <>
+                <RangeField label="Fakturerar från ålder" v={A.invFrom ?? A.R} min={age} max={80} step={1} unit="år" onChange={(v) => set((x) => void ((x.invFrom = v), (x.invTo = Math.max(v, x.invTo ?? v))))} />
+                <RangeField label="Fakturerar till och med ålder" v={A.invTo ?? A.R + 4} min={A.invFrom ?? age} max={85} step={1} unit="år" onChange={(v) => set((x) => void (x.invTo = v))} />
+                <div className="-mt-1 text-small text-text3">
+                  {kr((A.inv ?? 0) * 12)} per år. Vinsten efter lön och arbetsgivaravgift beskattas med 20,6 % bolagsskatt
+                  {(() => {
+                    const from = A.invFrom ?? A.R
+                    const to = A.invTo ?? A.R + 4
+                    const yrs = Math.max(0, to - from + 1)
+                    const tax = rows.filter((r) => r.a >= from && r.a <= to).reduce((s, r) => s + r.corpTax, 0)
+                    return ` · ${yrs} år ger ${kr((A.inv ?? 0) * 12 * yrs)}, varav ${kr(tax)} i bolagsskatt.`
+                  })()}
+                </div>
+              </>
+            )}
             <Head label="Uttag till mig" hint="lön och utdelning" />
             <RangeField label="Uttag från ålder" v={A.hFrom} min={age + 1} max={80} step={1} unit="år" onChange={(v) => set((x) => void (x.hFrom = v))} />
             <RangeField label="Uttag till och med ålder" v={A.hTo} min={age + 1} max={90} step={1} unit="år" onChange={(v) => set((x) => void (x.hTo = v))} />
@@ -562,7 +580,7 @@ export function PensionPlanera() {
             )}
           </Card>
           <p className="m-0 text-small leading-[1.5] text-text3">
-            Förenklad modell i dagens penningvärde, inte rådgivning. Överskott sparas på ISK; underskott tas från sparkonto ovanför bufferten, sedan ISK. ISK: schablonskatt 1,065 % på kapital över 300 000 kr (2026). {holdingOn ? 'Bolaget: försäljning av näringsbetingade andelar antas skattefri; lön kostar lön plus arbetsgivaravgift; utdelning inom gränsbelopp 20 %, över gränsbelopp som lön. ' : ''}Skatt på lön och pension efter schablonmässigt grundavdrag, utan jobbskatteavdrag. Livsvarigt uttag räknas med förväntad livslängd 92 år.
+            Förenklad modell i dagens penningvärde, inte rådgivning. Överskott sparas på ISK; underskott tas från sparkonto ovanför bufferten, sedan ISK. ISK: schablonskatt 1,065 % på kapital över 300 000 kr (2026). {holdingOn ? 'Eget företag: försäljning av näringsbetingade andelar antas skattefri; fakturering ex moms minus lön och arbetsgivaravgift beskattas med 20,6 % bolagsskatt (övriga kostnader och avkastning i bolaget beskattas inte i modellen); utdelning inom gränsbelopp 20 %, över gränsbelopp som lön. ' : ''}Skatt på lön och pension efter schablonmässigt grundavdrag, utan jobbskatteavdrag. Livsvarigt uttag räknas med förväntad livslängd 92 år.
           </p>
         </main>
       </div>

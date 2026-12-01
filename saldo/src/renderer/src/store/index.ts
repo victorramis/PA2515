@@ -143,6 +143,10 @@ export const useStore = create<State>((set, get) => ({
         const p = JSON.parse(raw)
         data = p.data
         onboarded = !!p.onboarded
+        // Namnbyte: ”Holdingbolag” heter nu ”Eget företag”.
+        data?.privateAssets?.forEach((x) => {
+          if (x.name.startsWith('Holdingbolag')) x.name = x.name.replace(/^Holdingbolag/, 'Eget företag')
+        })
       } catch {
         /* trasig fil: börja om */
       }

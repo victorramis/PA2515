@@ -286,7 +286,7 @@ export function Installningar() {
 
           <Section title="Pension">
             <Row>
-              <Label id="sw-holding" title="Jag har ett holdingbolag" sub="Visar bolagets kapital i Pension och räknar med försäljning, lön och utdelning i planeringen. Av: bolaget döljs och räknas inte med." />
+              <Label id="sw-holding" title="Jag har ett eget företag" sub="Visar företagets kapital i Pension och räknar med fakturering, försäljning, lön och utdelning i planeringen. Av: företaget döljs och räknas inte med." />
               <Switch checked={hasHolding(d)} onChange={(v) => update((x) => setHolding(x, v))} labelledBy="sw-holding" />
             </Row>
           </Section>

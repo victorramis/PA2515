@@ -379,7 +379,7 @@ export function seedData(now = new Date()): AppData {
     ],
     privateAssets: [
       { id: 'isk', name: 'ISK', value: 684300, sub: `Avanza · manuellt ${rel(4)}`, color: '#3E95CF' },
-      { id: 'hold-cash', name: 'Holdingbolag, likvida medel', value: 310000, sub: 'Bolagskonto · manuellt', color: '#8A5CC2' },
+      { id: 'hold-cash', name: 'Eget företag, likvida medel', value: 310000, sub: 'Bolagskonto · manuellt', color: '#8A5CC2' },
       { id: 'hold-shares', name: 'Onoterade aktier i bolaget', value: 4200000, sub: 'Uppskattat värde · säljs för tidig pension', color: '#B5932A' }
     ],
     scenarios: defaultScenarios(),
