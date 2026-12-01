@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Topbar } from '@/components/layout/Topbar'
 import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
 import { Sankey } from '@/components/charts/Sankey'
 import { Treemap } from '@/components/charts/Treemap'
-import { Button, Card, CardTitle, EmptyState } from '@/components/ui/primitives'
+import { Button, Card, CardTitle, EmptyState, Segmented } from '@/components/ui/primitives'
 import { UNCAT, isExpense, isIncome, spendByMain, topMerchants } from '@/lib/analytics'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, shiftMonth } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
@@ -17,6 +17,7 @@ interface Filt {
   kind: 'expense' | 'income' | 'flow' // utgifter, inkomster, eller båda (Sparande)
   cats: string[] // huvudkategorier för utgifter, inkomstkategorier för inkomster; tomt = alla
   month: string
+  name: string // t.ex. ”Mat och dryck”
   label: string
   at: 'top' | 'sankey' // var listan visas: överst, eller direkt under Sankey-diagrammet
 }
@@ -32,7 +33,7 @@ export function Analys() {
   const filtRef = useRef<HTMLDivElement>(null)
   const expF = (cat: string, month: string, at: Filt['at'] = 'top') => {
     setShowAll(false)
-    setFilt({ kind: 'expense', cats: [cat], month, label: `${c.name(cat)} · ${monthLabel(month)}`, at })
+    setFilt({ kind: 'expense', cats: [cat], month, name: c.name(cat), label: `${c.name(cat)} · ${monthLabel(month)}`, at })
   }
   // Rulla fram listan så att den syns direkt efter klicket.
   useEffect(() => {
@@ -127,17 +128,37 @@ export function Analys() {
     return { nodes, links, save, totInc, smalls: smalls.length > 1 ? smalls.map(([id]) => id) : [], totExp, incIds: [...inc.keys()] }
   }, [d.transactions, c, period, kr])
 
+  const filtMatch = useCallback(
+    (t: (typeof d.transactions)[number], f: Filt) => {
+      if (f.kind === 'income') return isIncome(t, c) && (!f.cats.length || f.cats.includes(t.categoryId!))
+      if (f.kind === 'flow') return isIncome(t, c) || isExpense(t, c)
+      return isExpense(t, c) && (!f.cats.length || f.cats.includes(c.main(t.categoryId)?.id ?? UNCAT))
+    },
+    [c]
+  )
   const filtRows = useMemo(() => {
     if (!filt) return []
-    return d.transactions
-      .filter((t) => {
-        if (monthKey(t.date) !== filt.month) return false
-        if (filt.kind === 'income') return isIncome(t, c) && (!filt.cats.length || filt.cats.includes(t.categoryId!))
-        if (filt.kind === 'flow') return isIncome(t, c) || isExpense(t, c)
-        return isExpense(t, c) && (!filt.cats.length || filt.cats.includes(c.main(t.categoryId)?.id ?? UNCAT))
-      })
-      .sort((a, b) => (a.date < b.date ? 1 : -1))
-  }, [filt, d.transactions, c])
+    return d.transactions.filter((t) => monthKey(t.date) === filt.month && filtMatch(t, filt)).sort((a, b) => (a.date < b.date ? 1 : -1))
+  }, [filt, d.transactions, filtMatch])
+  // Samma urval över tid: summa per månad (utgifter positiva, Sparande = inkomster minus utgifter).
+  const [span, setSpan] = useState<12 | 24 | 0>(24)
+  const filtSeries = useMemo(() => {
+    if (!filt) return []
+    const per = new Map<string, number>()
+    let first = filt.month
+    for (const t of d.transactions) {
+      if (!filtMatch(t, filt)) continue
+      const m = monthKey(t.date)
+      if (m < first) first = m
+      const v = filt.kind === 'expense' ? -t.amount : t.amount
+      per.set(m, (per.get(m) ?? 0) + v)
+    }
+    const last = [...per.keys(), period].sort().pop()!
+    const keys: string[] = []
+    for (let m = first; m <= last; m = shiftMonth(m, 1)) keys.push(m)
+    const ks = span ? keys.slice(-span) : keys
+    return ks.map((k) => ({ key: k, label: monthLabel(k, 'short'), v: Math.round(per.get(k) ?? 0) }))
+  }, [filt, d.transactions, filtMatch, period, span])
 
   if (!d.transactions.length)
     return (
@@ -154,7 +175,7 @@ export function Analys() {
   // Klick i Sankey: inkomstkälla, Inkomster, Sparande, en utgiftskategori eller ”Övriga”.
   const pickSankey = (id: string) => {
     setShowAll(false)
-    const mk = (kind: Filt['kind'], cats: string[], label: string) => setFilt({ kind, cats, month: period, label: `${label} · ${monthLabel(period)}`, at: 'sankey' })
+    const mk = (kind: Filt['kind'], cats: string[], label: string) => setFilt({ kind, cats, month: period, name: label, label: `${label} · ${monthLabel(period)}`, at: 'sankey' })
     if (id.startsWith('in-')) mk('income', [id.slice(3)], c.name(id.slice(3)))
     else if (id === 'inc') mk('income', [], 'Alla inkomster')
     else if (id === 'spar') mk('flow', [], 'Inkomster och utgifter')
@@ -179,6 +200,59 @@ export function Analys() {
           </Link>
           <Button onClick={() => setFilt(null)}>Stäng</Button>
         </div>
+        {filtSeries.length > 1 && (() => {
+          const avg = filtSeries.reduce((a, p) => a + p.v, 0) / filtSeries.length
+          const cur = filtSeries.find((p) => p.key === filt.month)
+          const col = filt.kind === 'expense' && filt.cats.length === 1 ? c.hex(filt.cats[0]) : filt.kind === 'expense' ? PALETTE[9] : 'var(--pos)'
+          const what = filt.kind === 'expense' ? 'Utgifter' : filt.kind === 'income' ? 'Inkomster' : 'Sparande'
+          return (
+            <div className="mt-3 border-b border-line pb-2" aria-label={`${filt.name} över tid`}>
+              <div className="flex items-baseline gap-3 text-[12.5px]">
+                <span className="font-semibold">{filt.name} över tid</span>
+                <span className="num text-text2">snitt {kr(avg)} per månad</span>
+                <span className="flex-1" />
+                <Segmented
+                  label="Tidsperiod"
+                  value={String(span)}
+                  onChange={(v) => setSpan(Number(v) as 12 | 24 | 0)}
+                  options={[
+                    { value: '12', label: '12 mån' },
+                    { value: '24', label: '24 mån' },
+                    { value: '0', label: 'Allt' }
+                  ]}
+                />
+              </div>
+              <div className="mt-1.5 h-[150px]">
+                <ResponsiveContainer>
+                  <LineChart
+                    data={filtSeries}
+                    margin={{ top: 8, right: 12, bottom: 0, left: 4 }}
+                    onClick={(e) => {
+                      const k = (e?.activePayload?.[0]?.payload as { key: string } | undefined)?.key
+                      if (k) setFilt({ ...filt, month: k, label: `${filt.name} · ${monthLabel(k)}` })
+                    }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <CartesianGrid {...gridProps} />
+                    <XAxis dataKey="key" {...axisProps} tickFormatter={(k: string) => (k.endsWith('-01') ? k.slice(0, 4) : monthLabel(k, 'short'))} interval={filtSeries.length > 14 ? Math.ceil(filtSeries.length / 12) - 1 : 0} />
+                    <YAxis {...axisProps} width={44} tickFormatter={axis} />
+                    <Tooltip
+                      cursor={{ stroke: 'var(--line)' }}
+                      content={({ active, payload }) =>
+                        active && payload?.length ? (
+                          <TipBox title={cap(monthLabel((payload[0].payload as { key: string }).key))} rows={[{ label: what, value: kr(Number(payload[0].value)), color: col }]} foot={{ label: 'Klicka', value: 'visa månaden' }} />
+                        ) : null
+                      }
+                    />
+                    <ReferenceLine y={avg} stroke="var(--text3)" strokeDasharray="4 4" />
+                    <Line dataKey="v" stroke={col} strokeWidth={2} dot={{ r: 2.5, fill: col, strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} />
+                    {cur && <ReferenceDot x={cur.key} y={cur.v} r={5} fill={col} stroke="var(--surface)" strokeWidth={2} />}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )
+        })()}
         {filtRows.length === 0 ? (
           <div className="mt-2 text-[12.5px] text-text2">Inga transaktioner.</div>
         ) : (
