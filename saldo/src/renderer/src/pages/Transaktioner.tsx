@@ -21,6 +21,27 @@ import { CategoryTrend } from '@/components/charts/CategoryTrend'
 const ROW = 36
 const GRID = '34px 100px minmax(150px,1.5fr) minmax(80px,.6fr) minmax(150px,1fr) 124px'
 
+type SortKey = 'date' | 'desc' | 'acct' | 'cat' | 'amount'
+const COLS: [SortKey, string][] = [['date', 'Datum'], ['desc', 'Beskrivning'], ['acct', 'Konto'], ['cat', 'Kategori']]
+/** Första klicket: nyast datum, A–Ö för text, största utgift (mest negativt belopp) först. */
+const SORT_START: Record<SortKey, 1 | -1> = { date: -1, desc: 1, acct: 1, cat: 1, amount: 1 }
+
+function SortHeader({ label, active, dir, right, onClick }: { label: string; active: boolean; dir: 1 | -1; right?: boolean; onClick: () => void }) {
+  return (
+    <div role="columnheader" aria-sort={active ? (dir === 1 ? 'ascending' : 'descending') : 'none'} className={`th flex items-center border-0 ${right ? 'justify-end pr-[18px]' : ''}`}>
+      <button
+        type="button"
+        onClick={onClick}
+        title={`Sortera på ${label.toLowerCase()}`}
+        className={`group inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] hover:text-text ${active ? 'text-text' : 'text-inherit'}`}
+      >
+        {label}
+        <span aria-hidden="true" className={`text-[10px] ${active ? '' : 'opacity-0 group-hover:opacity-40'}`}>{active && dir === 1 ? '▲' : '▼'}</span>
+      </button>
+    </div>
+  )
+}
+
 export function Transaktioner() {
   const d = useData()
   const update = useStore((s) => s.update)
@@ -42,6 +63,9 @@ export function Transaktioner() {
   const [ruleDlg, setRuleDlg] = useState<Transaction | null>(null)
   const [splitDlg, setSplitDlg] = useState<Transaction | null>(null)
   const [delIds, setDelIds] = useState<string[] | null>(null)
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 })
+  // Klick på samma rubrik vänder ordningen; ny rubrik börjar i sin naturliga ordning.
+  const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: SORT_START[key] }))
   const filterRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -68,6 +92,26 @@ export function Transaktioner() {
     () => (hideTr && !transferCatPicked ? d.transactions.filter((t) => (allPeriods || monthKey(t.date) === period) && (!acct || t.accountId === acct) && ownTransfers(t, c)).length : 0),
     [d.transactions, hideTr, transferCatPicked, allPeriods, period, acct, c]
   )
+  const compare = useMemo(() => {
+    const acctName = new Map(d.accounts.map((a) => [a.id, a.name]))
+    const byDate = (a: Transaction, b: Transaction) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
+    const text = (t: Transaction) =>
+      sort.key === 'desc' ? t.description : sort.key === 'acct' ? acctName.get(t.accountId) ?? '' : t.categoryId ? c.name(t.categoryId) : ''
+    return (a: Transaction, b: Transaction) => {
+      if (sort.key === 'date') return byDate(a, b) * -sort.dir
+      let r: number
+      if (sort.key === 'amount') r = a.amount - b.amount
+      else {
+        const x = text(a)
+        const y = text(b)
+        // Tomma värden (t.ex. okategoriserade) hamnar alltid sist.
+        if (!x !== !y) return x ? -1 : 1
+        r = x.localeCompare(y, 'sv', { sensitivity: 'base' })
+      }
+      return r * sort.dir || byDate(a, b)
+    }
+  }, [sort, d.accounts, c])
+
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()
     const amt = parseAmount(s)
@@ -87,8 +131,8 @@ export function Transaktioner() {
         }
         return true
       })
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-  }, [d.transactions, q, acct, cat, src, onlyUncat, allPeriods, period, c, hideTr, transferCatPicked])
+      .sort(compare)
+  }, [d.transactions, q, acct, cat, src, onlyUncat, allPeriods, period, c, hideTr, transferCatPicked, compare])
 
   const v = useVirtualizer({ count: rows.length, getScrollElement: () => scrollRef.current, estimateSize: () => ROW, overscan: 12 })
   const selTx = sel ? d.transactions.find((t) => t.id === sel) ?? null : null
@@ -328,10 +372,10 @@ export function Transaktioner() {
               <div role="columnheader" className="th flex items-center border-0 pl-3.5">
                 <input type="checkbox" aria-label="Markera alla" checked={checked.size > 0 && checked.size === rows.length} onChange={() => setChecked(checked.size === rows.length ? new Set() : new Set(rows.map((t) => t.id)))} />
               </div>
-              {['Datum', 'Beskrivning', 'Konto', 'Kategori'].map((h) => (
-                <div key={h} role="columnheader" className="th flex items-center border-0">{h}</div>
+              {COLS.map(([k, h]) => (
+                <SortHeader key={k} label={h} active={sort.key === k} dir={sort.dir} onClick={() => sortBy(k)} />
               ))}
-              <div role="columnheader" className="th flex items-center justify-end border-0 pr-[18px]">Belopp</div>
+              <SortHeader label="Belopp" right active={sort.key === 'amount'} dir={sort.dir} onClick={() => sortBy('amount')} />
             </div>
             {rows.length === 0 ? (
               <div className="p-6">
