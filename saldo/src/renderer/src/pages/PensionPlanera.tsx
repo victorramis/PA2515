@@ -7,7 +7,7 @@ import { Button, Card, Segmented } from '@/components/ui/primitives'
 import { monthFlows } from '@/lib/analytics'
 import { formatNumber, isoDate, monthKey, parseAmount, shiftMonth } from '@/lib/format'
 import { useCats, useMoney, useWidth } from '@/lib/hooks'
-import { delningstal, KOMMUNER, PENSION_NAMES, simulate, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
+import { delningstal, END_AGE, KOMMUNER, PENSION_NAMES, simulate, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
 import { useData, useStore } from '@/store'
 import { savingsAccounts } from './PensionOversikt'
 import { hasHolding, pensionBuckets, setHolding, withoutHolding } from '@/lib/pension-map'
@@ -103,8 +103,8 @@ export function PensionPlanera() {
   const minAfter = after.reduce((m, r) => (r.liq < m.liq ? r : m), after[0] ?? rows[0])
 
   // Livsfaser
-  const span = 95 - age
-  const P = (a: number) => ((Math.min(95, Math.max(age, a)) - age) / span) * 100
+  const span = END_AGE - age
+  const P = (a: number) => ((Math.min(END_AGE, Math.max(age, a)) - age) / span) * 100
   const firstPen = Math.min(...A.p.map((x) => x.start))
   const bridgeEnd = Math.max(A.R, Math.min(55, firstPen))
   const phases = [{ n: `Arbete · ${age}–${A.R - 1}`, w: P(A.R) - P(age), bg: 'var(--surface2)', fg: 'var(--text)' }]
@@ -139,7 +139,7 @@ export function PensionPlanera() {
         const rr = T.rows
         const at = (a: number) => rr[Math.min(rr.length - 1, Math.max(0, a - age))]
         const rz = rr[Math.max(0, Z.R - age - 1)] ?? rr[0]
-        return { k, name: scenarioName(Z.R), R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? 'Till 95 år' : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).penGross / 12), w80: kr(at(80).w) }
+        return { k, name: scenarioName(Z.R), R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? `Till ${END_AGE} år` : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).penGross / 12), w80: kr(at(80).w) }
       }),
     [keys, d.scenarios, inp, hide, holdingOn] // eslint-disable-line react-hooks/exhaustive-deps
   )
@@ -174,7 +174,7 @@ export function PensionPlanera() {
             </label>
             {A.exp2 && (
               <div className="flex flex-col gap-3 rounded-lg border border-line px-3 py-2.5">
-                <RangeField label="Från ålder" v={A.exp2.from} min={Math.min(A.R + 1, 95)} max={95} step={1} unit="år" onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, from: v }))} />
+                <RangeField label="Från ålder" v={A.exp2.from} min={Math.min(A.R + 1, END_AGE)} max={END_AGE} step={1} unit="år" onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, from: v }))} />
                 <RangeField label={`Utgifter per månad från ${A.exp2.from} år`} v={A.exp2.amount} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, amount: v }))} />
                 <div className="text-small text-text3">
                   {A.exp2.amount < A.expR ? `${kr(A.expR - A.exp2.amount)} mindre per månad` : A.exp2.amount > A.expR ? `${kr(A.exp2.amount - A.expR)} mer per månad` : 'Samma som tidigare'} från {A.exp2.from} år.
@@ -357,7 +357,7 @@ export function PensionPlanera() {
             <Card className="px-3.5 py-3" style={{ borderColor: S.broke === null ? 'var(--pos)' : 'var(--neg)' }}>
               <div className="text-label text-text2">Pengarna räcker</div>
               <div className="num mt-0.5 text-[21px] font-semibold" style={{ color: S.broke === null ? 'var(--pos)' : 'var(--neg)' }}>
-                {S.broke === null ? 'Hela vägen till 95 år' : `Tar slut vid ${S.broke} år`}
+                {S.broke === null ? `Hela vägen till ${END_AGE} år` : `Tar slut vid ${S.broke} år`}
               </div>
               <div className="num text-small text-text3">
                 Lägsta likvida sparande {kr(minAfter.liq)} vid {minAfter.a} år
@@ -437,7 +437,7 @@ export function PensionPlanera() {
               <ResponsiveContainer>
                 <AreaChart data={chartRows} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                   <CartesianGrid {...gridProps} />
-                  <XAxis dataKey="a" {...axisProps} ticks={[age, 45, 55, 65, 75, 85, 95].filter((x) => x >= age)} tickFormatter={(a) => (a === age || a === 95 ? `${a} år` : String(a))} />
+                  <XAxis dataKey="a" {...axisProps} ticks={[age, 45, 55, 65, 75, 85, END_AGE].filter((x) => x >= age)} tickFormatter={(a) => (a === age || a === END_AGE ? `${a} år` : String(a))} />
                   <YAxis {...axisProps} width={52} tickFormatter={axis} />
                   <Tooltip
                     content={({ active, payload }) => {
@@ -467,7 +467,7 @@ export function PensionPlanera() {
               <ResponsiveContainer>
                 <ComposedChart data={chartRows} barCategoryGap={1} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                   <CartesianGrid {...gridProps} />
-                  <XAxis dataKey="a" {...axisProps} ticks={[age, 45, 55, 65, 75, 85, 95].filter((x) => x >= age)} tickFormatter={(a) => (a === age || a === 95 ? `${a} år` : String(a))} />
+                  <XAxis dataKey="a" {...axisProps} ticks={[age, 45, 55, 65, 75, 85, END_AGE].filter((x) => x >= age)} tickFormatter={(a) => (a === age || a === END_AGE ? `${a} år` : String(a))} />
                   <YAxis {...axisProps} width={52} tickFormatter={axis} />
                   <Tooltip
                     cursor={{ fill: 'var(--surface2)' }}
@@ -510,7 +510,7 @@ export function PensionPlanera() {
               <button type="button" onClick={() => setTableOpen(!tableOpen)} aria-expanded={tableOpen} className="flex flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-semibold text-text">
                 <span aria-hidden="true" className="text-[10px] text-text3">{tableOpen ? '▾' : '▸'}</span>
                 Årstabell
-                <span className="text-label font-normal text-text3">· {age}–95 år, belopp per år</span>
+                <span className="text-label font-normal text-text3">· {age}–{END_AGE} år, belopp per år</span>
               </button>
               {tableOpen && <Segmented label="Tabell" value={tableView} onChange={setTableView} options={[{ value: 'hushall', label: 'Hushåll' }, { value: 'pension', label: 'Pension' }]} />}
             </div>

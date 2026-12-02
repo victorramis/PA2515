@@ -6,6 +6,35 @@ import { cap, monthKey, monthLabel, shiftMonth } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { useData } from '@/store'
 
+export type TrendPoint = { key: string; sum: number; v?: number; p?: number }
+
+/**
+ * Innevarande månad är inte klar. Den läggs i `p` (ritas streckad) i stället för `v`, och föregående
+ * punkt får båda så att linjerna möts. Övriga månader har `v` = `sum`.
+ */
+export function markOngoing<T extends { key: string; sum: number }>(pts: T[], today = new Date()): (T & TrendPoint)[] {
+  const out = pts.map((p) => ({ ...p, v: p.sum as number | undefined, p: undefined as number | undefined }))
+  const last = out[out.length - 1]
+  if (out.length > 1 && last.key === monthKey(isoDay(today))) {
+    last.p = last.sum
+    last.v = undefined
+    out[out.length - 2].p = out[out.length - 2].sum
+  }
+  return out
+}
+
+/** Snitt över hela månader (pågående månad räknas inte), totalt över alla. */
+export function trendStats(pts: TrendPoint[]) {
+  const done = pts.filter((p) => p.v !== undefined)
+  return {
+    avg: done.reduce((a, p) => a + p.sum, 0) / Math.max(1, done.length),
+    total: pts.reduce((a, p) => a + p.sum, 0),
+    ongoing: pts.length > 0 && pts[pts.length - 1].v === undefined
+  }
+}
+
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 /**
  * Summa per månad för en kategori (med underkategorier) över tid. Utgifter visas som positiva belopp,
  * inkomstkategorier som inkomst. Klick på en punkt väljer den månaden.
@@ -33,22 +62,12 @@ export function CategoryTrend({ catId, accountId, month, onPickMonth }: { catId:
     const keys: string[] = []
     for (let m = all[0]; m <= all[all.length - 1]; m = shiftMonth(m, 1)) keys.push(m)
     const n = Number(span)
-    const pts: { key: string; v?: number; p?: number; sum: number }[] = (n ? keys.slice(-n) : keys).map((k) => ({ key: k, v: Math.round(per.get(k) ?? 0), sum: Math.round(per.get(k) ?? 0) }))
-    // Innevarande månad är inte klar: rita den streckad och räkna inte med den i snittet.
-    const last = pts[pts.length - 1]
-    if (pts.length > 1 && last.key === monthKey(new Date().toISOString().slice(0, 10))) {
-      last.p = last.v
-      last.v = undefined
-      pts[pts.length - 2].p = pts[pts.length - 2].v
-    }
-    return pts
+    return markOngoing((n ? keys.slice(-n) : keys).map((k) => ({ key: k, sum: Math.round(per.get(k) ?? 0) })))
   }, [d.transactions, ids, accountId, income, span])
 
   if (series.length < 2) return null
   const total = series.reduce((a, p) => a + p.sum, 0)
-  const done = series.filter((p) => p.v !== undefined)
-  const avg = done.reduce((a, p) => a + p.sum, 0) / Math.max(1, done.length)
-  const ongoing = series[series.length - 1].v === undefined
+  const { avg, ongoing } = trendStats(series)
   const cur = month ? series.find((p) => p.key === month) : undefined
   const col = c.hex(catId)
   const name = c.name(catId)

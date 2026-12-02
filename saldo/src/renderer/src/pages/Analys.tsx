@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Topbar } from '@/components/layout/Topbar'
 import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
+import { markOngoing, trendStats } from '@/components/charts/CategoryTrend'
 import { Sankey } from '@/components/charts/Sankey'
 import { Treemap } from '@/components/charts/Treemap'
 import { Button, Card, CardTitle, EmptyState, Segmented } from '@/components/ui/primitives'
@@ -20,6 +21,11 @@ interface Filt {
   name: string // t.ex. ”Mat och dryck”
   label: string
   at: 'top' | 'sankey' // var listan visas: överst, eller direkt under Sankey-diagrammet
+}
+
+const tipTitle = (p: unknown) => {
+  const x = p as { key: string; v?: number }
+  return cap(monthLabel(x.key)) + (x.v === undefined ? ' (pågår)' : '')
 }
 
 export function Analys() {
@@ -91,9 +97,8 @@ export function Analys() {
   }, [d.transactions, c, period, today])
 
   const trend = useMemo(() => {
-    const vals = months12.map((m) => ({ key: m, label: monthLabel(m, 'short'), v: Math.max(0, spendByMain(d.transactions, c, [m]).get(trendCat) ?? 0) }))
-    const avg = vals.reduce((s, x) => s + x.v, 0) / 12
-    return { vals, avg }
+    const vals = markOngoing(months12.map((m) => ({ key: m, label: monthLabel(m, 'short'), sum: Math.max(0, spendByMain(d.transactions, c, [m]).get(trendCat) ?? 0) })))
+    return { vals, ...trendStats(vals) }
   }, [d.transactions, c, months12, trendCat])
 
   const tm = useMemo(() => {
@@ -157,7 +162,7 @@ export function Analys() {
     const keys: string[] = []
     for (let m = first; m <= last; m = shiftMonth(m, 1)) keys.push(m)
     const ks = span ? keys.slice(-span) : keys
-    return ks.map((k) => ({ key: k, label: monthLabel(k, 'short'), v: Math.round(per.get(k) ?? 0) }))
+    return markOngoing(ks.map((k) => ({ key: k, label: monthLabel(k, 'short'), sum: Math.round(per.get(k) ?? 0) })))
   }, [filt, d.transactions, filtMatch, period, span])
 
   if (!d.transactions.length)
@@ -201,7 +206,7 @@ export function Analys() {
           <Button onClick={() => setFilt(null)}>Stäng</Button>
         </div>
         {filtSeries.length > 1 && (() => {
-          const avg = filtSeries.reduce((a, p) => a + p.v, 0) / filtSeries.length
+          const { avg, ongoing } = trendStats(filtSeries)
           const cur = filtSeries.find((p) => p.key === filt.month)
           const col = filt.kind === 'expense' && filt.cats.length === 1 ? c.hex(filt.cats[0]) : filt.kind === 'expense' ? PALETTE[9] : 'var(--pos)'
           const what = filt.kind === 'expense' ? 'Utgifter' : filt.kind === 'income' ? 'Inkomster' : 'Sparande'
@@ -209,7 +214,7 @@ export function Analys() {
             <div className="mt-3 border-b border-line pb-2" aria-label={`${filt.name} över tid`}>
               <div className="flex items-baseline gap-3 text-[12.5px]">
                 <span className="font-semibold">{filt.name} över tid</span>
-                <span className="num text-text2">snitt {kr(avg)} per månad</span>
+                <span className="num text-text2">snitt {kr(avg)} per månad{ongoing ? ' (hela månader)' : ''}</span>
                 <span className="flex-1" />
                 <Segmented
                   label="Tidsperiod"
@@ -240,13 +245,14 @@ export function Analys() {
                       cursor={{ stroke: 'var(--line)' }}
                       content={({ active, payload }) =>
                         active && payload?.length ? (
-                          <TipBox title={cap(monthLabel((payload[0].payload as { key: string }).key))} rows={[{ label: what, value: kr(Number(payload[0].value)), color: col }]} foot={{ label: 'Klicka', value: 'visa månaden' }} />
+                          <TipBox title={tipTitle(payload[0].payload)} rows={[{ label: what, value: kr((payload[0].payload as { sum: number }).sum), color: col }]} foot={{ label: 'Klicka', value: 'visa månaden' }} />
                         ) : null
                       }
                     />
                     <ReferenceLine y={avg} stroke="var(--text3)" strokeDasharray="4 4" />
                     <Line dataKey="v" stroke={col} strokeWidth={2} dot={{ r: 2.5, fill: col, strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} />
-                    {cur && <ReferenceDot x={cur.key} y={cur.v} r={5} fill={col} stroke="var(--surface)" strokeWidth={2} />}
+                    {ongoing && <Line dataKey="p" stroke={col} strokeWidth={2} strokeDasharray="3 3" strokeOpacity={0.6} dot={{ r: 2.5, fill: 'var(--surface)', stroke: col, strokeWidth: 1.5 }} activeDot={{ r: 4 }} isAnimationActive={false} />}
+                    {cur && <ReferenceDot x={cur.key} y={cur.sum} r={5} fill={col} stroke="var(--surface)" strokeWidth={2} />}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -403,15 +409,16 @@ export function Analys() {
               </label>
             </div>
             <div className="num mt-2.5 text-[22px] font-semibold">
-              {kr(trend.avg)} <span className="text-label font-normal text-text2">snitt per månad</span>
+              {kr(trend.avg)} <span className="text-label font-normal text-text2">snitt per månad{trend.ongoing ? ' (hela månader)' : ''}</span>
             </div>
             <div className="mt-2.5 h-[140px]">
               <ResponsiveContainer>
                 <AreaChart data={trend.vals} margin={{ top: 6, right: 12, bottom: 0, left: 12 }} onClick={(e) => e?.activePayload && expF(trendCat, (e.activePayload[0].payload as { key: string }).key)}>
                   <XAxis dataKey="label" {...axisProps} interval={2} />
-                  <Tooltip cursor={{ stroke: 'var(--line)' }} content={({ active, payload }) => (active && payload?.length ? <TipBox title={cap(monthLabel((payload[0].payload as { key: string }).key))} rows={[{ label: c.name(trendCat), value: kr(Number(payload[0].value)), color: c.hex(trendCat) }]} /> : null)} />
+                  <Tooltip cursor={{ stroke: 'var(--line)' }} content={({ active, payload }) => (active && payload?.length ? <TipBox title={tipTitle(payload[0].payload)} rows={[{ label: c.name(trendCat), value: kr((payload[0].payload as { sum: number }).sum), color: c.hex(trendCat) }]} /> : null)} />
                   <ReferenceLine y={trend.avg} stroke="var(--text3)" strokeDasharray="4 4" />
                   <Area dataKey="v" stroke={c.hex(trendCat)} strokeWidth={2} fill={c.hex(trendCat)} fillOpacity={0.12} isAnimationActive={false} />
+                  {trend.ongoing && <Area dataKey="p" stroke={c.hex(trendCat)} strokeWidth={2} strokeDasharray="3 3" strokeOpacity={0.6} fill={c.hex(trendCat)} fillOpacity={0.05} isAnimationActive={false} />}
                 </AreaChart>
               </ResponsiveContainer>
             </div>

@@ -117,9 +117,12 @@ export function delningstal(startAge: number): number {
   return (1 - Math.pow(1 + IP_NORM, -n)) / IP_NORM
 }
 
+/** Planeringshorisonten: prognosen räknar och kontrollerar att pengarna räcker till denna ålder. */
+export const END_AGE = 90
+
 export function simulate(A: Scenario, inp: SimInput): SimResult {
   const start = inp.currentAge
-  const end = inp.endAge ?? 95
+  const end = inp.endAge ?? END_AGE
   const life = inp.lifeExpectancy ?? 92
   const thr = inp.stateTaxThreshold ?? 643100
   const iskFree = inp.iskFree ?? 300000

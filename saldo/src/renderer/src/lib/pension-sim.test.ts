@@ -5,10 +5,10 @@ const inp = { birthYear: 1989, currentAge: 37, capital: [1012400, 412900, 621700
 
 describe('pensionsmodellen', () => {
   const sc = defaultScenarios()
-  it('räknar år för år från 37 till 95', () => {
+  it('räknar år för år från 37 till 90', () => {
     const r = simulate(sc.a50, inp)
     expect(r.rows[0].a).toBe(37)
-    expect(r.rows.at(-1)!.a).toBe(95)
+    expect(r.rows.at(-1)!.a).toBe(90)
     expect(r.rows[0].y).toBe(2026)
   })
   it('insättningar upphör när man slutar jobba', () => {
@@ -77,9 +77,9 @@ describe('inkomstpension enligt reglerna', () => {
     expect(at65.payG[0]).toBeCloseTo(k / delningstal(65), 0)
     expect(delningstal(65)).toBeGreaterThan(18)
     expect(delningstal(65)).toBeLessThan(19.5)
-    // Konstant realt (inkomstindex = normen 1,6 %) och livsvarigt, även efter 90.
+    // Konstant realt (inkomstindex = normen 1,6 %) och livsvarigt, hela vägen till 90.
     expect(rows.find((r) => r.a === 80)!.payG[0]).toBeCloseTo(at65.payG[0], 0)
-    expect(rows.find((r) => r.a === 95)!.payG[0]).toBeCloseTo(at65.payG[0], 0)
+    expect(rows.find((r) => r.a === 90)!.payG[0]).toBeCloseTo(at65.payG[0], 0)
     // Lägre löneutveckling ger lägre pension (och sjunkande efter start).
     const low = simulate({ ...sc, rI: 0.5 }, inp).rows
     expect(low.find((r) => r.a === 65)!.payG[0]).toBeLessThan(at65.payG[0])
