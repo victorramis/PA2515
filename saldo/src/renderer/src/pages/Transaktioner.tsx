@@ -16,6 +16,7 @@ import type { CatSource, Rule, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
 import { shortAcct } from './Oversikt'
+import { CategoryTrend } from '@/components/charts/CategoryTrend'
 
 const ROW = 36
 const GRID = '34px 100px minmax(150px,1.5fr) minmax(80px,.6fr) minmax(150px,1fr) 124px'
@@ -308,6 +309,18 @@ export function Transaktioner() {
               </Button>
               <Button onClick={() => setChecked(new Set())}>Avmarkera</Button>
             </div>
+          )}
+
+          {cat && !onlyUncat && (
+            <CategoryTrend
+              catId={cat}
+              accountId={acct || undefined}
+              month={allPeriods ? null : period}
+              onPickMonth={(m) => {
+                setPeriod(m)
+                setAllPeriods(false)
+              }}
+            />
           )}
 
           <div className="card flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-none" role="table" aria-label="Transaktioner" aria-rowcount={rows.length}>
