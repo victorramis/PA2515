@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx'
+import { sheetsFromData, type Sheets } from './sheets'
 import type { CatIndex } from './analytics'
 import { autoCategorize } from './categorize'
 import { isoDate, monthKey, shiftMonth } from './format'
@@ -53,9 +53,8 @@ const lastDay = (m: string) => `${m}-${pad(new Date(Number(m.slice(0, 4)), Numbe
 
 type Row = unknown[]
 
-function rows(wb: XLSX.WorkBook, name: string): Row[] {
-  const ws = wb.Sheets[name]
-  return ws ? XLSX.utils.sheet_to_json<Row>(ws, { header: 1, raw: true, defval: null, blankrows: true }) : []
+function rows(wb: Sheets, name: string): Row[] {
+  return wb.rows[name] ?? []
 }
 
 /** Datum i en cell: Date, ISO-text, M/D/ÅÅÅÅ (Amex) eller D/M/ÅÅÅÅ. */
@@ -87,9 +86,9 @@ function placeInMonth(date: string | null, month: string): { date: string; note?
 const isDateText = (s: string) => /^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}$/.test(s)
 const COLUMN_HEADS = /^(bokf\.?\s*datum|datum|date|transaktionsdatum)$/i
 
-export function parseHouseholdWorkbook(data: ArrayBuffer): ExcelHousehold {
-  const wb = XLSX.read(data, { type: 'array', cellDates: true })
-  const ovName = wb.SheetNames.find((n) => /översikt/i.test(n))
+export function parseHouseholdWorkbook(data: ArrayBuffer, preRead?: Sheets): ExcelHousehold {
+  const wb = preRead ?? sheetsFromData(data)
+  const ovName = wb.names.find((n) => /översikt/i.test(n))
   if (!ovName) throw new Error('Hittar inget blad som heter ”Översikt”. Underlaget behöver ett översiktsblad med kostnader per månad.')
   const ov = rows(wb, ovName)
 
@@ -180,7 +179,7 @@ export function parseHouseholdWorkbook(data: ArrayBuffer): ExcelHousehold {
       items.push({ date: lastDay(month), description: label, amount: -round2(v), paidBy: 'me', split: 'inkomst', categoryId: boendeCategory(label), group: 'boende', section: 'Boende' })
     }
     // Enskilda köp från månadsbladet.
-    const sheet = wb.SheetNames.find((n) => monthIndex(n) === m - 1)
+    const sheet = wb.names.find((n) => monthIndex(n) === m - 1)
     const found: ExcelItem[] = []
     if (sheet) {
       let group: Group | null = null
@@ -249,10 +248,10 @@ export function startAfter(x: ExcelHousehold): string {
 }
 
 /** Ser filen ut som ett underlag för gemensam ekonomi (översiktsblad + månadsblad) och inte ett kontoutdrag? */
-export function isHouseholdWorkbook(data: ArrayBuffer): boolean {
+export function isHouseholdWorkbook(data: ArrayBuffer, preRead?: Sheets): boolean {
   try {
-    const wb = XLSX.read(data, { type: 'array', bookSheets: true })
-    return wb.SheetNames.some((n) => /översikt/i.test(n)) && wb.SheetNames.filter((n) => monthIndex(n) >= 0).length >= 1
+    const names = preRead?.names ?? sheetsFromData(data).names
+    return names.some((n) => /översikt/i.test(n)) && names.filter((n) => monthIndex(n) >= 0).length >= 1
   } catch {
     return false
   }

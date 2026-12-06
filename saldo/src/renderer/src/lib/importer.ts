@@ -1,5 +1,5 @@
 import Papa from 'papaparse'
-import * as XLSX from 'xlsx'
+import { sheetsFromData, type Sheets } from './sheets'
 import { normalizeMerchant } from './categorize'
 import { daysBetween, isoDate, parseAmount } from './format'
 import type { ColumnMapping, ImportProfile, Transaction } from './types'
@@ -66,7 +66,7 @@ function cellToString(v: unknown): string {
 }
 
 /** Läser CSV (valfri avgränsare) eller Excel till en tabell av strängar. */
-export function parseFile(fileName: string, data: ArrayBuffer | string): ParsedFile {
+export function parseFile(fileName: string, data: ArrayBuffer | string, preRead?: Sheets): ParsedFile {
   const lower = fileName.toLowerCase()
   let table: string[][]
   let kind: 'csv' | 'xlsx' = 'csv'
@@ -75,15 +75,13 @@ export function parseFile(fileName: string, data: ArrayBuffer | string): ParsedF
   if (/\.(xlsx|xls|xlsm)$/.test(lower)) {
     kind = 'xlsx'
     if (typeof data === 'string') throw new Error('Excel-filer måste läsas som binärdata.')
-    const wb = XLSX.read(data, { type: 'array', cellDates: true })
+    // Gränssnittet läser Excel isolerat i en Worker (se sheets.ts) och skickar med resultatet.
+    const wb = preRead ?? sheetsFromData(data)
+    const filled = (n: string) => (wb.rows[n] ?? []).filter((r) => r.some((c) => c != null && c !== '')).length
     // Välj bladet med flest rader (Amex: ”Transaktionsdetaljer”).
-    sheet = wb.SheetNames.reduce((best, n) => {
-      const r = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[n], { header: 1 }).length
-      const b = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[best], { header: 1 }).length
-      return r > b ? n : best
-    }, wb.SheetNames[0])
-    const raw = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[sheet], { header: 1, raw: true, blankrows: true, defval: '' })
-    table = raw.map((r) => (r as unknown[]).map(cellToString))
+    sheet = wb.names.reduce((best, n) => (filled(n) > filled(best) ? n : best), wb.names[0])
+    const raw = wb.rows[sheet] ?? []
+    table = raw.map((r) => r.map(cellToString))
   } else if (/\.(csv|txt|tsv)$/.test(lower)) {
     let text = typeof data === 'string' ? data : decodeText(data)
     text = text.replace(/^﻿/, '')

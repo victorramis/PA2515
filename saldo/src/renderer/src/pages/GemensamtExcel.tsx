@@ -7,6 +7,7 @@ import { toastError, toastUndo } from '@/components/ui/toast'
 import { cap, isoDate, isoDateTime, monthLabel } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { parseHouseholdWorkbook, planExcelImport, type ExcelHousehold } from '@/lib/household-excel'
+import { readSheets } from '@/lib/sheets'
 import { useData, useStore } from '@/store'
 
 /** Ett tolkat Excel-underlag som väntar på att läsas in. */
@@ -16,9 +17,10 @@ export interface PendingExcel {
 }
 
 /** Tolkar filen som ett underlag för gemensam ekonomi. Visar fel som notis och ger null. */
-export function readHouseholdExcel(fileName: string, data: ArrayBuffer): PendingExcel | null {
+export async function readHouseholdExcel(fileName: string, data: ArrayBuffer): Promise<PendingExcel | null> {
   try {
-    return { fileName, x: parseHouseholdWorkbook(data) }
+    // Läses isolerat i en Worker (se lib/sheets.ts).
+    return { fileName, x: parseHouseholdWorkbook(data, await readSheets(data)) }
   } catch (e) {
     toastError(`${fileName} kunde inte läsas: ${(e as Error).message}`)
     return null
@@ -28,8 +30,8 @@ export function readHouseholdExcel(fileName: string, data: ArrayBuffer): Pending
 /** Knapp som väljer ett Excel-underlag (filväljaren i Mac-appen, annars webbläsarens). */
 export function PickExcelButton({ onPicked, children, variant }: { onPicked: (p: PendingExcel) => void; children: React.ReactNode; variant?: 'primary' }) {
   const ref = useRef<HTMLInputElement>(null)
-  const got = (name: string, data: ArrayBuffer) => {
-    const p = readHouseholdExcel(name, data)
+  const got = async (name: string, data: ArrayBuffer) => {
+    const p = await readHouseholdExcel(name, data)
     if (p) onPicked(p)
   }
   return (

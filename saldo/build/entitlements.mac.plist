@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Minsta möjliga rättigheter för Hardened Runtime.
+  allow-jit: krävs av V8 (JavaScript-motorn) i Electron. Inget annat behövs:
+  ingen kamera, mikrofon, plats, kontakter, Apple Events, osignerat körbart minne,
+  avstängd biblioteksvalidering eller DYLD-variabler.
+-->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+  </dict>
+</plist>

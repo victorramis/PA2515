@@ -12,6 +12,7 @@ import { formatNumber, isoDate, isoDateTime } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { entries, entriesAsTx, SHARED_ACCOUNT, whoName, type Who } from '@/lib/household'
 import { isHouseholdWorkbook, parseHouseholdWorkbook } from '@/lib/household-excel'
+import { readSheets } from '@/lib/sheets'
 import { buildPreview, detect, mappingFromColumns, matchProfile, parseFile, profileMapping, ROLES, type ColumnGuess, type ColumnRole, type ParsedFile } from '@/lib/importer'
 import { openingFrom, parsePdfStatement, type PdfStatement } from '@/lib/pdf-statement'
 import type { ImportProfile, Transaction } from '@/lib/types'
@@ -66,15 +67,17 @@ export function Import() {
     try {
       let p: ParsedFile
       let st: PdfStatement | null = null
-      if (/\.xlsx?$/i.test(name) && isHouseholdWorkbook(data)) {
-        setExcel({ fileName: name, x: parseHouseholdWorkbook(data) })
+      // Excel läses isolerat i en Worker (se lib/sheets.ts).
+      const sheets = /\.(xlsx|xls|xlsm)$/i.test(name) ? await readSheets(data) : undefined
+      if (sheets && isHouseholdWorkbook(data, sheets)) {
+        setExcel({ fileName: name, x: parseHouseholdWorkbook(data, sheets) })
         return
       }
       if (/\.pdf$/i.test(name)) {
         setReading(name)
         st = await parsePdfStatement(name, data).finally(() => setReading(null))
         p = st.file
-      } else p = parseFile(name, data)
+      } else p = parseFile(name, data, sheets)
       if (!p.rows.length) throw new Error(`”${name}” innehåller inga transaktionsrader.`)
       const det = detect(p)
       // PDF-utdrag har samma rubriker hos alla banker: matcha på kontonumret i stället.
