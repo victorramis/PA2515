@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { profileApi } from '@/lib/profiles'
 import type { ProfileInfo } from '../../../shared/bridge'
-import { emptyData, seedData } from '@/data/seed'
+import { demoHousehold, emptyData, seedData } from '@/data/seed'
 import { syncAll, type SyncSummary } from '@/lib/banksync'
 import { isoDate, monthKey } from '@/lib/format'
 import type { AppData } from '@/lib/types'
@@ -152,6 +152,8 @@ export const useStore = create<State>((set, get) => ({
       }
     }
     const list = await profileApi.list()
+    // Demoanvändare skapade före den gemensamma ekonomin får exempeldata för den också.
+    if (data && !data.household && list.profiles.find((p) => p.id === id)?.demo) data.household = demoHousehold(data, data.seededAt)
     const lastTx = data?.transactions.reduce((m, t) => (t.date > m ? t.date : m), '')
     set({
       profiles: list.profiles,

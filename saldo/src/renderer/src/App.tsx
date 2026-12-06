@@ -17,6 +17,8 @@ import { PensionOversikt } from '@/pages/PensionOversikt'
 import { PensionPlanera } from '@/pages/PensionPlanera'
 import { MinPension } from '@/pages/MinPension'
 import { KomIgang } from '@/pages/KomIgang'
+import { Gemensamt } from '@/pages/Gemensamt'
+import { GemensamtFordelning } from '@/pages/GemensamtFordelning'
 import { Installningar } from '@/pages/Installningar'
 import { ValjAnvandare } from '@/pages/ValjAnvandare'
 
@@ -144,6 +146,8 @@ export function App() {
             <Route path="/pension" element={<PensionOversikt />} />
             <Route path="/pension/planera" element={<PensionPlanera />} />
             <Route path="/pension/hamta" element={<MinPension />} />
+            <Route path="/gemensamt" element={<Gemensamt />} />
+            <Route path="/gemensamt/fordelning" element={<GemensamtFordelning />} />
             <Route path="/installningar" element={<Installningar />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

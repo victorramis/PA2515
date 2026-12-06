@@ -58,6 +58,10 @@ export function Sidebar() {
     { to: '/pension', label: 'Översikt', icon: 'pie', match: (p) => p === '/pension' || p === '/pension/hamta' },
     { to: '/pension/planera', label: 'Planera', icon: 'sliders' }
   ]
+  const shared: Item[] = [
+    { to: '/gemensamt', label: 'Avräkning', icon: 'people' },
+    { to: '/gemensamt/fordelning', label: 'Fördelning', icon: 'scale' }
+  ]
   return (
     <nav
       aria-label="Huvudnavigering"
@@ -90,6 +94,10 @@ export function Sidebar() {
         ))}
         <div className="px-2.5 pb-1.5 pt-4 text-[11px] font-semibold tracking-[.02em] text-text3">Pension</div>
         {pension.map((it) => (
+          <NavItem key={it.to} it={it} />
+        ))}
+        <div className="px-2.5 pb-1.5 pt-4 text-[11px] font-semibold tracking-[.02em] text-text3">Gemensamt</div>
+        {shared.map((it) => (
           <NavItem key={it.to} it={it} />
         ))}
       </div>

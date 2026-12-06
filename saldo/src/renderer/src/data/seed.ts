@@ -1,5 +1,7 @@
 import { defaultScenarios } from '@/lib/pension-sim'
-import { addDays, isoDate } from '@/lib/format'
+import { addDays, isoDate, monthKey, shiftMonth } from '@/lib/format'
+import { catIndex } from '@/lib/analytics'
+import { entries, settle, type Household, type HouseholdItem } from '@/lib/household'
 import { autoCategorize, normalizeMerchant } from '@/lib/categorize'
 import { rng } from '@/lib/utils'
 import type { Account, AppData, Category, CatSource, PensionItem, Rule, Settings, Suggestion, Transaction } from '@/lib/types'
@@ -356,7 +358,7 @@ export function seedData(now = new Date()): AppData {
     if (target[a.id] !== undefined) a.openingBalance = Math.round((target[a.id] - sum) * 100) / 100
   })
 
-  return {
+  const data: AppData = {
     version: 1,
     seededAt: today,
     accounts,
@@ -385,6 +387,63 @@ export function seedData(now = new Date()): AppData {
     scenarios: defaultScenarios(),
     settings: { ...settings, key: { fileName: 'enable-banking-saldo.pem', importedAt: '2026-09-02', appId: 'a3f1c0e2-••••-••••-••••-7b42' } }
   }
+  data.household = demoHousehold(data, today)
+  return data
+}
+
+/**
+ * Gemensam ekonomi i demon: Alex (du) och Kim. Boende och livsmedel delas automatiskt i sex månader,
+ * Kim har läst in några egna köp, en restaurang delas 50/50 och ett apoteksköp är bara Kims.
+ * Egen slumpgenerator så att resten av exempeldatan inte påverkas.
+ */
+export function demoHousehold(data: AppData, today: string): Household {
+  const r = rng(5150)
+  const now = monthKey(today)
+  const startMonth = shiftMonth(now, -5)
+  const items: HouseholdItem[] = []
+  const shops: [string, string | null][] = [['Coop Vallentuna', 'liv'], ['Lidl Vallentuna', 'liv'], ['Hemköp Täby C', 'liv'], ['Rusta Arninge', 'hem'], ['Clas Ohlson Täby', 'hem']]
+  for (let i = 0; i < 6; i++) {
+    const m = shiftMonth(startMonth, i)
+    const n = 3 + Math.floor(r() * 4)
+    for (let k = 0; k < n; k++) {
+      const date = `${m}-${String(1 + Math.floor(r() * 27)).padStart(2, '0')}`
+      if (date > today) continue
+      const [desc, cat] = shops[Math.floor(r() * shops.length)]
+      items.push({ id: `g-${m}-${k}`, date, description: desc, amount: -Math.round(150 + r() * 900), paidBy: 'partner', split: 'inkomst', categoryId: cat, importId: 'gi-kim' })
+    }
+  }
+  items.push({ id: 'g-soffa', date: `${shiftMonth(now, -2)}-14`, description: 'Mio Täby – soffa', amount: -14990, paidBy: 'me', split: 'lika', categoryId: 'hem', note: 'Extraordinärt, 50/50' })
+  const links: Household['links'] = {}
+  const inMonth = (m: string) => data.transactions.filter((t) => monthKey(t.date) === m)
+  const rest = inMonth(shiftMonth(now, -1)).find((t) => t.categoryId === 'rest')
+  if (rest) links[rest.id] = { on: true, split: 'lika' }
+  const apo = data.transactions.filter((t) => t.categoryId === 'apo' && t.date >= `${startMonth}-01`).pop()
+  if (apo) links[apo.id] = { on: true, split: 'partner' }
+  const h: Household = {
+    myName: 'Alex',
+    partnerName: 'Kim',
+    start: `${startMonth}-01`,
+    incomes: [
+      { id: 'inc-a', who: 'me', from: '2025-01-01', amount: 36800 },
+      { id: 'inc-a2', who: 'me', from: '2026-04-01', amount: 37900 },
+      { id: 'inc-k', who: 'partner', from: '2025-01-01', amount: 29400 },
+      { id: 'inc-k2', who: 'partner', from: `${shiftMonth(now, -2)}-15`, amount: 31200 }
+    ],
+    autoCats: ['boende', 'liv'],
+    items,
+    links,
+    imports: [{ id: 'gi-kim', fileName: 'kim-kort.csv', at: `${addDays(today, -3)}T19:20`, paidBy: 'partner', itemIds: items.filter((i) => i.importId).map((i) => i.id), duplicates: 0 }],
+    settled: {}
+  }
+  // Månader före de två senaste är redan avräknade.
+  const ci = catIndex(data.categories)
+  const all = entries({ ...data, household: h }, ci)
+  for (let i = 0; i < 4; i++) {
+    const m = shiftMonth(startMonth, i)
+    const net = settle(h, all.filter((e) => monthKey(e.date) === m)).net
+    h.settled[m] = { amount: Math.round(net * 100) / 100, date: `${shiftMonth(m, 1)}-03` }
+  }
+  return h
 }
 
 function snap(fetchedAt: string, v: number[], dates: string[]) {

@@ -5,13 +5,14 @@ import { Topbar } from '@/components/layout/Topbar'
 import { CategoryChip } from '@/components/ui/category-chip'
 import { Dialog } from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
-import { Button, EmptyState, Field } from '@/components/ui/primitives'
+import { Button, EmptyState, Field, Switch } from '@/components/ui/primitives'
 import { toastOk, toastUndo } from '@/components/ui/toast'
 import { applySimilar, countSimilar, propagate, runRule, saveText, setManual, similarRule, toCsv, removeTransactions } from '@/lib/actions'
 import { merchantId, merchantKey, normalizeMerchant, ruleLabel, SOURCE_TITLE, UNCERTAIN_BELOW } from '@/lib/categorize'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, parseAmount } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { ownTransfers } from '@/lib/analytics'
+import { entries, entryShare, setEntrySplit, shareTx, splitLabel, txShare, type Split } from '@/lib/household'
 import type { CatSource, Rule, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
@@ -235,6 +236,15 @@ export function Transaktioner() {
   }
   const uncatVisible = rows.filter((t) => !t.categoryId)
   const checkedSum = rows.filter((t) => checked.has(t.id)).reduce((a, t) => a + t.amount, 0)
+  // Dina transaktioner som räknas i den gemensamma ekonomin.
+  const hh = d.household
+  const sharedIds = useMemo(() => new Set(entries(d, c).flatMap((e) => (e.txId ? [e.txId] : []))), [d, c])
+  const checkedShared = [...checked].filter((id) => sharedIds.has(id)).length
+  const shareChecked = (on: boolean) => {
+    const ids = [...checked].filter((id) => sharedIds.has(id) !== on)
+    update((x) => shareTx(x, ids, on, c), on ? 'delade transaktioner' : 'slutade dela transaktioner')
+    toastUndo(on ? `${ids.length} transaktioner delas med ${hh?.partnerName}` : `${ids.length} transaktioner togs bort från det gemensamma · finns kvar här`)
+  }
 
   const bulk = (catId: string) => {
     if (!catId) return
@@ -347,6 +357,8 @@ export function Transaktioner() {
                 <CategorySelect value="" onChange={bulk} placeholder="Välj kategori…" className="min-w-[180px]" />
               </label>
               <span className="flex-1" />
+              {hh && checkedShared < checked.size && <Button onClick={() => shareChecked(true)}>Dela med {hh.partnerName}</Button>}
+              {hh && checkedShared > 0 && <Button onClick={() => shareChecked(false)}>Sluta dela ({checkedShared})</Button>}
               {checked.size < rows.length && <Button onClick={() => setChecked(new Set(rows.map((t) => t.id)))}>Markera alla {rows.length} visade</Button>}
               <Button className="text-neg" onClick={() => setDelIds([...checked])}>
                 Ta bort…
@@ -432,7 +444,14 @@ export function Transaktioner() {
                         </label>
                         <div role="cell" className="num whitespace-nowrap px-3 text-text2">{t.date}</div>
                         <div role="cell" className="truncate px-3 font-medium">
-                          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-text">{t.description}</button>
+                          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-text">
+                            {sharedIds.has(t.id) && (
+                              <span className="mr-1.5 inline-flex align-[-2px] text-accent" title={`Gemensam med ${hh?.partnerName}`} aria-label={`Gemensam med ${hh?.partnerName}`}>
+                                <Icon name="people" size={13} />
+                              </span>
+                            )}
+                            {t.description}
+                          </button>
                         </div>
                         <div role="cell" className="truncate px-3 text-text2">{shortAcct(d.accounts.find((a) => a.id === t.accountId)?.name)}</div>
                         <div role="cell" className="min-w-0 overflow-hidden px-3"><CategoryChip tx={t} /></div>
@@ -627,6 +646,7 @@ function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete, onOpen, o
             onBlur={(e) => e.target.value !== (tx.note ?? '') && update((x) => void (x.transactions.find((t) => t.id === tx.id)!.note = e.target.value))}
           />
         </Field>
+        {d.household && <SharedBox tx={tx} />}
         <div className="flex gap-2">
           <Button onClick={onSplit}>Dela upp belopp</Button>
           <Button onClick={onRule}>Skapa regel…</Button>
@@ -637,6 +657,50 @@ function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete, onOpen, o
       </div>
       <SameDescription tx={tx} onOpen={onOpen} onShowAll={onShowAll} />
     </aside>
+  )
+}
+
+/** Dela transaktionen med sambon i den gemensamma ekonomin (påverkar inte transaktionen här). */
+function SharedBox({ tx }: { tx: Transaction }) {
+  const d = useData()
+  const update = useStore((s) => s.update)
+  const { kr } = useMoney()
+  const c = useCats()
+  const h = d.household!
+  const s = txShare(h, tx, c)
+  const share = s ? entryShare(h, { amount: tx.amount, split: s.split, date: tx.date }) : null
+  return (
+    <section aria-label="Gemensam ekonomi" className="rounded-md border border-line px-2.5 py-2">
+      <div className="flex items-center gap-2">
+        <span className="flex text-accent">
+          <Icon name="people" size={14} />
+        </span>
+        <span className="flex-1 text-[12.5px] font-medium">Gemensam med {h.partnerName}</span>
+        <Switch
+          checked={!!s}
+          label={`Gemensam med ${h.partnerName}`}
+          onChange={(on) => {
+            update((x) => shareTx(x, [tx.id], on, c), on ? 'delad transaktion' : 'slutade dela transaktion')
+            if (!on) toastUndo('Borttagen från det gemensamma · finns kvar här')
+          }}
+        />
+      </div>
+      {s && share && (
+        <div className="mt-2 flex flex-col gap-1.5">
+          <select className="f h-7 text-[12.5px]" aria-label="Fördelning" value={s.split} onChange={(e) => update((x) => setEntrySplit(x, `t:${tx.id}`, e.target.value as Split), 'ändrad fördelning')}>
+            {(['inkomst', 'lika', 'me', 'partner'] as Split[]).map((sp) => (
+              <option key={sp} value={sp}>{splitLabel(h, sp, tx.date)}</option>
+            ))}
+          </select>
+          <div className="num text-label text-text2">
+            {h.partnerName}s del {kr(share.partner, { decimals: 2 })} · din {kr(share.me, { decimals: 2 })}
+            <br />
+            {s.auto ? `Delas automatiskt eftersom ${c.name(c.main(tx.categoryId)?.id && h.autoCats.includes(c.main(tx.categoryId)!.id) ? c.main(tx.categoryId)!.id : tx.categoryId)} delas.` : 'Tillagd för hand.'}{' '}
+            <Link to="/gemensamt" onClick={() => useStore.getState().setPeriod(monthKey(tx.date))} className="text-accent">Visa avräkningen</Link>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 

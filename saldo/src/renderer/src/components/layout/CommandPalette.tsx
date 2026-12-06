@@ -29,6 +29,8 @@ export function CommandPalette() {
     { label: 'Importera fil…', key: '⌘I', run: () => go('/import') },
     { label: 'Hämta från minPension', key: '', run: () => go('/pension/hamta') },
     { label: 'Planera pension', key: 'G P', run: () => go('/pension/planera') },
+    { label: 'Gemensam ekonomi: avräkning', key: '', run: () => go('/gemensamt') },
+    { label: 'Gemensam ekonomi: inkomster och fördelning', key: '', run: () => go('/gemensamt/fordelning') },
     { label: 'Ny kategori', key: '⌘⇧N', run: () => go('/kategorier?ny=1') },
     { label: 'Förnya bankkoppling', key: '', run: () => go('/konton') },
     { label: 'Synka banker nu', key: '', run: () => (setOpen(false), sync().then(reportSync)) },

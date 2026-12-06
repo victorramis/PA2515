@@ -94,6 +94,8 @@ export interface ImportProfile {
   mapping: ColumnMapping
   lastUsed?: string
   lastRows?: number
+  /** Profil för den gemensamma ekonomin: filen är betald av den här personen (accountId används inte). */
+  sharedPayer?: 'me' | 'partner'
 }
 
 export interface ImportRecord {
@@ -173,4 +175,6 @@ export interface AppData {
   settings: Settings
   /** Banktransaktioner (extId) som användaren tagit bort: hämtas inte igen vid synk. */
   removedExt?: string[]
+  /** Gemensam ekonomi med sambo (saknas tills den startats). */
+  household?: import('./household').Household
 }

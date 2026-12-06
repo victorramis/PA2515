@@ -158,6 +158,7 @@ export function removeTransactions(d: AppData, ids: string[]): number {
   const removed = d.transactions.filter((t) => gone.has(t.id))
   if (!removed.length) return 0
   d.transactions = d.transactions.filter((t) => !gone.has(t.id))
+  if (d.household) for (const id of gone) delete d.household.links[id]
   const ext = removed.map((t) => t.extId).filter((x): x is string => !!x)
   if (ext.length) d.removedExt = [...new Set([...(d.removedExt ?? []), ...ext])]
   d.imports = d.imports
