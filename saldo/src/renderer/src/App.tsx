@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { reportSync, toastOk } from '@/components/ui/toast'
 import { isDark, useStore } from '@/store'
 import { FragaClaude } from '@/pages/FragaClaude'
+import { IntroVideo } from '@/components/intro/IntroVideo'
 import { Oversikt } from '@/pages/Oversikt'
 import { Transaktioner } from '@/pages/Transaktioner'
 import { AttGranska } from '@/pages/AttGranska'
@@ -117,7 +118,7 @@ function Shell() {
 }
 
 export function App() {
-  const { ready, data, onboarded, locked, init, setSystemDark, profile } = useStore()
+  const { ready, data, onboarded, locked, init, setSystemDark, profile, intro, setIntro } = useStore()
   const dark = useStore(isDark)
 
   useEffect(() => {
@@ -136,6 +137,7 @@ export function App() {
   if (!ready) return null
   return (
     <HashRouter>
+      {intro && <IntroVideo firstRun={intro === 'first'} onClose={() => setIntro(null)} />}
       <Toaster position="bottom-center" theme={dark ? 'dark' : 'light'} toastOptions={{ style: { background: 'var(--toast)', color: 'var(--toastText)', border: 0, fontSize: 13 } }} />
       {!profile ? (
         <ValjAnvandare />

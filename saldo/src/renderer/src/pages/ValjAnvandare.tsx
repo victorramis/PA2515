@@ -10,7 +10,7 @@ import type { ProfileInfo } from '../../../shared/bridge'
 
 /** Startskärm: välj användare, lägg till eller ta bort. Ingen extra inloggning. */
 export function ValjAnvandare() {
-  const { profiles, openProfile, openDemo, createProfile, removeProfile, setTheme } = useStore()
+  const { profiles, openProfile, openDemo, createProfile, removeProfile, setTheme, setIntro } = useStore()
   const hasDemo = profiles.some((p) => p.demo)
   const dark = useStore(isDark)
   const [adding, setAdding] = useState(profiles.length === 0)
@@ -109,6 +109,12 @@ export function ValjAnvandare() {
         </div>
 
         <div className="flex items-center gap-2">
+          {!editing && (
+            <Button variant="ghost" onClick={() => setIntro('manual')} title="En kort film om vad Saldo kan och hur du kommer igång">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
+              Se introduktionen
+            </Button>
+          )}
           {!hasDemo && !editing && (
             <Button
               variant="ghost"

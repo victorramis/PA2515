@@ -36,6 +36,7 @@ export function CommandPalette() {
     { label: 'Importera fil…', key: '⌘I', run: () => go('/import') },
     { label: 'Hämta från minPension', key: '', run: () => go('/pension/hamta') },
     { label: 'Planera pension', key: 'G P', run: () => go('/pension/planera') },
+    { label: 'Spela introduktionen', key: '', shared: true, run: () => (setOpen(false), useStore.getState().setIntro('manual')) },
     { label: 'Fråga Claude om din ekonomi', key: '', shared: true, run: () => go('/fraga') },
     { label: 'Gemensam ekonomi: avräkning', key: '', shared: true, run: () => go('/gemensamt') },
     { label: 'Gemensam ekonomi: inkomster och fördelning', key: '', shared: true, run: () => go('/gemensamt/fordelning') },

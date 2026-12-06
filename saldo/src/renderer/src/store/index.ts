@@ -29,6 +29,9 @@ interface State {
   privateLocked: boolean
   undoStack: UndoEntry[]
   paletteOpen: boolean
+  /** Introduktionsfilmen: first = efter att en ny användare skapats, manual = startad från startskärmen. */
+  intro: null | 'first' | 'manual'
+  setIntro: (v: null | 'first' | 'manual') => void
   syncing: string | null // ”Synkar Handelsbanken… 2 av 3 konton”
   lastSync: string
   // actions
@@ -134,6 +137,8 @@ export const useStore = create<State>((set, get) => ({
   privateLocked: false,
   undoStack: [],
   paletteOpen: false,
+  intro: null,
+  setIntro: (v) => set({ intro: v }),
   syncing: null,
   lastSync: '06:42',
 
@@ -199,6 +204,7 @@ export const useStore = create<State>((set, get) => ({
   createProfile: async (name) => {
     const p = await profileApi.create(name)
     await get().openProfile(p.id)
+    set({ intro: 'first' })
   },
 
   openDemo: async () => {
