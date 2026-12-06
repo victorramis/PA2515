@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seedData } from '@/data/seed'
 import { catIndex } from './analytics'
 import { removeTransactions } from './actions'
-import { entries, incomeShares, newHousehold, removeEntries, settle, setEntrySplit, shareTx, type Entry, type Household } from './household'
+import { analysisTx, entries, incomeShares, newHousehold, removeEntries, settle, setEntrySplit, shareTx, type Entry, type Household } from './household'
 
 const hh = (over: Partial<Household> = {}): Household => ({ ...newHousehold({ myName: 'Alex', partnerName: 'Kim', start: '2026-01-01', myIncome: 60000, partnerIncome: 40000, autoCats: [] }), ...over })
 const e = (amount: number, paidBy: Entry['paidBy'], split: Entry['split'] = 'inkomst', date = '2026-11-15'): Entry => ({ key: String(Math.random()), date, description: 'x', amount: -amount, paidBy, split, categoryId: null })
@@ -77,5 +77,16 @@ describe('dina transaktioner i det gemensamma', () => {
     shareTx(d, [t.id], true, catIndex(d.categories))
     removeTransactions(d, [t.id])
     expect(d.household!.links[t.id]).toBeUndefined()
+  })
+})
+
+describe('gemensam analys', () => {
+  it('visar totalen eller vars och ens del, och hoppar över rader personen inte bär', () => {
+    const h = hh()
+    const list = [e(1000, 'me'), e(400, 'partner', 'lika'), e(300, 'me', 'me')]
+    expect(analysisTx(h, list, 'all').map((t) => t.amount)).toEqual([-1000, -400, -300])
+    // Kim bär 40 % efter inkomst, halva 50/50-köpet och inget av det som bara är Alex.
+    expect(analysisTx(h, list, 'partner').map((t) => Math.round(t.amount))).toEqual([-400, -200])
+    expect(analysisTx(h, list, 'me').reduce((s, t) => s + t.amount, 0)).toBeCloseTo(-(600 + 200 + 300), 6)
   })
 })

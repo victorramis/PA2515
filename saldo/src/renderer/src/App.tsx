@@ -10,7 +10,7 @@ import { isDark, useStore } from '@/store'
 import { Oversikt } from '@/pages/Oversikt'
 import { Transaktioner } from '@/pages/Transaktioner'
 import { AttGranska } from '@/pages/AttGranska'
-import { Analys } from '@/pages/Analys'
+import { Analys, AnalysView } from '@/pages/Analys'
 import { Kategorier } from '@/pages/Kategorier'
 import { Konton } from '@/pages/Konton'
 import { Import } from '@/pages/Import'
@@ -20,6 +20,7 @@ import { MinPension } from '@/pages/MinPension'
 import { KomIgang } from '@/pages/KomIgang'
 import { Gemensamt } from '@/pages/Gemensamt'
 import { GemensamtFordelning } from '@/pages/GemensamtFordelning'
+import { GemensamtKategorier } from '@/pages/GemensamtKategorier'
 import { Installningar } from '@/pages/Installningar'
 import { ValjAnvandare } from '@/pages/ValjAnvandare'
 
@@ -155,6 +156,8 @@ export function App() {
             <Route path="/pension/planera" element={<PensionPlanera />} />
             <Route path="/pension/hamta" element={<MinPension />} />
             <Route path="/gemensamt" element={<Gemensamt />} />
+            <Route path="/gemensamt/analys" element={<AnalysView key="gemensamt" scope="shared" />} />
+            <Route path="/gemensamt/kategorier" element={<GemensamtKategorier />} />
             <Route path="/gemensamt/fordelning" element={<GemensamtFordelning />} />
             <Route path="/installningar" element={<Installningar />} />
             <Route path="*" element={<Navigate to="/" replace />} />

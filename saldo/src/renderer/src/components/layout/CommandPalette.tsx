@@ -38,6 +38,8 @@ export function CommandPalette() {
     { label: 'Planera pension', key: 'G P', run: () => go('/pension/planera') },
     { label: 'Gemensam ekonomi: avräkning', key: '', shared: true, run: () => go('/gemensamt') },
     { label: 'Gemensam ekonomi: inkomster och fördelning', key: '', shared: true, run: () => go('/gemensamt/fordelning') },
+    { label: 'Gemensam ekonomi: analys', key: '', shared: true, run: () => go('/gemensamt/analys') },
+    { label: 'Gemensam ekonomi: kategorier', key: '', shared: true, run: () => go('/gemensamt/kategorier') },
     { label: 'Gemensam ekonomi: importera fil', key: '', shared: true, run: () => go('/import?till=gemensamt') },
     { label: 'Ny kategori', key: '⌘⇧N', run: () => go('/kategorier?ny=1') },
     { label: 'Förnya bankkoppling', key: '', run: () => go('/konton') },

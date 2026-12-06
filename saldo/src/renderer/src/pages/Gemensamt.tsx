@@ -8,7 +8,7 @@ import { Bar, Button, Card, CardTitle, Field, Segmented } from '@/components/ui/
 import { toastOk, toastUndo } from '@/components/ui/toast'
 import { cap, formatPct, isoDate, monthKey, monthLabel, parseAmount, shiftMonth } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
-import { entries, entryShare, flowText, monthRatios, newHousehold, removeEntries, setEntrySplit, settle, splitLabel, whoName, type Entry, type Household, type Split, type Who } from '@/lib/household'
+import { entries, entryShare, flowText, genitive, monthRatios, newHousehold, removeEntries, setEntrySplit, settle, splitLabel, whoName, type Entry, type Household, type Split, type Who } from '@/lib/household'
 import { uid } from '@/lib/utils'
 import { ExcelImportDialog, PickExcelButton, type PendingExcel } from '@/pages/GemensamtExcel'
 import { CategorySelect } from '@/pages/Transaktioner'
@@ -236,7 +236,7 @@ function Avrakning({ h }: { h: Household }) {
               <div key={x} role="columnheader" className={`th flex items-center border-0 ${x === 'Datum' ? 'pl-4' : ''}`}>{x}</div>
             ))}
             <div role="columnheader" className="th flex items-center justify-end border-0">Belopp</div>
-            <div role="columnheader" className="th flex items-center justify-end border-0">{pa}s del</div>
+            <div role="columnheader" className="th flex items-center justify-end border-0">{genitive(pa)} del</div>
             <div role="columnheader" className="th border-0" aria-label="Åtgärder" />
           </div>
           {shown.length === 0 ? (

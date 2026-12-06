@@ -4,6 +4,7 @@ import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
 import { Segmented } from '@/components/ui/primitives'
 import { cap, monthKey, monthLabel, shiftMonth } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
+import type { Transaction } from '@/lib/types'
 import { useData } from '@/store'
 
 export type TrendPoint = { key: string; sum: number; v?: number; p?: number }
@@ -39,8 +40,10 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
  * Summa per månad för en kategori (med underkategorier) över tid. Utgifter visas som positiva belopp,
  * inkomstkategorier som inkomst. Klick på en punkt väljer den månaden.
  */
-export function CategoryTrend({ catId, accountId, month, onPickMonth }: { catId: string; accountId?: string; month: string | null; onPickMonth: (m: string) => void }) {
+export function CategoryTrend({ catId, accountId, month, onPickMonth, txs }: { catId: string; accountId?: string; month: string | null; onPickMonth: (m: string) => void; txs?: Transaction[] }) {
   const d = useData()
+  // Standard: dina transaktioner. Den gemensamma delen skickar in sina kostnader.
+  const list = txs ?? d.transactions
   const c = useCats()
   const { kr, axis } = useMoney()
   const [span, setSpan] = useState<'12' | '24' | '0'>('24')
@@ -51,19 +54,19 @@ export function CategoryTrend({ catId, accountId, month, onPickMonth }: { catId:
 
   const series = useMemo(() => {
     const per = new Map<string, number>()
-    for (const t of d.transactions) {
+    for (const t of list) {
       if (!t.categoryId || !ids.has(t.categoryId) || (accountId && t.accountId !== accountId)) continue
       const m = monthKey(t.date)
       per.set(m, (per.get(m) ?? 0) + (income ? t.amount : -t.amount))
     }
     // Alla månader från första transaktionen (i någon kategori) till den senaste, utan hål.
-    const all = d.transactions.map((t) => monthKey(t.date)).sort()
+    const all = list.map((t) => monthKey(t.date)).sort()
     if (!all.length) return []
     const keys: string[] = []
     for (let m = all[0]; m <= all[all.length - 1]; m = shiftMonth(m, 1)) keys.push(m)
     const n = Number(span)
     return markOngoing((n ? keys.slice(-n) : keys).map((k) => ({ key: k, sum: Math.round(per.get(k) ?? 0) })))
-  }, [d.transactions, ids, accountId, income, span])
+  }, [list, ids, accountId, income, span])
 
   if (series.length < 2) return null
   const total = series.reduce((a, p) => a + p.sum, 0)
@@ -74,8 +77,8 @@ export function CategoryTrend({ catId, accountId, month, onPickMonth }: { catId:
 
   return (
     <section className="card mb-3 flex-none px-4 py-2.5" aria-label={`${name} över tid`}>
-      <div className="flex items-center gap-3 text-[12.5px]">
-        <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-semibold text-text" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+        <button type="button" className="cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 text-[12.5px] font-semibold text-text" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? '▾' : '▸'} {name} över tid
         </button>
         <span className="num text-text2">
@@ -83,6 +86,7 @@ export function CategoryTrend({ catId, accountId, month, onPickMonth }: { catId:
         </span>
         <span className="flex-1" />
         {open && (
+          <div className="whitespace-nowrap">
           <Segmented
             label="Tidsperiod"
             value={span}
@@ -93,6 +97,7 @@ export function CategoryTrend({ catId, accountId, month, onPickMonth }: { catId:
               { value: '0', label: 'Allt' }
             ]}
           />
+          </div>
         )}
       </div>
       {open && (

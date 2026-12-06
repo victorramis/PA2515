@@ -12,7 +12,7 @@ import { merchantId, merchantKey, normalizeMerchant, ruleLabel, SOURCE_TITLE, UN
 import { cap, formatNumber, isoDate, monthKey, monthLabel, parseAmount } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { ownTransfers } from '@/lib/analytics'
-import { entries, entryShare, setEntrySplit, shareTx, splitLabel, txShare, type Split } from '@/lib/household'
+import { entries, entryShare, genitive, setEntrySplit, shareTx, splitLabel, txShare, type Split } from '@/lib/household'
 import type { CatSource, Rule, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
@@ -693,7 +693,7 @@ function SharedBox({ tx }: { tx: Transaction }) {
             ))}
           </select>
           <div className="num text-label text-text2">
-            {h.partnerName}s del {kr(share.partner, { decimals: 2 })} · din {kr(share.me, { decimals: 2 })}
+            {genitive(h.partnerName)} del {kr(share.partner, { decimals: 2 })} · din {kr(share.me, { decimals: 2 })}
             <br />
             {s.auto ? `Delas automatiskt eftersom ${c.name(c.main(tx.categoryId)?.id && h.autoCats.includes(c.main(tx.categoryId)!.id) ? c.main(tx.categoryId)!.id : tx.categoryId)} delas.` : 'Tillagd för hand.'}{' '}
             <Link to="/gemensamt" onClick={() => useStore.getState().setPeriod(monthKey(tx.date))} className="text-accent">Visa avräkningen</Link>

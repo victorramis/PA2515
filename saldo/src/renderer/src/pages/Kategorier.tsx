@@ -228,7 +228,7 @@ export function Kategorier() {
   )
 }
 
-function TreeItem({ cat, level, sel, caret, amt, onPick }: { cat: Category; level: number; sel: boolean; caret: string; amt: string; onPick: () => void }) {
+export function TreeItem({ cat, level, sel, caret, amt, onPick }: { cat: Category; level: number; sel: boolean; caret: string; amt: string; onPick: () => void }) {
   const c = useCats()
   return (
     <button

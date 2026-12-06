@@ -86,6 +86,8 @@ export function Sidebar() {
   ]
   const shared: Item[] = [
     { to: '/gemensamt', label: 'Avräkning', icon: 'people' },
+    { to: '/gemensamt/analys', label: 'Analys', icon: 'chart' },
+    { to: '/gemensamt/kategorier', label: 'Kategorier', icon: 'tag' },
     { to: '/gemensamt/fordelning', label: 'Fördelning', icon: 'scale' }
   ]
   return (

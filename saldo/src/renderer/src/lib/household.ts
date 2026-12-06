@@ -218,6 +218,8 @@ export function splitLabel(h: Household, split: Split, date?: string, short = fa
 }
 
 export const whoName = (h: Household, w: Who) => (w === 'me' ? h.myName : h.partnerName)
+/** Genitiv: ”Kims”, men ”Alex” och ”Lars” (namn på s, x eller z får inget extra s). */
+export const genitive = (name: string) => (/[sxz]$/i.test(name) ? name : `${name}s`)
 
 /** ”Kim betalar 1 200 kr till Alex” för ett nettobelopp (positivt = sambon betalar dig). */
 export function flowText(h: Household, net: number, kr: (n: number) => string): string {
@@ -282,4 +284,18 @@ function splitKey(key: string): ['t' | 'h', string] {
 export const SHARED_ACCOUNT = '__gemensamt'
 export function entriesAsTx(list: Entry[]): Transaction[] {
   return list.map((e) => ({ id: e.key, date: e.date, description: e.description, raw: e.description, accountId: SHARED_ACCOUNT, amount: e.amount, categoryId: e.categoryId, source: null }))
+}
+
+/** Vems belopp som visas i gemensam analys: allt, eller det var och en ska bära efter fördelningen. */
+export type ShareView = 'all' | Who
+
+/** Gemensamma rader som transaktioner för diagrammen (id = radens nyckel). Belopp enligt vy. */
+export function analysisTx(h: Household, list: Entry[], view: ShareView): Transaction[] {
+  const out: Transaction[] = []
+  for (const e of list) {
+    const amount = view === 'all' ? e.amount : -entryShare(h, e)[view]
+    if (Math.abs(amount) < 0.005) continue
+    out.push({ id: e.key, date: e.date, description: e.description, raw: e.description, accountId: SHARED_ACCOUNT, amount, categoryId: e.categoryId, source: null })
+  }
+  return out
 }

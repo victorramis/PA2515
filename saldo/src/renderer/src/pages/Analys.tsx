@@ -10,6 +10,7 @@ import { Button, Card, CardTitle, EmptyState, Segmented } from '@/components/ui/
 import { UNCAT, isExpense, isIncome, spendByMain, topMerchants } from '@/lib/analytics'
 import { cap, formatNumber, isoDate, monthKey, monthLabel, shiftMonth } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
+import { analysisTx, entries, genitive, incomeAt, whoName, type ShareView, type Who } from '@/lib/household'
 import { PALETTE } from '@/lib/palette'
 import { useData, useStore } from '@/store'
 
@@ -29,10 +30,31 @@ const tipTitle = (p: unknown) => {
 }
 
 export function Analys() {
+  return <AnalysView scope="private" />
+}
+
+/**
+ * Analys av dina transaktioner (privat) eller av den gemensamma ekonomins kostnader (shared). Samma
+ * diagram; i den gemensamma visas totalen eller det var och en ska bära, och flödet går från era
+ * inkomster efter skatt till de gemensamma kostnaderna.
+ */
+export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
   const d = useData()
   const period = useStore((s) => s.period)
+  const setPeriod = useStore((s) => s.setPeriod)
   const { kr, axis, hide } = useMoney()
   const c = useCats()
+  const shared = scope === 'shared'
+  const h = d.household
+  const [view, setView] = useState<ShareView>('all')
+  const sharedEntries = useMemo(() => (shared && h ? entries(d, c) : []), [shared, h, d, c])
+  const entryById = useMemo(() => new Map(sharedEntries.map((e) => [e.key, e])), [sharedEntries])
+  const txs = useMemo(() => (shared ? (h ? analysisTx(h, sharedEntries, view) : []) : d.transactions), [shared, h, sharedEntries, view, d.transactions])
+  // Från en gemensam rad till avräkningen för månaden.
+  const toSettlement = (month: string) => {
+    setPeriod(month)
+    nav('/gemensamt')
+  }
   const [filt, setFilt] = useState<Filt | null>(null)
   const nav = useNavigate()
   const [showAll, setShowAll] = useState(false)
@@ -45,7 +67,7 @@ export function Analys() {
   useEffect(() => {
     if (filt) requestAnimationFrame(() => filtRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
   }, [filt])
-  const [trendCat, setTrendCat] = useState<string>('mat')
+  const [trendSel, setTrendCat] = useState<string>(shared ? '' : 'mat')
   const today = isoDate(new Date())
 
   const months6 = useMemo(() => Array.from({ length: 6 }, (_, i) => shiftMonth(period, i - 5)), [period])
@@ -53,14 +75,15 @@ export function Analys() {
 
   // Huvudkategorier som förekommer, sorterade efter total.
   const mains = useMemo(() => {
-    const tot = spendByMain(d.transactions, c, months6)
+    const tot = spendByMain(txs, c, months6)
     return [...tot].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([id]) => id)
-  }, [d.transactions, c, months6])
+  }, [txs, c, months6])
+  const trendCat = trendSel || mains.find((id) => id !== UNCAT) || 'mat'
 
   const stack = useMemo(
     () =>
       months6.map((m) => {
-        const s = spendByMain(d.transactions, c, [m])
+        const s = spendByMain(txs, c, [m])
         const row: Record<string, number | string> = { key: m, label: monthLabel(m, 'short') }
         let tot = 0
         mains.forEach((id) => {
@@ -71,7 +94,7 @@ export function Analys() {
         row.total = tot
         return row
       }),
-    [d.transactions, c, months6, mains]
+    [txs, c, months6, mains]
   )
 
   // Jämförelse med föregående period (till och med samma dag när månaden pågår).
@@ -81,7 +104,7 @@ export function Analys() {
     const prevKey = shiftMonth(period, -1)
     const sum = (key: string) => {
       const out = new Map<string, number>()
-      d.transactions.forEach((t) => {
+      txs.forEach((t) => {
         if (monthKey(t.date) !== key || Number(t.date.slice(8)) > day || !isExpense(t, c)) return
         const m = c.main(t.categoryId)?.id ?? UNCAT
         out.set(m, (out.get(m) ?? 0) - t.amount)
@@ -94,27 +117,33 @@ export function Analys() {
     const totA = [...a.values()].reduce((s, v) => s + v, 0)
     const totB = [...b.values()].reduce((s, v) => s + v, 0)
     return { cur, day, prevKey, rows: ids.map((id) => ({ id, a: a.get(id) ?? 0, b: b.get(id) ?? 0 })), totA, totB }
-  }, [d.transactions, c, period, today])
+  }, [txs, c, period, today])
 
   const trend = useMemo(() => {
-    const vals = markOngoing(months12.map((m) => ({ key: m, label: monthLabel(m, 'short'), sum: Math.max(0, spendByMain(d.transactions, c, [m]).get(trendCat) ?? 0) })))
+    // Gemensamt: räkna från första månaden med gemensamma kostnader, inte tomma månader före start.
+    const first = shared ? txs.reduce((m, t) => (t.date < m ? t.date : m), '9999').slice(0, 7) : ''
+    const vals = markOngoing(months12.filter((m) => m >= first).map((m) => ({ key: m, label: monthLabel(m, 'short'), sum: Math.max(0, spendByMain(txs, c, [m]).get(trendCat) ?? 0) })))
     return { vals, ...trendStats(vals) }
-  }, [d.transactions, c, months12, trendCat])
+  }, [txs, c, months12, trendCat, shared])
 
   const tm = useMemo(() => {
-    const s = spendByMain(d.transactions, c, [period])
+    const s = spendByMain(txs, c, [period])
     return [...s].filter(([, v]) => v > 0).map(([id, v]) => ({ id, name: c.name(id), value: v, color: c.hex(id), label: kr(v) }))
-  }, [d.transactions, c, period, kr])
+  }, [txs, c, period, kr])
 
-  const merch = useMemo(() => topMerchants(d.transactions, c, months12, 8), [d.transactions, c, months12])
+  const merch = useMemo(() => topMerchants(txs, c, months12, 8), [txs, c, months12])
 
   const sk = useMemo(() => {
     const inc = new Map<string, number>()
-    d.transactions.forEach((t) => {
-      if (monthKey(t.date) === period && isIncome(t, c)) inc.set(t.categoryId!, (inc.get(t.categoryId!) ?? 0) + t.amount)
-    })
+    // Gemensamt: era inkomster efter skatt enligt Fördelning, i stället för inkomsttransaktioner.
+    if (shared && h) (view === 'all' ? (['me', 'partner'] as Who[]) : [view]).forEach((w) => inc.set(w, incomeAt(h, w, `${period}-01`) ?? 0))
+    else
+      txs.forEach((t) => {
+        if (monthKey(t.date) === period && isIncome(t, c)) inc.set(t.categoryId!, (inc.get(t.categoryId!) ?? 0) + t.amount)
+      })
+    const incName = (id: string) => (shared && h ? whoName(h, id as Who) : c.name(id))
     const totInc = [...inc.values()].reduce((s, v) => s + v, 0)
-    const all = [...spendByMain(d.transactions, c, [period])].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+    const all = [...spendByMain(txs, c, [period])].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
     // Små poster slås ihop så att etiketterna inte krockar.
     const big = all.filter(([, v], i) => i < 6 || v >= totInc * 0.04)
     const smalls = all.filter((x) => !big.includes(x))
@@ -122,19 +151,19 @@ export function Analys() {
     const totExp = exp.reduce((s, [, v]) => s + v, 0)
     const save = totInc - totExp
     const nodes = [
-      ...[...inc].map(([id, v]) => ({ id: `in-${id}`, name: c.name(id), color: 'var(--text2)', label: kr(v) })),
-      { id: 'inc', name: 'Inkomster', color: 'var(--text)', label: kr(totInc) },
-      ...(save > 0 ? [{ id: 'spar', name: 'Sparande', color: PALETTE[4], label: kr(save) }] : []),
+      ...[...inc].map(([id, v]) => ({ id: `in-${id}`, name: incName(id), color: 'var(--text2)', label: kr(v) })),
+      { id: 'inc', name: shared ? 'Inkomster efter skatt' : 'Inkomster', color: 'var(--text)', label: kr(totInc) },
+      ...(save > 0 ? [{ id: 'spar', name: shared ? 'Kvar efter gemensamt' : 'Sparande', color: PALETTE[4], label: kr(save) }] : []),
       ...exp.map(([id, v]) => ({ id, name: id === '__ovr' ? `Övriga ${smalls.length} kategorier` : c.name(id), color: id === '__ovr' ? PALETTE[9] : c.hex(id), label: kr(v) }))
     ]
     // Utgifter större än inkomsten: skala ned flödet proportionellt så att Sankey går ihop.
     const k = totInc > 0 ? Math.min(1, totInc / Math.max(1, totExp)) : 0
     const links = totInc > 0 ? [...[...inc].map(([id, v]) => ({ source: `in-${id}`, target: 'inc', value: v })), ...(save > 0 ? [{ source: 'inc', target: 'spar', value: save }] : []), ...exp.map(([id, v]) => ({ source: 'inc', target: id, value: v * k }))] : []
     return { nodes, links, save, totInc, smalls: smalls.length > 1 ? smalls.map(([id]) => id) : [], totExp, incIds: [...inc.keys()] }
-  }, [d.transactions, c, period, kr])
+  }, [txs, c, period, kr, shared, h, view])
 
   const filtMatch = useCallback(
-    (t: (typeof d.transactions)[number], f: Filt) => {
+    (t: (typeof txs)[number], f: Filt) => {
       if (f.kind === 'income') return isIncome(t, c) && (!f.cats.length || f.cats.includes(t.categoryId!))
       if (f.kind === 'flow') return isIncome(t, c) || isExpense(t, c)
       return isExpense(t, c) && (!f.cats.length || f.cats.includes(c.main(t.categoryId)?.id ?? UNCAT))
@@ -143,15 +172,15 @@ export function Analys() {
   )
   const filtRows = useMemo(() => {
     if (!filt) return []
-    return d.transactions.filter((t) => monthKey(t.date) === filt.month && filtMatch(t, filt)).sort((a, b) => (a.date < b.date ? 1 : -1))
-  }, [filt, d.transactions, filtMatch])
+    return txs.filter((t) => monthKey(t.date) === filt.month && filtMatch(t, filt)).sort((a, b) => (a.date < b.date ? 1 : -1))
+  }, [filt, txs, filtMatch])
   // Samma urval över tid: summa per månad (utgifter positiva, Sparande = inkomster minus utgifter).
   const [span, setSpan] = useState<12 | 24 | 0>(24)
   const filtSeries = useMemo(() => {
     if (!filt) return []
     const per = new Map<string, number>()
     let first = filt.month
-    for (const t of d.transactions) {
+    for (const t of txs) {
       if (!filtMatch(t, filt)) continue
       const m = monthKey(t.date)
       if (m < first) first = m
@@ -163,9 +192,20 @@ export function Analys() {
     for (let m = first; m <= last; m = shiftMonth(m, 1)) keys.push(m)
     const ks = span ? keys.slice(-span) : keys
     return markOngoing(ks.map((k) => ({ key: k, label: monthLabel(k, 'short'), sum: Math.round(per.get(k) ?? 0) })))
-  }, [filt, d.transactions, filtMatch, period, span])
+  }, [filt, txs, filtMatch, period, span])
 
-  if (!d.transactions.length)
+  if (shared && !txs.length)
+    return (
+      <>
+        <Topbar title="Gemensam analys" showPeriod />
+        <main className="p-7">
+          <EmptyState icon="chart" title={h ? 'Inga gemensamma kostnader än' : 'Den gemensamma ekonomin är inte startad'} actions={<Link className="btn btn-primary h-8" to="/gemensamt">{h ? 'Till avräkningen' : 'Kom igång'}</Link>}>
+            När ni har gemensamma kostnader visas de per kategori, trender, största handlare och hur stor del av era inkomster de tar här.
+          </EmptyState>
+        </main>
+      </>
+    )
+  if (!txs.length)
     return (
       <>
         <Topbar title="Analys" showPeriod />
@@ -181,6 +221,8 @@ export function Analys() {
   const pickSankey = (id: string) => {
     setShowAll(false)
     const mk = (kind: Filt['kind'], cats: string[], label: string) => setFilt({ kind, cats, month: period, name: label, label: `${label} · ${monthLabel(period)}`, at: 'sankey' })
+    // Gemensamt finns inga inkomsttransaktioner: inkomstsidan visar alla gemensamma kostnader.
+    if (shared && (id.startsWith('in-') || id === 'inc' || id === 'spar')) return mk('expense', [], 'Alla gemensamma kostnader')
     if (id.startsWith('in-')) mk('income', [id.slice(3)], c.name(id.slice(3)))
     else if (id === 'inc') mk('income', [], 'Alla inkomster')
     else if (id === 'spar') mk('flow', [], 'Inkomster och utgifter')
@@ -197,12 +239,16 @@ export function Analys() {
         <div className="flex items-center gap-2.5">
           <span className="chip border-transparent bg-accent-soft font-semibold text-accent">{filt.label}</span>
           <span className="num flex-1 text-[12.5px] text-text2">
-            {filtRows.length} {filtRows.length === 1 ? 'transaktion' : 'transaktioner'} · {kr(filtSum, { decimals: 2, sign: true })}
+            {filtRows.length} {shared ? (filtRows.length === 1 ? 'post' : 'poster') : filtRows.length === 1 ? 'transaktion' : 'transaktioner'} · {kr(filtSum, { decimals: 2, sign: true })}
             {filt.kind === 'flow' && ` · sparande ${kr(sk.save)}`}
           </span>
-          <Link className="btn" to={`/transaktioner?manad=${filt.month}${filt.cats.length === 1 ? `&kategori=${filt.cats[0]}` : filt.kind === 'income' && !filt.cats.length ? '&kategori=ink' : ''}`}>
-            Öppna i Transaktioner
-          </Link>
+          {shared ? (
+            <Button onClick={() => toSettlement(filt.month)}>Visa i avräkningen</Button>
+          ) : (
+            <Link className="btn" to={`/transaktioner?manad=${filt.month}${filt.cats.length === 1 ? `&kategori=${filt.cats[0]}` : filt.kind === 'income' && !filt.cats.length ? '&kategori=ink' : ''}`}>
+              Öppna i Transaktioner
+            </Link>
+          )}
           <Button onClick={() => setFilt(null)}>Stäng</Button>
         </div>
         {filtSeries.length > 1 && (() => {
@@ -265,9 +311,10 @@ export function Analys() {
           <table className="mt-2 w-full border-collapse">
             <tbody>
               {(showAll ? filtRows : filtRows.slice(0, LIMIT)).map((t) => (
-                <tr key={t.id} className="cursor-pointer hover:bg-surface2" onClick={() => nav(`/transaktioner?tx=${t.id}&manad=${monthKey(t.date)}`)} title="Öppna transaktionen">
+                <tr key={t.id} className="cursor-pointer hover:bg-surface2" onClick={() => (shared ? toSettlement(monthKey(t.date)) : nav(`/transaktioner?tx=${t.id}&manad=${monthKey(t.date)}`))} title={shared ? 'Visa månaden i avräkningen' : 'Öppna transaktionen'}>
                   <td className="td num h-[30px] w-[100px] pl-0 text-text2">{t.date}</td>
                   <td className="td h-[30px]">{t.description}</td>
+                  {shared && h && <td className="td h-[30px] text-text2">{whoName(h, entryById.get(t.id)?.paidBy ?? 'me')}</td>}
                   <td className="td h-[30px] text-text2">
                     <span className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{ background: c.hex(t.categoryId ?? UNCAT) }} />
                     {c.name(t.categoryId)}
@@ -279,7 +326,7 @@ export function Analys() {
               ))}
               {filtRows.length > LIMIT && (
                 <tr>
-                  <td colSpan={4} className="td h-[30px] pl-0">
+                  <td colSpan={shared ? 5 : 4} className="td h-[30px] pl-0">
                     <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[12.5px] text-accent" onClick={() => setShowAll(!showAll)}>
                       {showAll ? 'Visa färre' : `Visa alla ${filtRows.length}`}
                     </button>
@@ -300,13 +347,28 @@ export function Analys() {
 
   return (
     <>
-      <Topbar title="Analys" showPeriod />
+      <Topbar title={shared ? 'Gemensam analys' : 'Analys'} showPeriod />
       <main className="flex flex-1 flex-col gap-4 overflow-auto px-6 pb-7 pt-4 [&>*]:shrink-0">
+        {shared && h && (
+          <div className="flex items-center gap-3 text-[12.5px] text-text2">
+            <Segmented
+              label="Visa belopp"
+              value={view}
+              onChange={(v) => (setView(v as ShareView), setFilt(null))}
+              options={[
+                { value: 'all', label: 'Totalt' },
+                { value: 'me', label: `${genitive(h.myName)} del` },
+                { value: 'partner', label: `${genitive(h.partnerName)} del` }
+              ]}
+            />
+            <span>{view === 'all' ? 'Alla gemensamma kostnader, oavsett vem som betalat.' : `Det ${whoName(h, view)} ska bära efter fördelningen, oavsett vem som betalat.`}</span>
+          </div>
+        )}
         {filt?.at === 'top' && filtCard}
 
         <div className="grid grid-cols-3 gap-4">
           <Card className="col-span-2 px-[18px] py-4" aria-label="Utgifter per kategori och månad">
-            <CardTitle right={<span className="text-label text-text3">Klicka på en del för att se transaktionerna</span>}>Utgifter per kategori och månad</CardTitle>
+            <CardTitle right={<span className="text-label text-text3">Klicka på en del för att se {shared ? 'kostnaderna' : 'transaktionerna'}</span>}>{shared ? 'Gemensamma kostnader' : 'Utgifter'} per kategori och månad</CardTitle>
             <div className="mt-3.5 h-[232px]">
               <ResponsiveContainer>
                 <BarChart data={stack} barCategoryGap="22%" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
@@ -430,23 +492,33 @@ export function Analys() {
           <Card className="px-[18px] py-4" aria-label="Största handlare">
             <h2 className="mb-2.5 mt-0 text-[13px] font-semibold">Största handlare · 12 månader</h2>
             <div className="flex flex-col gap-[7px]">
-              {merch.map((m) => (
-                <Link key={m.name} to={`/transaktioner?q=${encodeURIComponent(m.name)}`} className="grid grid-cols-[1fr_auto] gap-x-2.5 gap-y-0.5 text-[12.5px] text-text no-underline">
-                  <span className="truncate">
-                    {m.name} <span className="text-small text-text3">· {m.count} köp</span>
-                  </span>
-                  <span className="num font-medium">{kr(m.amount)}</span>
-                  <span aria-hidden="true" className="col-span-2 h-[3px] rounded-sm bg-surface2">
-                    <span className="block h-[3px] rounded-sm" style={{ width: `${(m.amount / merch[0].amount) * 100}%`, background: c.hex(m.categoryId) }} />
-                  </span>
-                </Link>
-              ))}
+              {merch.map((m) => {
+                const body = (
+                  <>
+                    <span className="truncate">
+                      {m.name} <span className="text-small text-text3">· {m.count} köp</span>
+                    </span>
+                    <span className="num font-medium">{kr(m.amount)}</span>
+                    <span aria-hidden="true" className="col-span-2 h-[3px] rounded-sm bg-surface2">
+                      <span className="block h-[3px] rounded-sm" style={{ width: `${(m.amount / merch[0].amount) * 100}%`, background: c.hex(m.categoryId) }} />
+                    </span>
+                  </>
+                )
+                const cls = 'grid grid-cols-[1fr_auto] gap-x-2.5 gap-y-0.5 text-[12.5px] text-text no-underline'
+                return shared ? (
+                  <div key={m.name} className={cls}>{body}</div>
+                ) : (
+                  <Link key={m.name} to={`/transaktioner?q=${encodeURIComponent(m.name)}`} className={cls}>{body}</Link>
+                )
+              })}
             </div>
           </Card>
         </div>
 
         <Card className="px-[18px] py-4" aria-label="Från inkomster till kategorier">
-          <CardTitle right={<span className="text-label text-text3">Sparande = inkomst minus utgifter · klicka för att se transaktionerna</span>}>Från inkomst till kategorier · {monthLabel(period, 'name')}</CardTitle>
+          <CardTitle right={<span className="text-label text-text3">{shared ? 'Inkomst efter skatt enligt Fördelning · klicka för att se kostnaderna' : 'Sparande = inkomst minus utgifter · klicka för att se transaktionerna'}</span>}>
+            {shared ? 'Från inkomst till gemensamma kostnader' : 'Från inkomst till kategorier'} · {monthLabel(period, 'name')}
+          </CardTitle>
           <div className="mt-4">
             <Sankey nodes={sk.nodes} links={sk.links} height={260} selected={filt?.at === 'sankey' ? sankeySel : undefined} onPick={pickSankey} />
           </div>
