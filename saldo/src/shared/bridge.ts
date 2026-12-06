@@ -1,5 +1,6 @@
 /** Kontraktet mellan main-processen och gränssnittet (window.saldo). */
 import type { ReadResult } from './minpension'
+import type { ClaudeEvent, ClaudeKeyStatus, ClaudeTurnRequest, ClaudeTurnResult } from './claude'
 import type { EbApplication, EbBalance, EbBank, EbConnectRequest, EbResult, EbSession, EbTransaction } from './enablebanking'
 
 export interface PickedFile {
@@ -61,6 +62,15 @@ export interface SaldoBridge {
     balances(appId: string, uid: string): Promise<EbResult<EbBalance[]>>
     transactions(appId: string, uid: string, dateFrom: string, longest: boolean): Promise<EbResult<EbTransaction[]>>
     deleteSession(appId: string, sessionId: string): Promise<EbResult<unknown>>
+  }
+  /** Claude-chatten. API-nyckeln lagras krypterad och används bara i main-processen. */
+  claude: {
+    keyStatus(): Promise<ClaudeKeyStatus>
+    setKey(key: string): Promise<{ ok: true; status: ClaudeKeyStatus } | { ok: false; error: string }>
+    removeKey(): Promise<ClaudeKeyStatus>
+    turn(req: ClaudeTurnRequest): Promise<ClaudeTurnResult>
+    abort(id: string): Promise<void>
+    onEvent(cb: (ev: ClaudeEvent) => void): () => void
   }
   /**
    * Ber om Touch ID. Utan Touch ID (annan dator, locket stängt) godkänns det direkt, utom med strict:

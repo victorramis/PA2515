@@ -4,6 +4,7 @@ import { join, basename, dirname } from 'node:path'
 import { activeProfile, profileKey, registerProfiles } from './profiles'
 import { registerMinPension } from './minpension'
 import { registerEnableBanking } from './enablebanking'
+import { registerClaude } from './claude'
 
 const isMac = process.platform === 'darwin'
 const dataDir = () => app.getPath('userData')
@@ -70,6 +71,7 @@ ipcMain.handle('key:import', async () => {
 })
 
 registerMinPension(() => main)
+registerClaude(() => main, decrypt, encrypt)
 registerEnableBanking(
   () => main,
   () => {

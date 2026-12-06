@@ -29,6 +29,18 @@ const api: SaldoBridge = {
     transactions: (appId, uid, dateFrom, longest) => ipcRenderer.invoke('eb:transactions', appId, uid, dateFrom, longest),
     deleteSession: (appId, sessionId) => ipcRenderer.invoke('eb:delete-session', appId, sessionId)
   },
+  claude: {
+    keyStatus: () => ipcRenderer.invoke('claude:key-status'),
+    setKey: (key) => ipcRenderer.invoke('claude:key-set', key),
+    removeKey: () => ipcRenderer.invoke('claude:key-remove'),
+    turn: (req) => ipcRenderer.invoke('claude:turn', req),
+    abort: (id) => ipcRenderer.invoke('claude:abort', id),
+    onEvent: (cb) => {
+      const h = (_e: unknown, ev: Parameters<typeof cb>[0]) => cb(ev)
+      ipcRenderer.on('claude:event', h)
+      return () => ipcRenderer.removeListener('claude:event', h)
+    }
+  },
   promptTouchId: (reason, strict) => ipcRenderer.invoke('touchid:prompt', reason, !!strict),
   canTouchId: () => ipcRenderer.invoke('touchid:can'),
   saveFile: (name, content) => ipcRenderer.invoke('file:save', name, content),

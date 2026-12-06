@@ -14,6 +14,7 @@ import { DEFAULT_SETTINGS } from '@/data/seed'
 import { initials } from '@/lib/profiles'
 import { hasHolding, setHolding } from '@/lib/pension-map'
 import { useData, useStore, type Theme } from '@/store'
+import { ClaudeSettings, useClaudeKey } from '@/pages/FragaClaude'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const SUGGESTED_REDIRECT = 'https://localhost/saldo-callback'
@@ -52,6 +53,7 @@ export function Installningar() {
   const keyInput = useRef<HTMLInputElement>(null)
   const restoreInput = useRef<HTMLInputElement>(null)
   const set = (p: Partial<Settings>) => update((x) => void Object.assign(x.settings, p))
+  const [claudeKey, setClaudeKey] = useClaudeKey()
 
   const importKey = async () => {
     try {
@@ -292,6 +294,11 @@ export function Installningar() {
               <Switch checked={hasHolding(d)} onChange={(v) => update((x) => setHolding(x, v))} labelledBy="sw-holding" />
             </Row>
           </Section>
+
+          <section aria-label="Fråga Claude">
+            <h2 className="mb-2 mt-0 text-[13px] font-semibold">Fråga Claude</h2>
+            <ClaudeSettings status={claudeKey} setStatus={setClaudeKey} />
+          </section>
 
           <Section title="Kategorisering">
             {(

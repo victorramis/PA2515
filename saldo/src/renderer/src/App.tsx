@@ -7,6 +7,7 @@ import { isSharedPath, PrivateLocked, usePrivateLock } from '@/components/layout
 import { Sidebar } from '@/components/layout/Sidebar'
 import { reportSync, toastOk } from '@/components/ui/toast'
 import { isDark, useStore } from '@/store'
+import { FragaClaude } from '@/pages/FragaClaude'
 import { Oversikt } from '@/pages/Oversikt'
 import { Transaktioner } from '@/pages/Transaktioner'
 import { AttGranska } from '@/pages/AttGranska'
@@ -159,6 +160,7 @@ export function App() {
             <Route path="/gemensamt/analys" element={<AnalysView key="gemensamt" scope="shared" />} />
             <Route path="/gemensamt/kategorier" element={<GemensamtKategorier />} />
             <Route path="/gemensamt/fordelning" element={<GemensamtFordelning />} />
+            <Route path="/fraga" element={<FragaClaude />} />
             <Route path="/installningar" element={<Installningar />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

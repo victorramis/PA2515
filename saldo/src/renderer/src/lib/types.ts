@@ -156,6 +156,17 @@ export interface Settings {
   key?: { fileName: string; importedAt: string; appId: string; redirectUrl?: string; environment?: string; active?: boolean; appName?: string }
   /** Har användaren ett holdingbolag? Av: bolaget döljs och räknas inte med. Saknas: på om bolagsdata finns. */
   holding?: boolean
+  /** Claude-chatten. Saknas = avstängd. */
+  assistant?: AssistantSettings
+}
+
+export interface AssistantSettings {
+  enabled: boolean
+  model: import('../../../shared/claude').ClaudeModel
+  /** Får Claude söka på webben (regler, skatter, räntor)? Sökfrågorna skickas till en sökmotor. */
+  webSearch: boolean
+  /** Ersätt era namn i den gemensamma ekonomin med ”Du” och ”Sambon”. */
+  anonymize: boolean
 }
 
 export interface AppData {

@@ -14,6 +14,7 @@ const dir = () => join(app.getPath('userData'), 'profiles')
 const indexFile = () => join(app.getPath('userData'), 'profiles.json')
 export const profileData = (id: string) => join(dir(), `${safe(id)}.bin`)
 export const profileKey = (id: string) => join(dir(), `${safe(id)}-enable-banking-key.bin`)
+export const profileClaudeKey = (id: string) => join(dir(), `${safe(id)}-claude-key.bin`)
 const safe = (id: string) => id.replace(/[^a-zA-Z0-9-]/g, '')
 
 const COLORS = ['#2E7D8C', '#D9822B', '#5B6BD6', '#C4537A', '#3F9B5F', '#B5932A', '#8A5CC2', '#3E95CF', '#A8674A']
@@ -82,7 +83,7 @@ export function registerProfiles(decrypt: (b: Buffer) => string, encrypt: (s: st
     const list = readProfiles()
     list.profiles = list.profiles.filter((x) => x.id !== id)
     if (list.last === id) list.last = list.profiles[0]?.id ?? null
-    for (const f of [profileData(id), profileKey(id)]) if (existsSync(f)) rmSync(f)
+    for (const f of [profileData(id), profileKey(id), profileClaudeKey(id)]) if (existsSync(f)) rmSync(f)
     if (active === id) active = null
     write(list)
     return list

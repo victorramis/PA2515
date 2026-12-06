@@ -7,7 +7,7 @@ import { toastError, toastOk } from '@/components/ui/toast'
 import { useStore } from '@/store'
 
 /** Sidor i den gemensamma ekonomin, som går att använda när de privata delarna är låsta. */
-export const isSharedPath = (path: string, hasHousehold: boolean) => path.startsWith('/gemensamt') || (hasHousehold && path === '/import')
+export const isSharedPath = (path: string, hasHousehold: boolean) => path.startsWith('/gemensamt') || path === '/fraga' || (hasHousehold && path === '/import')
 
 const UNAVAILABLE = 'Touch ID går inte att använda just nu. Öppna locket på datorn eller använd ett tangentbord med Touch ID.'
 

@@ -130,6 +130,7 @@ export function Sidebar() {
         ))}
       </div>
       <div className="flex flex-col gap-px border-t border-line p-2.5">
+        <NavItem it={{ to: '/fraga', label: 'Fråga Claude', icon: 'sparkle' }} />
         <PrivateLockButton />
         <NavItem it={{ to: '/installningar', label: 'Inställningar', icon: 'gear' }} locked={privateLocked} />
       </div>

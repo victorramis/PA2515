@@ -76,6 +76,28 @@ a { color: var(--accent); text-decoration: none; }
   details > summary::-webkit-details-marker { display:none; }
   input[type=range] { accent-color: var(--accent); height:16px; min-width:0; }
   input[type=checkbox] { accent-color: var(--accent); }
+  /* Claudes svar */
+  .md { font-size:13.5px; line-height:1.55; }
+  .md > :first-child { margin-top:0; }
+  .md > :last-child { margin-bottom:0; }
+  .md p { margin:0 0 10px; }
+  .md h3 { font-size:14.5px; font-weight:650; margin:16px 0 6px; }
+  .md h4 { font-size:13.5px; font-weight:650; margin:14px 0 4px; }
+  .md ul, .md ol { margin:0 0 10px; padding-left:22px; }
+  .md ul { list-style:disc; }
+  .md ol { list-style:decimal; }
+  .md li { margin:2px 0; }
+  .md code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:var(--surface2); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+  .md pre { background:var(--surface2); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow:auto; margin:0 0 10px; }
+  .md pre code { border:0; padding:0; background:none; }
+  .md blockquote { margin:0 0 10px; padding:2px 12px; border-left:3px solid var(--line); color:var(--text2); }
+  .md hr { border:0; border-top:1px solid var(--line); margin:14px 0; }
+  .md-table { overflow-x:auto; margin:0 0 12px; border:1px solid var(--line); border-radius:8px; }
+  .md table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  .md th { font-weight:600; color:var(--text2); background:var(--surface2); padding:6px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .md td { padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .md td.num { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .md tr:last-child td { border-bottom:0; }
 }
 @keyframes pulse { 50% { opacity:.55 } }
 @keyframes spin { to { transform: rotate(360deg) } }
