@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /saldo
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      dev-tools:
+        patterns: ['@types/*', 'typescript', 'vitest', 'vite', 'electron-vite', 'electron-builder', 'postcss', 'autoprefixer', 'tailwindcss']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

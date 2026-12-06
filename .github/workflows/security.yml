@@ -1,0 +1,75 @@
+name: Säkerhet
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+# Minsta behörighet: bara läsa koden.
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  saldo:
+    name: Typkontroll, tester, beroenden
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: saldo
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: saldo/package-lock.json
+      - name: Installera exakt enligt låsfilen (utan install-skript)
+        run: npm ci --ignore-scripts
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run typecheck
+      - run: npm test
+      - name: npm audit (rapport, alla beroenden)
+        run: npm audit --audit-level=high || echo "::warning::npm audit hittade sårbarheter, se SECURITY_AUDIT.md för kända undantag (xlsx, byggverktyg)"
+      - name: Låsfilens signaturer
+        run: npm audit signatures
+
+  secrets:
+    name: Sök efter hemligheter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Mönster för nycklar och lösenord i spårade filer
+        run: |
+          set -u
+          pattern='(sk-ant-[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|[Pp]assword=[^;"<$ ]{6,})'
+          if git grep -nIE "$pattern" -- . ':!**/package-lock.json' ':!SECURITY*.md' ':!THREAT_MODEL.md' ':!.github/workflows/security.yml' ':!saldo/src/main/*.test.ts' ':!saldo/src/main/seclog.ts' ':!saldo/scripts/security-e2e.mjs' | grep -v 'SET-VIA-APP-SETTINGS'; then
+            echo "::error::Möjlig hemlighet i en spårad fil. Ta bort den och rotera hemligheten."
+            exit 1
+          fi
+          echo "Inga träffar."
+
+  dependency-review:
+    name: Granska nya beroenden
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@da24556b548a50705dd671f47852072ea4c105d9 # v4.7.1
+        with:
+          fail-on-severity: high
