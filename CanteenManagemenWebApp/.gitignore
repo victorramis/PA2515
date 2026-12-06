@@ -77,3 +77,7 @@ _ReSharper.*
 # My specific Visual Studio
 *.vsp
 *.psess
+# Lokala testdatabaser
+*.mdf
+*.ldf
+TestResults/

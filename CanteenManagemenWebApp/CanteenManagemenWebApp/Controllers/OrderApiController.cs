@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
@@ -36,6 +36,8 @@ namespace CanteenManagemenWebApp.Controllers
         }
 
         // PUT api/Default1/5
+        // SÄKERHET: ändra/ta bort beställningar via API:t bara för personal (tidigare: alla inloggade, alla id).
+        [Authorize(Roles = "Manager, Employee")]
         public HttpResponseMessage PutOrder(int id, Order order)
         {
             if (ModelState.IsValid && id == order.OrderId)
@@ -108,6 +110,7 @@ namespace CanteenManagemenWebApp.Controllers
         }
 
         // DELETE api/Default1/5
+        [Authorize(Roles = "Manager, Employee")]
         public HttpResponseMessage DeleteOrder(int id)
         {
             Order order = db.Orders.Find(id);

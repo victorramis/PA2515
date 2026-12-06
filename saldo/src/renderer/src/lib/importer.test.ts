@@ -57,10 +57,10 @@ describe('Amex-Excel med rader före rubriken', () => {
     [],
     [],
     ['Datum', 'Beskrivning', 'Kortmedlem', 'Belopp', 'Land'],
-    ['19/11/2026', 'ICA KVANTUM VALLENTUNA', 'VICTOR', 642.3, 'SE'],
-    ['18/11/2026', 'MATHEM I SVERIGE AB', 'VICTOR', 1486.4, 'SE'],
+    ['19/11/2026', 'ICA KVANTUM VALLENTUNA', 'ALEX TESTSSON', 642.3, 'SE'],
+    ['18/11/2026', 'MATHEM I SVERIGE AB', 'ALEX TESTSSON', 1486.4, 'SE'],
     ['16/11/2026', 'BETALNING MOTTAGEN – TACK', '', -12940, ''],
-    ['15/11/2026', 'SAS SCANDINAVIAN AIRL', 'VICTOR', 2140, 'SE']
+    ['15/11/2026', 'SAS SCANDINAVIAN AIRL', 'ALEX TESTSSON', 2140, 'SE']
   ]
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Transaktionsdetaljer')
@@ -84,10 +84,10 @@ describe('Amex-Excel med rader före rubriken', () => {
 
 describe('Datumformat MM/DD/YYYY (Amex CSV)', () => {
   const AMEX = `Datum,Beskrivning,Kortmedlem,Konto #,Belopp
-11/24/2026,ICA KVANTUM VALLENTUNA,VICTOR,-41009,642.30
-11/03/2026,SPOTIFY,VICTOR,-41009,"129,00"
-11/02/2026,SAS AIRLINES,VICTOR,-41009,2450.00
-10/28/2026,BETALNING MOTTAGEN TACK,VICTOR,-41009,-5000.00
+11/24/2026,ICA KVANTUM VALLENTUNA,ALEX TESTSSON,-90001,642.30
+11/03/2026,SPOTIFY,ALEX TESTSSON,-90001,"129,00"
+11/02/2026,SAS AIRLINES,ALEX TESTSSON,-90001,2450.00
+10/28/2026,BETALNING MOTTAGEN TACK,ALEX TESTSSON,-90001,-5000.00
 `
   it('känns igen och används i förhandsgranskningen', () => {
     const p = parseFile('activity.csv', AMEX)

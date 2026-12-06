@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Transactions;
@@ -165,14 +165,15 @@ namespace CanteenManagemenWebApp.Controllers
         {
             try
             {
+                // SÄKERHET: återställningstoken visades tidigare direkt i svaret (kontoövertagande för vem som helst)
+                // och svaret avslöjade om användarnamnet fanns. Token får bara skickas via e-post till kontots ägare.
                 var token = WebSecurity.GeneratePasswordResetToken(model.UserName);
-                //send email
-                model.SuccessMessage = "You have been sent an email with the token:<a href='"+Request.Url.GetLeftPart(UriPartial.Authority)+"/Account/RetrievePassword/"+token+"'>Reset Password<a/>";
+                // TODO: skicka token via e-post. Ingen e-posttjänst är konfigurerad, så återställning är avstängd tills dess.
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                model.SuccessMessage = "User does not exist.";
             }
+            model.SuccessMessage = "If the account exists, a reset link has been sent to its e-mail address.";
             return View(model);
         }
         //

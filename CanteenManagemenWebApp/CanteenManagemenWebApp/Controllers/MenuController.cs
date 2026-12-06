@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
@@ -43,6 +43,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Menu/Create
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Create()
         {
             return View();
@@ -52,6 +53,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Menu/Create
 
         [HttpPost]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Create(MenuItem menuitem)
         {
             if (ModelState.IsValid)
@@ -67,6 +69,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Menu/Edit/5
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Edit(int id = 0)
         {
             MenuItem menuitem = db.MenuItems.Find(id);
@@ -81,6 +84,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Menu/Edit/5
 
         [HttpPost]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Edit(MenuItem menuitem)
         {
             if (ModelState.IsValid)
@@ -95,6 +99,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Menu/Delete/5
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Delete(int id = 0)
         {
             MenuItem menuitem = db.MenuItems.Find(id);
@@ -109,6 +114,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Menu/Delete/5
 
         [HttpPost, ActionName("Delete")]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult DeleteConfirmed(int id)
         {
             MenuItem menuitem = db.MenuItems.Find(id);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
@@ -18,6 +18,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Profile/
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Index()
         {
 
@@ -37,6 +38,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Profile/Details/5
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Details(int id)
         {
             UserProfile userprofile = db.UserProfiles.Find(id);
@@ -120,6 +122,8 @@ namespace CanteenManagemenWebApp.Controllers
             return View();
         }
 
+        // SÄKERHET: tidigare kunde varje inloggad användare göra sig själv till Manager/Employee.
+        [Authorize(Roles = "Manager")]
         public ActionResult MakeMeManager()
         {
             var role = "Manager";
@@ -128,6 +132,7 @@ namespace CanteenManagemenWebApp.Controllers
             return View("MakeMe", user);
         }
 
+        [Authorize(Roles = "Manager")]
         public ActionResult MakeMeEmployee()
         {
             var role = "Employee";
@@ -148,6 +153,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Profile/Create
 
         [HttpPost]
+        [Authorize(Roles = "Manager")]
         public ActionResult Create(UserProfile userprofile)
         {
             if (ModelState.IsValid)
@@ -163,6 +169,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Profile/Edit/5
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Edit(int id = 0)
         {
             UserProfile userprofile = db.UserProfiles.Find(id);
@@ -172,6 +179,7 @@ namespace CanteenManagemenWebApp.Controllers
             }
             return View(userprofile);
         }
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Block(int id = 0)
         {
             UserProfile userprofile = db.UserProfiles.Find(id);
@@ -186,6 +194,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Profile/Edit/5
 
         [HttpPost]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Edit(UserProfile userprofile)
         {
             if (ModelState.IsValid)
@@ -197,6 +206,7 @@ namespace CanteenManagemenWebApp.Controllers
             return View(userprofile);
         }
         [HttpPost]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Block(UserProfile userprofile)
         {
             if (ModelState.IsValid)
@@ -211,6 +221,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Profile/Delete/5
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Delete(int id = 0)
         {
             UserProfile userprofile = db.UserProfiles.Find(id);
@@ -225,6 +236,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Profile/Delete/5
 
         [HttpPost, ActionName("Delete")]
+        [Authorize(Roles = "Manager")]
         public ActionResult DeleteConfirmed(int id)
         {
             UserProfile userprofile = db.UserProfiles.Find(id);

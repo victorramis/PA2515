@@ -6,3 +6,15 @@ dist
 
 # Inspelade filmer (skapas med scripts/record-intro.js)
 media/
+
+# Säkerhet: aldrig nycklar, miljöfiler eller användardata i git
+*.pem
+*.key
+*.p12
+*.p8
+*.mobileprovision
+.env
+.env.*
+profiles.bin
+vault.key
+*.xlsx.bak

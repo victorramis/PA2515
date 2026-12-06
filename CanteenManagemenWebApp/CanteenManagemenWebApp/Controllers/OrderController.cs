@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
@@ -195,6 +195,7 @@ namespace CanteenManagemenWebApp.Controllers
             }
             return View(order);
         }
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult EditEmployee(int id = 0)
         {
             Order order = db.Orders.Find(id);   
@@ -254,6 +255,7 @@ namespace CanteenManagemenWebApp.Controllers
             return View(order);
         }
         [HttpPost]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult EditEmployee(Order order)
         {
             if (ModelState.IsValid)
@@ -289,6 +291,7 @@ namespace CanteenManagemenWebApp.Controllers
         //
         // GET: /Order/Delete/5
 
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult Delete(int id = 0)
         {
             Order order = db.Orders.Find(id);
@@ -299,6 +302,8 @@ namespace CanteenManagemenWebApp.Controllers
             return View(order);
         }
 
+        // SÄKERHET: tidigare kunde varje inloggad användare blockera andra (via GET, utan rollkontroll).
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult BlockUser(int id = 0)
         {
             UserProfile user = db.UserProfiles.Find(id);
@@ -316,6 +321,7 @@ namespace CanteenManagemenWebApp.Controllers
         // POST: /Order/Delete/5
 
         [HttpPost, ActionName("Delete")]
+        [Authorize(Roles = "Manager, Employee")]
         public ActionResult DeleteConfirmed(int id)
         {
             Order order = db.Orders.Find(id);
