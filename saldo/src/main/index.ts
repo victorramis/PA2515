@@ -25,6 +25,7 @@ import {
   writeProfileData,
   writeSecret
 } from './profiles'
+import { initVault, migrateLegacyFiles } from './keystore'
 import { initSecLog, secLog } from './seclog'
 import { APP_ORIGIN, Denied, guardMainNavigation, handle, hardenAllContents, registerAppScheme, serveApp, setMainContents } from './security'
 import { UUID, v } from './validate'
@@ -285,9 +286,12 @@ function registerCore() {
   )
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   app.setName('Saldo')
   hardenAllContents()
+  // Huvudnyckeln läses (eller skapas) och äldre filer migreras innan gränssnittet kan anropa main.
+  await initVault()
+  await migrateLegacyFiles()
   serveApp(join(__dirname, '../renderer'))
   registerCore()
   startIdleWatch()
