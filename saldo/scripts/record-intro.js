@@ -29,7 +29,7 @@ const FPS = 30
   const stage = p.locator('[role=dialog] > div:nth-child(2) > div').first()
   const box = await stage.boundingBox()
   const clip = { x: Math.round(box.x), y: Math.round(box.y), width: 1280, height: 720 }
-  const total = limitS ? Number(limitS) * 1000 : 73500
+  const total = limitS ? Number(limitS) * 1000 : 78500
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] })
   const n = Math.round((total / 1000) * FPS)
   for (let f = 0; f < n; f++) {

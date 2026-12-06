@@ -6,4 +6,5 @@ Hämta pensionerna från min pension, och jämför scenarier. När kan du sluta 
 Bor ni ihop? Saldo delar de gemensamma kostnaderna rättvist, och räknar ut vem som ska betala vem.
 Fråga Claude om budget, sparande eller pension, och få svar utifrån dina egna siffror. Helt valfritt, och låsta delar delas aldrig.
 Saldo körs på din dator. Dina uppgifter stannar där, och du bestämmer själv vad som delas.
-Skapa din användare, koppla banken, och se din ekonomi ta form. Välkommen till Saldo.
+Skapa din användare, koppla banken, och se din ekonomi ta form.
+Välkommen till Saldo.

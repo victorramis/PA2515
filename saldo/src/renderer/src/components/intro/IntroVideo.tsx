@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { PALETTE } from '@/lib/palette'
+import introAudioUrl from './intro-ljud.ogg?url'
 
 /**
  * Introduktionsfilm: en animerad genomgång av Saldos funktioner och hur man kommer igång. Spelas som en
@@ -26,6 +27,12 @@ const pop = (t: number, start: number, dur = 450): CSSProperties => {
 }
 const kr = (n: number) => `${Math.round(n).toLocaleString('sv-SE').replace(/-/g, '−')} kr`
 const count = (t: number, start: number, dur: number, to: number) => to * at(t, start, dur)
+/** Som at() men med en liten översväng, för saker som studsar på plats. */
+const back = (t: number, start: number, dur = 600) => {
+  const x = clamp((t - start) / dur)
+  const c = 1.9
+  return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2)
+}
 
 const SERIF = 'ui-serif, "New York", "Iowan Old Style", Georgia, serif'
 
@@ -484,6 +491,128 @@ function Steps({ t, onDone }: { t: number; onDone: () => void }) {
   )
 }
 
+/** Avslutning: logotypen byggs upp, ringar och gnistor, ordet Saldo glider fram. */
+function Outro({ t, onDone }: { t: number; onDone: () => void }) {
+  const S = 168
+  const tile = back(t, 150, 900)
+  const word = at(t, 1700, 900)
+  const shine = clamp((t - 1250) / 900)
+  // Staplarna växer en i taget och gör en liten uppåtgående våg mot slutet (saldot som växer).
+  const wave = (j: number) => 1 + 0.12 * Math.sin(Math.PI * clamp((t - 3900 - j * 140) / 520))
+  const sparks = Array.from({ length: 14 }, (_, j) => {
+    const a = (j / 14) * Math.PI * 2 + 0.4
+    const k = clamp((t - 1050 - (j % 5) * 90) / 1500)
+    const r = 70 + ease(k) * (150 + (j % 3) * 38)
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.82 - k * 26, o: k > 0 ? Math.sin(Math.PI * k) : 0, s: 5 + (j % 3) * 2.5 }
+  })
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-9">
+      <div className="flex items-center">
+        <div className="relative" style={{ width: S, height: S }}>
+          {[0, 1].map((j) => {
+            const k = clamp((t - 950 - j * 260) / 1300)
+            return <span key={j} aria-hidden="true" className="absolute inset-0 rounded-[44px] border-[3px] border-accent" style={{ opacity: k > 0 ? 0.55 * (1 - k) : 0, transform: `scale(${1 + ease(k) * (0.7 + j * 0.35)})` }} />
+          })}
+          {sparks.map((p, j) => (
+            <span key={j} aria-hidden="true" className="absolute left-1/2 top-1/2 rounded-full bg-accent" style={{ width: p.s, height: p.s, opacity: p.o * 0.8, transform: `translate(${p.x - p.s / 2}px, ${p.y - p.s / 2}px)` }} />
+          ))}
+          <div
+            aria-hidden="true"
+            className="relative flex h-full w-full items-end justify-center overflow-hidden rounded-[44px] bg-accent shadow-[0_30px_70px_-24px_rgba(0,0,0,.45)]"
+            style={{ gap: S * 0.115, paddingBottom: S * 0.23, opacity: clamp((t - 150) / 250), transform: `scale(${Math.max(0, tile)}) rotate(${(1 - clamp(tile)) * -14}deg)` }}
+          >
+            {[6, 10, 14].map((h, j) => (
+              <span key={h} className="rounded-[5px] bg-accent-text" style={{ width: S * 0.115, height: ((h * S) / 26) * Math.max(0, back(t, 600 + j * 170, 650)) * wave(j), transformOrigin: 'bottom' }} />
+            ))}
+            <span className="pointer-events-none absolute inset-y-[-30%] w-[38%] rotate-[18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" style={{ left: `${-60 + shine * 190}%`, opacity: shine > 0 && shine < 1 ? 1 : 0 }} />
+          </div>
+        </div>
+        <div className="overflow-hidden whitespace-nowrap" style={{ maxWidth: 360 * word, marginLeft: 40 * word }}>
+          <span style={{ fontFamily: SERIF, opacity: word, transform: `translateX(${(1 - word) * -40}px)` }} className="block text-[120px] font-normal leading-none tracking-[-.02em] text-text">
+            Saldo
+          </span>
+        </div>
+      </div>
+      <p style={rise(t, 2600, 800)} className="m-0 text-[26px] text-text2">
+        Din ekonomi och din pension, på din Mac.
+      </p>
+      <button type="button" onClick={onDone} style={pop(t, 3300)} className="cursor-pointer rounded-xl border-0 bg-accent px-8 py-3.5 text-[18px] font-semibold text-accent-text hover:brightness-110">
+        Sätt igång
+      </button>
+    </div>
+  )
+}
+
+/* ---------- Ljud ---------- */
+
+const MUTE_KEY = 'saldo.intro.muted'
+const readMuted = () => {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Berättarröst och musik (en fil för hela filmen) följer filmens tid. Web Audio i stället för <audio>,
+ * så att paus, kapitelhopp och omstart alltid hamnar exakt rätt i ljudet.
+ */
+function useIntroAudio(elapsedMs: number, playing: boolean, muted: boolean) {
+  const ctx = useRef<AudioContext | null>(null)
+  const buf = useRef<AudioBuffer | null>(null)
+  const src = useRef<{ node: AudioBufferSourceNode; zero: number } | null>(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    if (typeof AudioContext !== 'function') return
+    const c = new AudioContext()
+    ctx.current = c
+    let alive = true
+    fetch(introAudioUrl)
+      .then((r) => r.arrayBuffer())
+      .then((a) => c.decodeAudioData(a))
+      .then((b) => {
+        if (!alive) return
+        buf.current = b
+        setReady(true)
+      })
+      .catch(() => undefined) // Utan ljud spelas filmen ändå.
+    return () => {
+      alive = false
+      src.current?.node.stop()
+      src.current = null
+      c.close().catch(() => undefined)
+    }
+  }, [])
+
+  const stop = () => {
+    try {
+      src.current?.node.stop()
+    } catch {
+      /* redan stoppad */
+    }
+    src.current = null
+  }
+
+  useEffect(() => {
+    const c = ctx.current
+    const b = buf.current
+    if (!c || !b || !ready) return
+    const pos = elapsedMs / 1000
+    if (!playing || muted || pos >= b.duration) return stop()
+    // Ljudet startas om bara när det har kommit ur fas (hopp, paus, omstart) – annars får det spela.
+    if (src.current && Math.abs(c.currentTime - src.current.zero - pos) < 0.25) return
+    stop()
+    if (c.state === 'suspended') c.resume().catch(() => undefined)
+    const node = c.createBufferSource()
+    node.buffer = b
+    node.connect(c.destination)
+    node.start(0, pos)
+    src.current = { node, zero: c.currentTime - pos }
+  }, [elapsedMs, playing, muted, ready])
+}
+
 /* ---------- Spelaren ---------- */
 
 interface Scene {
@@ -501,7 +630,8 @@ export const SCENES: Scene[] = [
   { title: 'Gemensam ekonomi', dur: 8500, render: (t) => <Together t={t} /> },
   { title: 'Fråga Claude', dur: 10000, render: (t) => <AskClaude t={t} /> },
   { title: 'Säkerhet', dur: 7500, render: (t) => <Safety t={t} /> },
-  { title: 'Så kommer du igång', dur: 7000, render: (t, done) => <Steps t={t} onDone={done} /> }
+  { title: 'Så kommer du igång', dur: 7000, render: (t, done) => <Steps t={t} onDone={done} /> },
+  { title: 'Saldo', dur: 6000, render: (t, done) => <Outro t={t} onDone={done} /> }
 ]
 const TOTAL = SCENES.reduce((a, s) => a + s.dur, 0)
 const FADE = 450
@@ -537,6 +667,17 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
   const stage = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const closeBtn = useRef<HTMLButtonElement>(null)
+  const [muted, setMuted] = useState(readMuted)
+  const toggleMute = useCallback(() => {
+    setMuted((m) => {
+      try {
+        localStorage.setItem(MUTE_KEY, m ? '0' : '1')
+      } catch {
+        /* inställningen sparas bara om det går */
+      }
+      return !m
+    })
+  }, [])
 
   useLayoutEffect(() => {
     const el = stage.current
@@ -600,14 +741,16 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
         // Mellanslag pausar alltid, även när en knapp har fokus (Retur trycker på knappen).
         e.preventDefault()
         toggle()
-      } else if (e.key === 'ArrowRight') go(i + 1)
+      } else if (e.key === 'm' || e.key === 'M') toggleMute()
+      else if (e.key === 'ArrowRight') go(i + 1)
       else if (e.key === 'ArrowLeft') go(t > 1500 ? i : i - 1)
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [onClose, toggle, go, i, t])
+  }, [onClose, toggle, toggleMute, go, i, t])
 
   const elapsed = SCENES.slice(0, i).reduce((a, s) => a + s.dur, 0) + Math.min(t, SCENES[i].dur)
+  useIntroAudio(elapsed, playing && !ended, muted)
   // Med minskad rörelse visas varje scen färdig direkt.
   const st = reduced ? SCENES[i].dur : t
   const sceneOpacity = reduced ? 1 : Math.min(at(t, 0, FADE), i === SCENES.length - 1 ? 1 : 1 - clamp((t - (SCENES[i].dur - FADE)) / FADE))
@@ -673,6 +816,12 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
             </button>
           ))}
         </div>
+        <button type="button" onClick={toggleMute} aria-label={muted ? 'Slå på ljudet' : 'Stäng av ljudet'} aria-pressed={muted} title={`${muted ? 'Slå på' : 'Stäng av'} ljudet (M)`} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-text2 hover:bg-surface2 hover:text-text">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none" />
+            {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
+          </svg>
+        </button>
         <span className="num w-[86px] text-right text-[12.5px] tabular-nums text-text3">
           {mmss(elapsed)} / {mmss(TOTAL)}
         </span>

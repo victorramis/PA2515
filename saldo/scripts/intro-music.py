@@ -1,7 +1,7 @@
 # Bakgrundsmusik till introfilmen, syntetiserad med numpy (inga upphovsrätter).
-# Användning: python3 intro-music.py ut.wav
+# Användning: python3 intro-music.py ut.wav [längd i s] [tid för logotypens klockslag i s]
 import sys, wave, numpy as np
-sr=44100; T=73.5; N=int(sr*T); rng=np.random.default_rng(7)
+sr=44100; T=float(sys.argv[2]) if len(sys.argv)>2 else 73.5; HIT=float(sys.argv[3]) if len(sys.argv)>3 else None; N=int(sr*T); rng=np.random.default_rng(7)
 L=np.zeros(N); R=np.zeros(N)
 mid=lambda m: 440*2**((m-69)/12)
 bpm=76; beat=60/bpm; chord_len=8*beat  # två takter
@@ -43,6 +43,12 @@ for (st,d,c) in chords:
         m=notes[pattern[i%8]%len(notes)]; f=mid(m)
         vel=0.6+0.4*rng.random()
         add(tt,2.5,lambda t,f=f:(np.sin(2*np.pi*f*t)+0.3*np.sin(2*np.pi*2.01*f*t)*np.exp(-t*6))*np.exp(-t*2.2)*np.minimum(1,t/0.004),rng.uniform(-0.5,0.5),0.05*vel)
+# klockslag när logotypen landar: ett ljust ackord (D-dur) med långt efterklang
+if HIT is not None:
+    for j,m in enumerate([62,66,69,74,78,81]):
+        f=mid(m)
+        add(HIT+j*0.035,6,lambda t,f=f:(np.sin(2*np.pi*f*t)+0.4*np.sin(2*np.pi*2.0*f*t)*np.exp(-t*3)+0.15*np.sin(2*np.pi*3.01*f*t)*np.exp(-t*5))*np.exp(-t*0.9)*np.minimum(1,t/0.003),(j-2.5)/4,0.055)
+    add(HIT,4,lambda t:np.sin(2*np.pi*mid(38)*t)*np.exp(-t*1.2)*np.minimum(1,t/0.01),0,0.2)
 # enkel rymd: några utspridda ekon
 def verb(x):
     y=x.copy()
