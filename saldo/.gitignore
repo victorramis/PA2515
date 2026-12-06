@@ -3,3 +3,6 @@ out
 dist
 *.log
 .DS_Store
+
+# Inspelade filmer (skapas med scripts/record-intro.js)
+media/

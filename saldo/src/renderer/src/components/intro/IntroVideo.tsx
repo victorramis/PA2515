@@ -553,8 +553,9 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
     if (!playing) return
     let last = performance.now()
     let raf = 0
-    const tick = (now: number) => {
-      const dt = Math.min(100, now - last)
+    const tick = () => {
+      const now = performance.now()
+      const dt = Math.min(100, Math.max(0, now - last))
       last = now
       setT((x) => x + dt)
       raf = requestAnimationFrame(tick)
