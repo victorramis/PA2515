@@ -1,4 +1,4 @@
-import type { ProfileInfo, ProfileList } from '../../../shared/bridge'
+import type { OpenResult, ProfileInfo, ProfileList } from '../../../shared/bridge'
 
 /** Användarprofiler: i Mac-appen via main-processen, i webbläsarläget i localStorage. */
 
@@ -77,7 +77,7 @@ export const profileApi = {
     lsWrite(list)
     return list
   },
-  async open(id: string): Promise<string | null> {
+  async open(id: string): Promise<OpenResult> {
     activeId = id
     if (window.saldo) return window.saldo.profiles.open(id)
     const list = lsRead()
@@ -85,10 +85,11 @@ export const profileApi = {
     if (p) p.lastOpened = new Date().toISOString().slice(0, 16).replace('T', ' ')
     list.last = id
     lsWrite(list)
+    // Webbläsarläget (utveckling/demo): okrypterat i webbläsarens lagring och utan lås.
     try {
-      return localStorage.getItem(dataKey(id))
+      return { data: localStorage.getItem(dataKey(id)), locked: false, privateLocked: false }
     } catch {
-      return null
+      return { data: null, locked: false, privateLocked: false }
     }
   },
   async save(json: string): Promise<void> {

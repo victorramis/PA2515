@@ -1,10 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages/messages'
-import { type BrowserWindow, ipcMain } from 'electron'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { type BrowserWindow } from 'electron'
 import type { ClaudeErrorCode, ClaudeEvent, ClaudeKeyStatus, ClaudeTurnRequest, ClaudeTurnResult } from '../shared/claude'
-import { activeProfile, profileClaudeKey } from './profiles'
+import { reauth } from './auth'
+import { activeProfile, profileClaudeKey, readSecret, writeSecret } from './profiles'
+import { secLog } from './seclog'
+import { handle } from './security'
+import { v } from './validate'
+import { removeWithBackups } from './vault'
 
 /**
  * Claude-chatten. API-nyckeln lagras krypterad per användare och används bara här i main-processen.
@@ -15,62 +18,89 @@ import { activeProfile, profileClaudeKey } from './profiles'
 const MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5'])
 const EFFORTS = new Set(['low', 'medium', 'high'])
 
-export function registerClaude(win: () => BrowserWindow | null, decrypt: (b: Buffer) => string, encrypt: (s: string) => Buffer) {
+const TURN_ID = /^[A-Za-z0-9_-]{1,64}$/
+
+/** Schemat för ett varv i chatten. Meddelandena följer API:ts format och begränsas i storlek. */
+export const turnRequest = v.object({
+  id: v.string({ max: 64, pattern: TURN_ID }),
+  model: v.literal('claude-opus-5-5', 'claude-sonnet-5-5'),
+  effort: v.literal('low', 'medium', 'high'),
+  system: v.string({ max: 20_000 }),
+  tools: v.array(
+    v.object({
+      name: v.string({ min: 1, max: 64, pattern: /^[a-z0-9_]+$/ }),
+      description: v.string({ max: 4000 }),
+      input_schema: v.json({ maxBytes: 20_000, maxDepth: 12 })
+    }),
+    { max: 32 }
+  ),
+  webSearch: v.bool(),
+  messages: v.json({ maxBytes: 8_000_000, maxDepth: 30 })
+})
+
+export function registerClaude(win: () => BrowserWindow | null, guards: { use: (() => void)[]; manage: (() => void)[] }) {
   const running = new Map<string, AbortController>()
 
   const readKey = (): string | null => {
     const who = activeProfile()
-    if (!who || !existsSync(profileClaudeKey(who))) return null
+    if (!who) return null
     try {
-      return decrypt(readFileSync(profileClaudeKey(who)))
+      return readSecret(profileClaudeKey(who), 'claude-key', who, 4096)
     } catch {
+      secLog('key.read-failed', { kind: 'claude' })
       return null
     }
   }
 
-  ipcMain.handle('claude:key-status', (): ClaudeKeyStatus => {
+  handle('claude:key-status', [], (): ClaudeKeyStatus => {
     const k = readKey()
     return k ? { configured: true, hint: k.slice(-4) } : { configured: false }
-  })
+  }, guards.manage)
 
   /** Kontrollerar nyckeln mot API:t (kostar inga tokens) och sparar den krypterad. */
-  ipcMain.handle('claude:key-set', async (_e, key: string): Promise<{ ok: true; status: ClaudeKeyStatus } | { ok: false; error: string }> => {
-    const who = activeProfile()
-    if (!who) return { ok: false, error: 'Ingen användare är vald.' }
+  handle('claude:key-set', [v.string({ max: 400 })], async (_e, key: string): Promise<{ ok: true; status: ClaudeKeyStatus } | { ok: false; error: string }> => {
+    const who = activeProfile()!
+    await reauth(who, 'spara API-nyckeln')
     const k = String(key ?? '').trim()
     if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k)) return { ok: false, error: 'Det ser inte ut som en API-nyckel från Anthropic (den börjar med sk-ant-).' }
     try {
-      await new Anthropic({ apiKey: k, maxRetries: 1, timeout: 20_000 }).models.retrieve('claude-opus-5-5')
+      await new Anthropic({ apiKey: k, maxRetries: 1, timeout: 20_000, dangerouslyAllowBrowser: false }).models.retrieve('claude-opus-5-5')
     } catch (e) {
       const { code, error } = describe(e)
       if (code === 'auth') return { ok: false, error: 'Anthropic godkände inte nyckeln. Kontrollera att den är rätt kopierad och inte återkallad.' }
       return { ok: false, error }
     }
-    mkdirSync(dirname(profileClaudeKey(who)), { recursive: true })
-    writeFileSync(profileClaudeKey(who), encrypt(k))
+    writeSecret(profileClaudeKey(who), 'claude-key', who, k)
+    secLog('key.imported', { kind: 'claude' })
     return { ok: true, status: { configured: true, hint: k.slice(-4) } }
-  })
+  }, guards.manage)
 
-  ipcMain.handle('claude:key-remove', () => {
-    const who = activeProfile()
-    if (who && existsSync(profileClaudeKey(who))) rmSync(profileClaudeKey(who))
+  handle('claude:key-remove', [], async () => {
+    const who = activeProfile()!
+    await reauth(who, 'ta bort API-nyckeln')
+    removeWithBackups(profileClaudeKey(who))
+    secLog('key.removed', { kind: 'claude' })
     return { configured: false }
-  })
+  }, guards.manage)
 
-  ipcMain.handle('claude:abort', (_e, id: string) => {
+  handle('claude:abort', [v.string({ max: 64, pattern: TURN_ID })], (_e, id: string) => {
     running.get(id)?.abort()
   })
 
   /** Ett anrop till Claude (ett varv i chatten). Text strömmas som händelser, hela svaret returneras. */
-  ipcMain.handle('claude:turn', async (_e, req: ClaudeTurnRequest): Promise<ClaudeTurnResult> => {
+  handle('claude:turn', [turnRequest], async (_e, req: ClaudeTurnRequest): Promise<ClaudeTurnResult> => {
     const key = readKey()
     if (!key) return { ok: false, code: 'nokey', error: 'Ingen API-nyckel är inlagd.' }
     if (!MODELS.has(req.model) || !EFFORTS.has(req.effort)) return { ok: false, code: 'bad', error: 'Okänd modell eller nivå.' }
-    const send = (ev: ClaudeEvent) => win()?.webContents.send('claude:event', ev)
+    const send = (ev: ClaudeEvent) => {
+      const w = win()
+      if (w && !w.isDestroyed()) w.webContents.send('claude:event', ev)
+    }
+    if (running.size >= 3) return { ok: false, code: 'rate', error: 'Vänta tills de pågående svaren är klara.' }
     const ctl = new AbortController()
     running.set(req.id, ctl)
     try {
-      const client = new Anthropic({ apiKey: key })
+      const client = new Anthropic({ apiKey: key, maxRetries: 2, timeout: 600_000 })
       const tools: BetaToolUnion[] = req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema, eager_input_streaming: true }))
       if (req.webSearch) tools.push({ type: 'web_search_20260318', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', country: 'SE', timezone: 'Europe/Stockholm' } })
       const stream = client.beta.messages.stream(
@@ -102,7 +132,7 @@ export function registerClaude(win: () => BrowserWindow | null, decrypt: (b: Buf
     } finally {
       running.delete(req.id)
     }
-  })
+  }, guards.use)
 }
 
 function describe(e: unknown): { code: ClaudeErrorCode; error: string } {

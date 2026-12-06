@@ -1,3 +1,4 @@
+import { checkBackup, safeParse } from '@/lib/safe-json'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePrivateLock } from '@/components/layout/PrivateLock'
 import { Topbar } from '@/components/layout/Topbar'
@@ -109,9 +110,13 @@ export function Installningar() {
 
   const restore = async (file: File) => {
     try {
-      const data = JSON.parse(await file.text()) as AppData
-      if (data.version !== 1 || !Array.isArray(data.transactions)) throw new Error('Filen är ingen säkerhetskopia från Saldo.')
-      update((x) => void Object.assign(x, data), 'återställning')
+      if (file.size > 200 * 1024 * 1024) throw new Error('Filen är för stor.')
+      const parsed = safeParse(await file.text())
+      checkBackup(parsed)
+      const data = parsed as unknown as AppData
+      update((x) => {
+        for (const k of Object.keys(data) as (keyof AppData)[]) (x as unknown as Record<string, unknown>)[k] = data[k]
+      }, 'återställning')
       toastOk(`Återställt från ${file.name}`)
     } catch (e) {
       toastError((e as Error).message)
@@ -317,7 +322,7 @@ export function Installningar() {
 
           <Section title="Säkerhet">
             <Row>
-              <Label id="sw-touch" title="Lås med Touch ID" sub="Krävs när appen öppnas och efter inaktivitet" />
+              <Label id="sw-touch" title="Lås med Touch ID" sub="Krävs när appen öppnas, efter inaktivitet, när skärmen låses och före export. Kräver en Mac med Touch ID." />
               <Switch checked={s.touchId} onChange={(v) => set({ touchId: v })} labelledBy="sw-touch" />
             </Row>
             <Row>
@@ -342,23 +347,13 @@ export function Installningar() {
 
           <Section title="Säkerhetskopior och export">
             <Row>
-              <Label title="Automatisk säkerhetskopia" sub="Krypterad, till ~/Library/Mobile Documents/Saldo" />
-              <select className="f" value={s.backup} onChange={(e) => set({ backup: e.target.value })}>
-                {['Varje natt', 'Varje vecka', 'Av'].map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
+              <Label
+                title="Lagring på den här datorn"
+                sub="All data sparas krypterad (AES-256-GCM, nyckeln i macOS nyckelring). Föregående version sparas också, krypterad. Saldo gör inga automatiska kopior till iCloud eller andra tjänster."
+              />
             </Row>
             <Row>
-              <Label title="Behåll" />
-              <select className="f" value={s.keepBackups} onChange={(e) => set({ keepBackups: e.target.value })}>
-                {['30 senaste', '90 senaste'].map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </Row>
-            <Row>
-              <Label title="Exportera all data" sub="Transaktioner, kategorier, regler och pensioner" />
+              <Label title="Exportera all data" sub="Transaktioner, kategorier, regler och pensioner. Exporten är okrypterad: förvara den säkert och radera den när den inte behövs." />
               <Button onClick={() => exportData('csv')}>CSV</Button>
               <Button onClick={() => exportData('json')}>JSON</Button>
             </Row>

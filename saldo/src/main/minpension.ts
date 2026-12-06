@@ -1,5 +1,9 @@
-import { BrowserWindow, dialog, ipcMain, session, shell, type WebContents } from 'electron'
+import { app, BrowserWindow, dialog, session, type WebContents } from 'electron'
 import { writeFileSync } from 'node:fs'
+import { activeProfile } from './profiles'
+import { reauth } from './auth'
+import { secLog } from './seclog'
+import { handle, openExternalSafe } from './security'
 import { buildResult, extractPage, type CapturedJson, type PageSnapshot, type ReadResult } from '../shared/minpension'
 
 /**
@@ -10,7 +14,8 @@ import { buildResult, extractPage, type CapturedJson, type PageSnapshot, type Re
  */
 
 // SALDO_MINPENSION_URL används bara för test mot en lokal kopia av sidan.
-const START_URL = process.env.SALDO_MINPENSION_URL || 'https://www.minpension.se/'
+// Bara i utvecklingsläge: i den paketerade appen går det inte att peka om fönstret.
+const START_URL = (!app.isPackaged && process.env.SALDO_MINPENSION_URL) || 'https://www.minpension.se/'
 const MAX_BODIES = 300
 const MAX_BODY = 3_000_000
 
@@ -21,7 +26,9 @@ let poll: ReturnType<typeof setInterval> | null = null
 
 const isMinPension = (url: string) => {
   try {
-    return /(^|\.)minpension\.se$/i.test(new URL(url).hostname)
+    const u = new URL(url)
+    if (!app.isPackaged && process.env.SALDO_MINPENSION_URL && u.origin === new URL(process.env.SALDO_MINPENSION_URL).origin) return true
+    return u.protocol === 'https:' && /(^|\.)minpension\.se$/i.test(u.hostname)
   } catch {
     return false
   }
@@ -87,8 +94,8 @@ function close() {
   if (win && !win.isDestroyed()) win.close()
 }
 
-export function registerMinPension(getMain: () => BrowserWindow | null) {
-  ipcMain.handle('minpension:open', async (e) => {
+export function registerMinPension(getMain: () => BrowserWindow | null, guards: (() => void)[]) {
+  handle('minpension:open', [], async (e) => {
     const owner = e.sender
     if (win && !win.isDestroyed()) {
       win.focus()
@@ -104,13 +111,13 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
       minHeight: 640,
       parent: getMain() ?? undefined,
       title: 'minPension – logga in',
-      webPreferences: { session: part, contextIsolation: true, nodeIntegration: false, sandbox: true }
+      webPreferences: { session: part, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, devTools: !app.isPackaged, spellcheck: false }
     })
     const wc = win.webContents
     // BankID på samma dator: bankid:// öppnas i BankID-appen.
     const external = (url: string) => {
       if (/^bankid:/i.test(url)) {
-        shell.openExternal(url)
+        openExternalSafe(url, { bankId: true })
         return true
       }
       return false
@@ -121,11 +128,17 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
         wc.loadURL(url)
         return { action: 'deny' }
       }
-      shell.openExternal(url)
+      openExternalSafe(url)
       return { action: 'deny' }
     })
+    // Fönstret får bara visa minPension (inloggningen sker via BankID-appen).
     wc.on('will-navigate', (ev, url) => {
       if (external(url)) ev.preventDefault()
+      else if (!isMinPension(url)) {
+        ev.preventDefault()
+        secLog('nav.blocked', { window: 'minpension' })
+        openExternalSafe(url)
+      }
     })
     wc.on('did-navigate', (_ev, url) => send(owner, 'navigated', url))
     wc.on('did-navigate-in-page', (_ev, url) => send(owner, 'navigated', url))
@@ -171,30 +184,33 @@ export function registerMinPension(getMain: () => BrowserWindow | null) {
       part.clearCache().catch(() => undefined)
       send(owner, 'closed')
     })
+    wc.on('will-attach-webview', (ev) => ev.preventDefault())
     // Inloggningssidan laddas i bakgrunden; fel visas i själva fönstret.
     win.loadURL(START_URL).catch(() => undefined)
     wc.once('did-start-loading', () => captureJson(wc))
-  })
+  }, guards)
 
-  ipcMain.handle('minpension:read', async (): Promise<ReadResult | { error: string }> => {
+  handle('minpension:read', [], async (): Promise<ReadResult | { error: string }> => {
     if (!win || win.isDestroyed()) return { error: 'minPension-fönstret är stängt. Öppna det igen och logga in.' }
     // Låt sidan bli klar (SPA:er laddar värden efter navigering).
     await new Promise((r) => setTimeout(r, 600))
     lastPage = await readPage()
     return buildResult(lastPage, captured)
-  })
+  }, guards)
 
-  ipcMain.handle('minpension:close', () => close())
+  handle('minpension:close', [], () => close())
 
   /** Sparar det som lästes, så att tolkningen kan anpassas om minPension ändrar sin sida. Innehåller personuppgifter. */
-  ipcMain.handle('minpension:debug', async () => {
+  handle('minpension:debug', [], async () => {
+    await reauth(activeProfile()!, 'spara felsökningsfil med pensionsuppgifter')
     const page = lastPage ?? (await readPage())
     const r = await dialog.showSaveDialog(getMain()!, {
       title: 'Spara felsökningsfil (innehåller dina pensionsuppgifter)',
       defaultPath: `minpension-avlasning-${new Date().toISOString().slice(0, 10)}.json`
     })
     if (r.canceled || !r.filePath) return null
-    writeFileSync(r.filePath, JSON.stringify({ savedAt: new Date().toISOString(), page, json: captured, result: buildResult(page, captured) }, null, 2), 'utf8')
+    writeFileSync(r.filePath, JSON.stringify({ savedAt: new Date().toISOString(), page, json: captured, result: buildResult(page, captured) }, null, 2), { encoding: 'utf8', mode: 0o600 })
+    secLog('export.saved', { kind: 'minpension-debug' })
     return r.filePath
-  })
+  }, guards)
 }

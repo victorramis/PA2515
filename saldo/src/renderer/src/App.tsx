@@ -6,7 +6,7 @@ import { LockScreen } from '@/components/layout/LockScreen'
 import { isSharedPath, PrivateLocked, usePrivateLock } from '@/components/layout/PrivateLock'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { reportSync, toastOk } from '@/components/ui/toast'
-import { isDark, useStore } from '@/store'
+import { isDark, listenToMain, useStore } from '@/store'
 import { FragaClaude } from '@/pages/FragaClaude'
 import { IntroVideo } from '@/components/intro/IntroVideo'
 import { Oversikt } from '@/pages/Oversikt'
@@ -95,7 +95,7 @@ function Shell() {
     let t: ReturnType<typeof setTimeout>
     const reset = () => {
       clearTimeout(t)
-      t = setTimeout(lock, (IDLE[lockAfter] ?? 5) * 60000)
+      t = setTimeout(() => void lock('idle'), (IDLE[lockAfter] ?? 5) * 60000)
     }
     const ev = ['mousemove', 'keydown', 'mousedown', 'wheel']
     ev.forEach((x) => window.addEventListener(x, reset))
@@ -120,6 +120,8 @@ function Shell() {
 export function App() {
   const { ready, data, onboarded, locked, init, setSystemDark, profile, intro, setIntro } = useStore()
   const dark = useStore(isDark)
+
+  useEffect(() => listenToMain(), [])
 
   useEffect(() => {
     init()

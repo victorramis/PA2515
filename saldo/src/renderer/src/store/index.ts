@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { profileApi } from '@/lib/profiles'
-import type { ProfileInfo } from '../../../shared/bridge'
+import type { OpenResult, ProfileInfo } from '../../../shared/bridge'
+import { toastError } from '@/components/ui/toast'
 import { demoHousehold, emptyData, seedData } from '@/data/seed'
 import { syncAll, type SyncSummary } from '@/lib/banksync'
 import { isoDate, monthKey } from '@/lib/format'
@@ -53,8 +54,10 @@ interface State {
   setPalette: (v: boolean) => void
   finishOnboarding: (withExample: boolean, patch?: Partial<AppData['settings']>) => void
   resetData: (mode: 'example' | 'empty') => void
-  unlock: () => void
-  lock: () => void
+  /** Låser upp (main ber om Touch ID och skickar datan). */
+  unlock: () => Promise<'ok' | 'denied' | 'unavailable' | 'throttled'>
+  /** Låser: väntande ändringar sparas, sedan släpps datan ur minnet. */
+  lock: (reason?: 'user' | 'idle') => Promise<void>
   /** Låser de privata delarna. false om Touch ID inte går att använda (då går låset inte att öppna säkert). */
   lockPrivate: () => Promise<boolean>
   unlockPrivate: () => Promise<'ok' | 'denied' | 'unavailable'>
@@ -118,6 +121,84 @@ async function createDemo(): Promise<string> {
 }
 
 const clone = <T,>(x: T): T => structuredClone(x)
+
+type SetState = (p: Partial<State>) => void
+
+/** Tolkar sparad data och visar användaren. */
+function applyOpened(set: SetState, profiles: ProfileInfo[], profile: ProfileInfo | null, raw: string | null, privateLocked: boolean) {
+  let data: AppData | null = null
+  let onboarded = false
+  if (raw) {
+    try {
+      const p = JSON.parse(raw)
+      data = p.data
+      onboarded = !!p.onboarded
+      // Namnbyte: ”Holdingbolag” heter nu ”Eget företag”.
+      data?.privateAssets?.forEach((x) => {
+        if (x.name.startsWith('Holdingbolag')) x.name = x.name.replace(/^Holdingbolag/, 'Eget företag')
+      })
+    } catch {
+      /* trasig fil: börja om */
+    }
+  }
+  // Demoanvändare skapade före den gemensamma ekonomin får exempeldata för den också.
+  if (data && !data.household && profile?.demo) data.household = demoHousehold(data, data.seededAt)
+  const lastTx = data?.transactions.reduce((m, t) => (t.date > m ? t.date : m), '')
+  set({
+    profiles,
+    profile,
+    data,
+    onboarded,
+    undoStack: [],
+    syncing: null,
+    hide: !!data?.settings.hideOnStart,
+    // I webbläsarläget finns inget lås; i Mac-appen har main redan avgjort det.
+    locked: false,
+    privateLocked: window.saldo ? privateLocked : isPrivateLocked(profile?.id ?? ''),
+    // Senaste månaden med transaktioner (i början av en månad, eller med exempeldata, är innevarande månad ofta tom).
+    period: monthKey(lastTx || isoDate(new Date())),
+    lastSync: data?.accounts.find((a) => a.kind === 'bank')?.updatedAt.slice(11, 16) ?? nowTime()
+  })
+}
+
+/** Släpper all data ur minnet när appen låses. */
+function dropData(set: SetState) {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = null
+  pending = null
+  set({ locked: true, data: null, onboarded: false, undoStack: [], paletteOpen: false, syncing: null })
+}
+
+/** Det privata låset låg tidigare i localStorage: flytta det till main (som kräver Touch ID för att låsa upp). */
+async function migratePrivateLock(id: string, mainSays: boolean) {
+  if (!window.saldo || !isPrivateLocked(id)) return
+  if (!mainSays) {
+    const ok = await window.saldo.auth.lockPrivate().catch(() => false)
+    if (ok) useStore.setState({ privateLocked: true })
+  }
+  setPrivateLock(id, false)
+}
+
+/** Main låste (inaktivitet, skärmlås, viloläge) eller vägrade lätta på låset. */
+export function listenToMain() {
+  if (!window.saldo) return () => undefined
+  const offLock = window.saldo.auth.onLocked(async () => {
+    await flush()
+    dropData(useStore.setState)
+  })
+  const offPolicy = window.saldo.auth.onPolicyKept((p) => {
+    const lockAfter = p.lockAfterMin >= 60 ? '1 timme' : p.lockAfterMin >= 15 ? '15 minuter' : '5 minuter'
+    useStore.getState().update((d) => {
+      d.settings.touchId = p.requireAuth
+      d.settings.lockAfter = lockAfter
+    })
+    toastError('Touch ID krävs för att stänga av eller förlänga låset. Inställningen är oförändrad.')
+  })
+  return () => {
+    offLock()
+    offPolicy()
+  }
+}
 const nowTime = () => {
   const d = new Date()
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -165,40 +246,27 @@ export const useStore = create<State>((set, get) => ({
 
   openProfile: async (id) => {
     await flush()
-    const raw = await profileApi.open(id)
-    let data: AppData | null = null
-    let onboarded = false
-    if (raw) {
-      try {
-        const p = JSON.parse(raw)
-        data = p.data
-        onboarded = !!p.onboarded
-        // Namnbyte: ”Holdingbolag” heter nu ”Eget företag”.
-        data?.privateAssets?.forEach((x) => {
-          if (x.name.startsWith('Holdingbolag')) x.name = x.name.replace(/^Holdingbolag/, 'Eget företag')
-        })
-      } catch {
-        /* trasig fil: börja om */
-      }
+    let res: OpenResult
+    try {
+      res = await profileApi.open(id)
+    } catch {
+      toastError('Användaren kunde inte öppnas.')
+      return
     }
     const list = await profileApi.list()
-    // Demoanvändare skapade före den gemensamma ekonomin får exempeldata för den också.
-    if (data && !data.household && list.profiles.find((p) => p.id === id)?.demo) data.household = demoHousehold(data, data.seededAt)
-    const lastTx = data?.transactions.reduce((m, t) => (t.date > m ? t.date : m), '')
-    set({
-      profiles: list.profiles,
-      profile: list.profiles.find((p) => p.id === id) ?? null,
-      data,
-      onboarded,
-      undoStack: [],
-      syncing: null,
-      hide: !!data?.settings.hideOnStart,
-      locked: !!data?.settings.touchId && !!window.saldo && onboarded,
-      privateLocked: isPrivateLocked(id),
-      // Senaste månaden med transaktioner (i början av en månad, eller med exempeldata, är innevarande månad ofta tom).
-      period: monthKey(lastTx || isoDate(new Date())),
-      lastSync: data?.accounts.find((a) => a.kind === 'bank')?.updatedAt.slice(11, 16) ?? nowTime()
-    })
+    const profile = list.profiles.find((p) => p.id === id) ?? null
+    if (res.error) {
+      // Filen gick inte att läsa: visa felet och gå inte vidare till Kom igång (det skulle skriva över datan).
+      set({ profiles: list.profiles, profile: null, data: null, onboarded: false, locked: false })
+      toastError(res.message ?? 'Datan kunde inte läsas.')
+      return
+    }
+    if (res.locked) {
+      set({ profiles: list.profiles, profile, data: null, onboarded: false, undoStack: [], syncing: null, locked: true, privateLocked: res.privateLocked })
+      return
+    }
+    applyOpened(set, list.profiles, profile, res.data, res.privateLocked)
+    await migratePrivateLock(id, res.privateLocked)
   },
 
   createProfile: async (name) => {
@@ -219,13 +287,14 @@ export const useStore = create<State>((set, get) => ({
   },
 
   removeProfile: async (id) => {
+    // Main kan kräva Touch ID; misslyckas det kastas ett fel och inget ändras här.
+    const list = await profileApi.remove(id)
     if (get().profile?.id === id) {
       if (saveTimer) clearTimeout(saveTimer)
       pending = null
       set({ profile: null, data: null, onboarded: false, undoStack: [], locked: false })
     }
     setPrivateLock(id, false)
-    const list = await profileApi.remove(id)
     set({ profiles: list.profiles })
   },
 
@@ -278,14 +347,37 @@ export const useStore = create<State>((set, get) => ({
     persist(base, true)
   },
 
-  unlock: () => set({ locked: false }),
-  lock: () => set({ locked: true }),
+  unlock: async () => {
+    if (!window.saldo) {
+      set({ locked: false })
+      return 'ok'
+    }
+    const r = await window.saldo.auth.unlock()
+    if (!r.ok) return r.reason
+    if (r.error) {
+      toastError(r.message ?? 'Datan kunde inte läsas.')
+      set({ profile: null, data: null, locked: false })
+      return 'denied'
+    }
+    const list = await profileApi.list()
+    const id = get().profile?.id
+    applyOpened(set, list.profiles, list.profiles.find((p) => p.id === id) ?? get().profile, r.data, get().privateLocked)
+    if (id) await migratePrivateLock(id, get().privateLocked)
+    return 'ok'
+  },
+  lock: async (reason = 'user') => {
+    if (!get().profile || get().locked) return
+    await flush()
+    if (window.saldo && !(await window.saldo.auth.lock(reason).catch(() => false))) return
+    dropData(set)
+  },
 
   lockPrivate: async () => {
     const p = get().profile
     if (!p) return false
-    if (window.saldo && !(await window.saldo.canTouchId())) return false
-    setPrivateLock(p.id, true)
+    if (window.saldo) {
+      if (!(await window.saldo.auth.lockPrivate().catch(() => false))) return false
+    } else setPrivateLock(p.id, true)
     // Ångra-historiken gäller privata ändringar: den ska inte gå att använda medan det är låst.
     set({ privateLocked: true, undoStack: [], paletteOpen: false })
     return true
@@ -295,10 +387,9 @@ export const useStore = create<State>((set, get) => ({
     const p = get().profile
     if (!p) return 'denied'
     if (window.saldo) {
-      if (!(await window.saldo.canTouchId())) return 'unavailable'
-      if (!(await window.saldo.promptTouchId('låsa upp dina privata delar', true))) return 'denied'
-    }
-    setPrivateLock(p.id, false)
+      const r = await window.saldo.auth.unlockPrivate().catch(() => 'denied' as const)
+      if (r !== 'ok') return r
+    } else setPrivateLock(p.id, false)
     set({ privateLocked: false })
     return 'ok'
   },

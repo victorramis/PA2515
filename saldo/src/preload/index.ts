@@ -1,4 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
+
+/**
+ * Det enda gränssnittet får se av Electron: namngivna funktioner som var och en anropar en kanal.
+ * ipcRenderer, Node och Electron exponeras aldrig. Preloaden körs i sandlåda (sandbox: true).
+ * Main kontrollerar själv avsändare och argument för varje kanal.
+ */
 import type { SaldoBridge } from '../shared/bridge'
 
 const api: SaldoBridge = {
@@ -9,6 +15,22 @@ const api: SaldoBridge = {
     rename: (id, name) => ipcRenderer.invoke('profiles:rename', id, name),
     remove: (id) => ipcRenderer.invoke('profiles:delete', id),
     open: (id) => ipcRenderer.invoke('profiles:open', id)
+  },
+  auth: {
+    lock: (reason) => ipcRenderer.invoke('auth:lock', reason),
+    unlock: () => ipcRenderer.invoke('auth:unlock'),
+    lockPrivate: () => ipcRenderer.invoke('auth:private-lock'),
+    unlockPrivate: () => ipcRenderer.invoke('auth:private-unlock'),
+    onLocked: (cb) => {
+      const h = (_e: unknown, reason: string) => cb(String(reason))
+      ipcRenderer.on('auth:locked', h)
+      return () => ipcRenderer.removeListener('auth:locked', h)
+    },
+    onPolicyKept: (cb) => {
+      const h = (_e: unknown, p: { requireAuth: boolean; lockAfterMin: number }) => cb(p)
+      ipcRenderer.on('auth:policy-kept', h)
+      return () => ipcRenderer.removeListener('auth:policy-kept', h)
+    }
   },
   saveState: (json) => ipcRenderer.invoke('state:save', json),
   importKeyFile: () => ipcRenderer.invoke('key:import'),
@@ -41,7 +63,6 @@ const api: SaldoBridge = {
       return () => ipcRenderer.removeListener('claude:event', h)
     }
   },
-  promptTouchId: (reason, strict) => ipcRenderer.invoke('touchid:prompt', reason, !!strict),
   canTouchId: () => ipcRenderer.invoke('touchid:can'),
   saveFile: (name, content) => ipcRenderer.invoke('file:save', name, content),
   pickFile: (ext) => ipcRenderer.invoke('file:pick', ext),

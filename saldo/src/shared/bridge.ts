@@ -23,7 +23,21 @@ export interface ProfileInfo {
   demo?: boolean
   createdAt: string
   lastOpened?: string
+  /** Användaren skyddas med Touch ID. */
+  protected?: boolean
 }
+
+/** Resultatet när en användare öppnas eller låses upp. data är null om användaren är ny eller låst. */
+export interface OpenResult {
+  data: string | null
+  locked: boolean
+  privateLocked: boolean
+  /** Datafilen kunde inte läsas (unreadable) eller nyckelringen saknas (unavailable). Inget skrivs över. */
+  error?: 'unreadable' | 'unavailable'
+  message?: string
+}
+
+export type UnlockResult = ({ ok: true } & Pick<OpenResult, 'data' | 'error' | 'message'>) | { ok: false; reason: 'denied' | 'unavailable' | 'throttled' }
 
 export interface ProfileList {
   profiles: ProfileInfo[]
@@ -38,10 +52,22 @@ export interface SaldoBridge {
     create(name: string, demo?: boolean): Promise<ProfileInfo>
     rename(id: string, name: string): Promise<ProfileList>
     remove(id: string): Promise<ProfileList>
-    /** Gör användaren aktiv och returnerar dess sparade data (null om ny). */
-    open(id: string): Promise<string | null>
+    /** Gör användaren aktiv. Med Touch ID-lås returneras ingen data förrän auth.unlock() godkänts. */
+    open(id: string): Promise<OpenResult>
   }
-  /** Sparar den aktiva användarens data (krypterad med safeStorage när det finns). */
+  /** Låset avgörs i main-processen. */
+  auth: {
+    lock(reason?: 'user' | 'idle'): Promise<boolean>
+    /** Main ber om Touch ID och returnerar datan om det godkänns. */
+    unlock(): Promise<UnlockResult>
+    lockPrivate(): Promise<boolean>
+    unlockPrivate(): Promise<'ok' | 'denied' | 'unavailable'>
+    /** Main har låst (inaktivitet, skärmlås, viloläge): gränssnittet ska släppa datan. */
+    onLocked(cb: (reason: string) => void): () => void
+    /** Att stänga av eller förlänga låset nekades (Touch ID krävdes). */
+    onPolicyKept(cb: (p: { requireAuth: boolean; lockAfterMin: number }) => void): () => void
+  }
+  /** Sparar den aktiva användarens data (AES-256-GCM, nyckeln skyddas av macOS nyckelring). */
   saveState(json: string): Promise<void>
   /** Väljer och lagrar Enable Banking-nyckeln (.pem) i nyckelringen. */
   importKeyFile(): Promise<KeyFileInfo | null>
@@ -72,11 +98,6 @@ export interface SaldoBridge {
     abort(id: string): Promise<void>
     onEvent(cb: (ev: ClaudeEvent) => void): () => void
   }
-  /**
-   * Ber om Touch ID. Utan Touch ID (annan dator, locket stängt) godkänns det direkt, utom med strict:
-   * då nekas det, så att ett lås inte kan öppnas utan fingeravtryck.
-   */
-  promptTouchId(reason: string, strict?: boolean): Promise<boolean>
   /** Går Touch ID att använda just nu? */
   canTouchId(): Promise<boolean>
   saveFile(defaultName: string, content: string): Promise<string | null>
