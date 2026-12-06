@@ -84,8 +84,9 @@ registerEnableBanking(
   }
 )
 
-ipcMain.handle('touchid:prompt', async (_e, reason: string) => {
-  if (!isMac || !systemPreferences.canPromptTouchID()) return true
+ipcMain.handle('touchid:can', () => isMac && systemPreferences.canPromptTouchID())
+ipcMain.handle('touchid:prompt', async (_e, reason: string, strict?: boolean) => {
+  if (!isMac || !systemPreferences.canPromptTouchID()) return !strict
   try {
     await systemPreferences.promptTouchID(reason)
     return true

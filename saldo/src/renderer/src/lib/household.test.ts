@@ -4,32 +4,33 @@ import { catIndex } from './analytics'
 import { removeTransactions } from './actions'
 import { entries, incomeShares, newHousehold, removeEntries, settle, setEntrySplit, shareTx, type Entry, type Household } from './household'
 
-const hh = (over: Partial<Household> = {}): Household => ({ ...newHousehold({ myName: 'Victor', partnerName: 'Jenny', start: '2026-01-01', myIncome: 94620, partnerIncome: 54403, autoCats: [] }), ...over })
+const hh = (over: Partial<Household> = {}): Household => ({ ...newHousehold({ myName: 'Alex', partnerName: 'Kim', start: '2026-01-01', myIncome: 60000, partnerIncome: 40000, autoCats: [] }), ...over })
 const e = (amount: number, paidBy: Entry['paidBy'], split: Entry['split'] = 'inkomst', date = '2026-11-15'): Entry => ({ key: String(Math.random()), date, description: 'x', amount: -amount, paidBy, split, categoryId: null })
 
 describe('fördelning efter inkomst', () => {
   it('ny lön gäller från angivet datum', () => {
     const h = hh()
     h.incomes.push({ id: 'n', who: 'partner', from: '2026-06-15', amount: 60000 })
-    expect(incomeShares(h, '2026-06-14').partner).toBeCloseTo(54403 / (94620 + 54403), 6)
-    expect(incomeShares(h, '2026-06-15').partner).toBeCloseTo(60000 / (94620 + 60000), 6)
+    expect(incomeShares(h, '2026-06-14').partner).toBeCloseTo(0.4, 6)
+    expect(incomeShares(h, '2026-06-15').partner).toBeCloseTo(0.5, 6)
   })
 
-  it('räknar november 2026 som Excel-filen: 16 085 kr', () => {
-    // Boende 33 306 och mat 9 414,60 + 3 112 betalt av Victor, 1 018 betalt av Jenny.
-    const r = settle(hh(), [e(33306, 'me'), e(9414.6 + 3112, 'me'), e(1018, 'partner')])
-    expect(r.net).toBeCloseTo(16085.49, 1)
-    expect(r.total).toBeCloseTo(46850.6, 1)
+  it('räknar som Excel-formeln: boende och kort × sambons andel − sambons utlägg × din andel', () => {
+    // Boende 20 000 och kort 5 000 betalt av Alex, 1 000 betalt av Kim: 0,4 × 25 000 − 0,6 × 1 000.
+    const r = settle(hh(), [e(20000, 'me'), e(5000, 'me'), e(1000, 'partner')])
+    expect(r.net).toBeCloseTo(9400, 6)
+    expect(r.total).toBeCloseTo(26000, 6)
   })
 
-  it('räknar oktober med ”Jenny privat”: 20 289 kr', () => {
-    const r = settle(hh(), [e(31770, 'me'), e(11046.255 + 967, 'me'), e(824, 'partner'), e(3800, 'me'), e(3441.285, 'me', 'partner')])
-    expect(r.net).toBeCloseTo(20289.05, 1)
+  it('med sambons privata köp och en extraordinär kostnad 50/50', () => {
+    // Som ovan, plus 500 kr som Alex lagt ut åt Kim och en soffa för 3 000 kr delad lika.
+    const r = settle(hh(), [e(20000, 'me'), e(5000, 'me'), e(1000, 'partner'), e(500, 'me', 'partner'), e(3000, 'me', 'lika')])
+    expect(r.net).toBeCloseTo(9400 + 500 + 1500, 6)
   })
 
   it('50/50 och ”bara jag” betalt av sambon', () => {
     const r = settle(hh(), [e(1000, 'me', 'lika'), e(400, 'partner', 'me')])
-    // Jenny bär 500 av Victors köp, Victor bär hela 400 som Jenny betalade.
+    // Kim bär 500 av Alex köp, Alex bär hela 400 som Kim betalade.
     expect(r.net).toBeCloseTo(100, 6)
   })
 })

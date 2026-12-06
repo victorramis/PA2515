@@ -10,6 +10,7 @@ import { cap, formatPct, isoDate, monthKey, monthLabel, parseAmount, shiftMonth 
 import { useCats, useMoney } from '@/lib/hooks'
 import { entries, entryShare, flowText, monthRatios, newHousehold, removeEntries, setEntrySplit, settle, splitLabel, whoName, type Entry, type Household, type Split, type Who } from '@/lib/household'
 import { uid } from '@/lib/utils'
+import { ExcelImportDialog, PickExcelButton, type PendingExcel } from '@/pages/GemensamtExcel'
 import { CategorySelect } from '@/pages/Transaktioner'
 import { useData, useStore } from '@/store'
 
@@ -86,10 +87,10 @@ function Avrakning({ h }: { h: Household }) {
           <div className="text-label text-text2">Att betala för {monthLabel(period, 'name')}</div>
           <div className="num mt-0.5 text-[24px] font-semibold leading-tight" style={{ color: Math.abs(s.net) < 0.5 ? 'var(--text)' : 'var(--accent)' }}>{headline}</div>
           <div className="mt-1.5 text-[12.5px] text-text2">
-            {status === 'done' && <span className="chip border-transparent bg-pos-soft text-pos">Betald {st!.date}</span>}
+            {status === 'done' && <span className="chip border-transparent bg-pos-soft text-pos">{st!.via === 'excel' ? 'Avräknad i Excel' : `Betald ${st!.date}`}</span>}
             {status === 'changed' && (
               <span className="chip h-auto whitespace-normal border-transparent bg-warn-soft py-0.5 text-warn">
-                Betald {st!.date}: {flowText(h, st!.amount, kr)}. Kostnaderna har ändrats sedan dess – kvar att reglera: {flowText(h, s.net - st!.amount, kr)}
+                {st!.via === 'excel' ? 'Avräknad i Excel' : `Betald ${st!.date}`}: {flowText(h, st!.amount, kr)}. Kostnaderna har ändrats sedan dess – kvar att reglera: {flowText(h, s.net - st!.amount, kr)}
               </span>
             )}
             {status === 'open' && `${s.count} gemensamma kostnader · ${kr(s.total)} totalt`}
@@ -274,15 +275,16 @@ function Avrakning({ h }: { h: Household }) {
 
 function Row({ h, e }: { h: Household; e: Entry }) {
   const update = useStore((s) => s.update)
+  const privateLocked = useStore((s) => s.privateLocked)
   const { kr } = useMoney()
   const c = useCats()
   const share = entryShare(h, e)
-  const src = e.txId ? (e.auto ? 'Ditt konto · via kategori' : 'Ditt konto') : e.importId ? 'Importerad' : 'Manuell'
+  const src = e.txId ? (e.auto ? 'Ditt konto · via kategori' : 'Ditt konto') : e.importId ? (h.imports.find((i) => i.id === e.importId)?.source === 'excel' ? 'Excel' : 'Importerad') : 'Manuell'
   return (
     <div role="row" className="grid items-center border-b border-line" style={{ gridTemplateColumns: GRID, minHeight: 40 }}>
       <div role="cell" className="num whitespace-nowrap pl-4 text-text2">{e.date}</div>
       <div role="cell" className="min-w-0 px-3 py-1">
-        {e.txId ? (
+        {e.txId && !privateLocked ? (
           <Link to={`/transaktioner?tx=${e.txId}`} className="block truncate font-medium text-text no-underline hover:underline" title="Öppna bland dina transaktioner">
             {e.description}
           </Link>
@@ -415,6 +417,7 @@ function Setup() {
   const [theirs, setTheirs] = useState('')
   const [start, setStart] = useState(`${monthKey(today)}-01`)
   const [cats, setCats] = useState<string[]>(() => ['boende', 'liv'].filter((id) => c.byId.has(id)))
+  const [excel, setExcel] = useState<PendingExcel | null>(null)
   const a = parseAmount(mine)
   const b = parseAmount(theirs)
   const ok = myName.trim() && partnerName.trim() && a !== null && a > 0 && b !== null && b > 0 && !!start
@@ -466,6 +469,14 @@ function Setup() {
           </div>
         </form>
       </Card>
+      <Card className="mt-4 flex items-center gap-4 px-6 py-4" aria-label="Läs in från Excel">
+        <div className="flex-1">
+          <div className="font-semibold">Har ni skött det i Excel?</div>
+          <div className="text-[12.5px] text-text2">Läs in ert underlag med översiktsblad och månadsblad. Namn, inkomster och varje månads kostnader hämtas därifrån, och era tidigare månader hamnar i avräkningen. Dina privata transaktioner påverkas inte.</div>
+        </div>
+        <PickExcelButton onPicked={setExcel}>Läs in Excel-underlag…</PickExcelButton>
+      </Card>
+      {excel && <ExcelImportDialog pending={excel} autoCats={cats} onClose={() => setExcel(null)} />}
     </div>
   )
 }

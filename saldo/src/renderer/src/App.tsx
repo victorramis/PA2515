@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
-import { HashRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { LockScreen } from '@/components/layout/LockScreen'
+import { isSharedPath, PrivateLocked, usePrivateLock } from '@/components/layout/PrivateLock'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { reportSync, toastOk } from '@/components/ui/toast'
 import { isDark, useStore } from '@/store'
@@ -30,6 +31,10 @@ function Shell() {
   const touchId = useStore((s) => s.data?.settings.touchId)
   const lockAfter = useStore((s) => s.data?.settings.lockAfter ?? '5 minuter')
   const lock = useStore((s) => s.lock)
+  const loc = useLocation()
+  const privateLocked = useStore((s) => s.privateLocked)
+  const hasHousehold = useStore((s) => !!s.data?.household)
+  const priv = usePrivateLock()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -55,11 +60,14 @@ function Shell() {
       } else if (k === 'n' && e.shiftKey) {
         e.preventDefault()
         nav('/kategorier?ny=1')
+      } else if (k === 'l' && !e.shiftKey) {
+        e.preventDefault()
+        if (!useStore.getState().privateLocked) priv.lock()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [nav, setPalette, toggleHide, undo])
+  }, [nav, setPalette, toggleHide, undo, priv])
 
   // Automatisk banksynk medan appen är öppen (bara riktiga kopplingar via Enable Banking).
   const syncEvery = useStore((s) => s.data?.settings.syncEvery)
@@ -99,7 +107,7 @@ function Shell() {
     <div className="flex h-full min-w-[1200px] overflow-hidden bg-bg">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Outlet />
+        {privateLocked && !isSharedPath(loc.pathname, hasHousehold) ? <PrivateLocked /> : <Outlet />}
       </div>
       <CommandPalette />
     </div>

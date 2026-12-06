@@ -45,9 +45,12 @@ export interface HouseholdImport {
   id: string
   fileName: string
   at: string
-  paidBy: Who
+  /** Saknas för ett Excel-underlag, där båda har betalat. */
+  paidBy?: Who
   itemIds: string[]
   duplicates: number
+  /** excel: ett tidigare underlag för den gemensamma ekonomin (månadsöversikt), inte ett kontoutdrag. */
+  source?: 'excel'
 }
 
 export interface Household {
@@ -66,7 +69,7 @@ export interface Household {
   links: Record<string, { on?: boolean; split?: Split }>
   imports: HouseholdImport[]
   /** Avräknade månader: belopp som sambon betalade dig (negativt = du betalade sambon). */
-  settled: Record<string, { amount: number; date: string }>
+  settled: Record<string, { amount: number; date: string; via?: 'excel' }>
 }
 
 export function newHousehold(o: { myName: string; partnerName: string; start: string; myIncome: number; partnerIncome: number; autoCats: string[] }): Household {

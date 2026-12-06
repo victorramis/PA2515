@@ -62,7 +62,13 @@ export interface SaldoBridge {
     transactions(appId: string, uid: string, dateFrom: string, longest: boolean): Promise<EbResult<EbTransaction[]>>
     deleteSession(appId: string, sessionId: string): Promise<EbResult<unknown>>
   }
-  promptTouchId(reason: string): Promise<boolean>
+  /**
+   * Ber om Touch ID. Utan Touch ID (annan dator, locket stängt) godkänns det direkt, utom med strict:
+   * då nekas det, så att ett lås inte kan öppnas utan fingeravtryck.
+   */
+  promptTouchId(reason: string, strict?: boolean): Promise<boolean>
+  /** Går Touch ID att använda just nu? */
+  canTouchId(): Promise<boolean>
   saveFile(defaultName: string, content: string): Promise<string | null>
   pickFile(extensions: string[]): Promise<PickedFile | null>
   systemTheme(): Promise<'light' | 'dark'>

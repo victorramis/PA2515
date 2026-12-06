@@ -29,7 +29,8 @@ const api: SaldoBridge = {
     transactions: (appId, uid, dateFrom, longest) => ipcRenderer.invoke('eb:transactions', appId, uid, dateFrom, longest),
     deleteSession: (appId, sessionId) => ipcRenderer.invoke('eb:delete-session', appId, sessionId)
   },
-  promptTouchId: (reason) => ipcRenderer.invoke('touchid:prompt', reason),
+  promptTouchId: (reason, strict) => ipcRenderer.invoke('touchid:prompt', reason, !!strict),
+  canTouchId: () => ipcRenderer.invoke('touchid:can'),
   saveFile: (name, content) => ipcRenderer.invoke('file:save', name, content),
   pickFile: (ext) => ipcRenderer.invoke('file:pick', ext),
   systemTheme: () => ipcRenderer.invoke('theme:system'),

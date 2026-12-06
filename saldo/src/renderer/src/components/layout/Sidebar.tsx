@@ -1,5 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom'
+import { usePrivateLock } from '@/components/layout/PrivateLock'
 import { Icon, type IconName } from '@/components/ui/icon'
+import { toastOk } from '@/components/ui/toast'
 import { needsReview } from '@/lib/categorize'
 import { useStore } from '@/store'
 import { initials } from '@/lib/profiles'
@@ -12,7 +14,7 @@ interface Item {
   match?: (p: string) => boolean
 }
 
-function NavItem({ it }: { it: Item }) {
+function NavItem({ it, locked = false }: { it: Item; locked?: boolean }) {
   const loc = useLocation()
   const on = it.match ? it.match(loc.pathname) : loc.pathname === it.to
   return (
@@ -20,11 +22,15 @@ function NavItem({ it }: { it: Item }) {
       to={it.to}
       aria-current={on ? 'page' : undefined}
       className="flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] no-underline"
-      style={{ background: on ? 'var(--accentSoft)' : 'transparent', color: on ? 'var(--accent)' : 'var(--text)', fontWeight: on ? 600 : 400 }}
+      style={{ background: on ? 'var(--accentSoft)' : 'transparent', color: on ? 'var(--accent)' : locked ? 'var(--text3)' : 'var(--text)', fontWeight: on ? 600 : 400 }}
     >
       <Icon name={it.icon} />
       <span className="flex-1">{it.label}</span>
-      {!!it.badge && (
+      {locked ? (
+        <span aria-label="låst" className="flex text-text3">
+          <Icon name="lock" size={12} />
+        </span>
+      ) : !!it.badge && (
         <span className="num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-text">{it.badge}</span>
       )}
     </NavLink>
@@ -41,8 +47,28 @@ export function Logo({ size = 26 }: { size?: number }) {
   )
 }
 
+/** Låser de privata delarna (allt utom Gemensamt), eller låser upp dem med Touch ID. */
+function PrivateLockButton() {
+  const locked = useStore((s) => s.privateLocked)
+  const { lock, unlock } = usePrivateLock()
+  return (
+    <button
+      type="button"
+      onClick={() => (locked ? unlock().then((r) => r === 'ok' && toastOk('De privata delarna är upplåsta')) : lock())}
+      title={locked ? 'Lås upp med Touch ID' : 'Lås allt utom den gemensamma ekonomin. Touch ID krävs för att öppna igen.'}
+      className="flex h-[30px] w-full cursor-pointer items-center gap-2.5 rounded-md border-0 px-2.5 text-left text-[13px] hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)]"
+      style={{ background: locked ? 'var(--accentSoft)' : undefined, color: locked ? 'var(--accent)' : 'var(--text)', fontWeight: locked ? 600 : 400 }}
+    >
+      <Icon name={locked ? 'fingerprint' : 'lock'} />
+      <span className="flex-1">{locked ? 'Lås upp privata delar' : 'Lås privata delar'}</span>
+    </button>
+  )
+}
+
 export function Sidebar() {
   const queue = useStore((s) => s.data?.transactions.filter(needsReview).length ?? 0)
+  const privateLocked = useStore((s) => s.privateLocked)
+  const hasHousehold = useStore((s) => !!s.data?.household)
   const profile = useStore((s) => s.profile)
   const switchUser = useStore((s) => s.switchUser)
   const main: Item[] = [
@@ -90,19 +116,20 @@ export function Sidebar() {
       </button>
       <div className="flex flex-1 flex-col gap-px overflow-auto px-2.5">
         {main.map((it) => (
-          <NavItem key={it.to} it={it} />
+          <NavItem key={it.to} it={it} locked={privateLocked && !(it.to === '/import' && hasHousehold)} />
         ))}
         <div className="px-2.5 pb-1.5 pt-4 text-[11px] font-semibold tracking-[.02em] text-text3">Pension</div>
         {pension.map((it) => (
-          <NavItem key={it.to} it={it} />
+          <NavItem key={it.to} it={it} locked={privateLocked} />
         ))}
         <div className="px-2.5 pb-1.5 pt-4 text-[11px] font-semibold tracking-[.02em] text-text3">Gemensamt</div>
         {shared.map((it) => (
           <NavItem key={it.to} it={it} />
         ))}
       </div>
-      <div className="border-t border-line p-2.5">
-        <NavItem it={{ to: '/installningar', label: 'Inställningar', icon: 'gear' }} />
+      <div className="flex flex-col gap-px border-t border-line p-2.5">
+        <PrivateLockButton />
+        <NavItem it={{ to: '/installningar', label: 'Inställningar', icon: 'gear' }} locked={privateLocked} />
       </div>
     </nav>
   )

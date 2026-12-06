@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { usePrivateLock } from '@/components/layout/PrivateLock'
 import { Topbar } from '@/components/layout/Topbar'
 import { Dialog } from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
@@ -39,6 +40,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function Installningar() {
   const d = useData()
+  const priv = usePrivateLock()
   const update = useStore((s) => s.update)
   const theme = useStore((s) => s.theme)
   const setTheme = useStore((s) => s.setTheme)
@@ -310,6 +312,12 @@ export function Installningar() {
             <Row>
               <Label id="sw-touch" title="Lås med Touch ID" sub="Krävs när appen öppnas och efter inaktivitet" />
               <Switch checked={s.touchId} onChange={(v) => set({ touchId: v })} labelledBy="sw-touch" />
+            </Row>
+            <Row>
+              <Label title="Lås privata delar" sub="Bara den gemensamma ekonomin visas tills du låser upp med Touch ID. Kortkommando ⌘L." />
+              <Button onClick={() => priv.lock()}>
+                <Icon name="lock" size={14} /> Lås nu
+              </Button>
             </Row>
             <Row>
               <Label id="sw-hide" title="Dölj belopp vid start" sub="Bra när du delar skärmen" />

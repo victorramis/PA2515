@@ -7,7 +7,7 @@ export function Topbar({ title, showPeriod = false }: { title: string; showPerio
   const { period, setPeriod, hide, toggleHide, setPalette, syncing, lastSync, sync, setTheme } = useStore()
   const dark = useStore(isDark)
   const max = monthKey(isoDate(new Date()))
-  const hasBank = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank'))
+  const hasBank = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank') && !s.privateLocked)
   const expired = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank' && a.consentUntil && a.consentUntil < isoDate(new Date())))
   return (
     <header className="drag relative flex h-[52px] flex-none items-center gap-2.5 border-b border-line bg-surface pl-6 pr-5">

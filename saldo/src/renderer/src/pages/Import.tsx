@@ -11,11 +11,13 @@ import { autoCategorize, needsReview } from '@/lib/categorize'
 import { formatNumber, isoDate, isoDateTime } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { entries, entriesAsTx, SHARED_ACCOUNT, whoName, type Who } from '@/lib/household'
+import { isHouseholdWorkbook, parseHouseholdWorkbook } from '@/lib/household-excel'
 import { buildPreview, detect, mappingFromColumns, matchProfile, parseFile, profileMapping, ROLES, type ColumnGuess, type ColumnRole, type ParsedFile } from '@/lib/importer'
 import { openingFrom, parsePdfStatement, type PdfStatement } from '@/lib/pdf-statement'
 import type { ImportProfile, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
+import { ExcelImportDialog, type PendingExcel } from '@/pages/GemensamtExcel'
 
 type Target = 'private' | 'shared'
 type Stage = { s: 'drop' } | { s: 'error'; name: string; msg: string } | { s: 'preview' } | { s: 'done'; importId: string }
@@ -43,10 +45,15 @@ export function Import() {
   const presetAccount = useRef<string | null>(null)
   const c = useCats()
   const hh = d.household
-  const [target, setTarget] = useState<Target>(hh && sp.get('till') === 'gemensamt' ? 'shared' : 'private')
+  // Med låsta privata delar går det bara att läsa in till den gemensamma ekonomin.
+  const privateLocked = useStore((s) => s.privateLocked)
+  const profiles = privateLocked ? d.profiles.filter((p) => p.sharedPayer) : d.profiles
+  const [target, setTarget] = useState<Target>(hh && (privateLocked || sp.get('till') === 'gemensamt') ? 'shared' : 'private')
   const [payer, setPayer] = useState<Who>('partner')
   // Gemensamt: vilka rader (index i filen) som ska med.
   const [picked, setPicked] = useState<Set<number>>(new Set())
+  // Ett Excel-underlag för gemensam ekonomi (översiktsblad + månadsblad), inte ett kontoutdrag.
+  const [excel, setExcel] = useState<PendingExcel | null>(null)
 
   useEffect(() => {
     if (sp.get('konto') || sp.get('till')) {
@@ -59,6 +66,10 @@ export function Import() {
     try {
       let p: ParsedFile
       let st: PdfStatement | null = null
+      if (/\.xlsx?$/i.test(name) && isHouseholdWorkbook(data)) {
+        setExcel({ fileName: name, x: parseHouseholdWorkbook(data) })
+        return
+      }
       if (/\.pdf$/i.test(name)) {
         setReading(name)
         st = await parsePdfStatement(name, data).finally(() => setReading(null))
@@ -68,7 +79,7 @@ export function Import() {
       const det = detect(p)
       // PDF-utdrag har samma rubriker hos alla banker: matcha på kontonumret i stället.
       const pdfAcct = st?.accountNo ? d.accounts.find((a) => a.meta.includes(st!.accountNo!)) : undefined
-      const prof = st ? (pdfAcct ? d.profiles.find((x) => x.format === 'pdf' && x.accountId === pdfAcct.id) ?? null : null) : matchProfile(p, d.profiles)
+      const prof = st ? (pdfAcct && !privateLocked ? d.profiles.find((x) => x.format === 'pdf' && x.accountId === pdfAcct.id) ?? null : null) : matchProfile(p, profiles)
       setPdf(st)
       let c = det.columns
       if (prof) {
@@ -87,7 +98,7 @@ export function Import() {
       setSignReason(prof ? `Profilen ”${prof.name}” säger att köp är ${prof.signPlus ? 'plus' : 'minus'}. ${det.signReason}` : det.signReason)
       setAccountId(presetAccount.current ?? (prof?.sharedPayer ? null : prof?.accountId) ?? pdfAcct?.id ?? '__new')
       // En profil för den gemensamma ekonomin (t.ex. sambons kort) väljer gemensamt och vem som betalat.
-      if (hh && (target === 'shared' || prof?.sharedPayer)) {
+      if (hh && (privateLocked || target === 'shared' || prof?.sharedPayer)) {
         setTarget('shared')
         setPayer(prof?.sharedPayer ?? 'partner')
       } else setTarget('private')
@@ -147,7 +158,8 @@ export function Import() {
         g.imports.push({ id: importId, fileName: file.fileName, at: isoDateTime(new Date()), paidBy: payer, itemIds: ids, duplicates: preview.dupCount })
         if (saveProfile) {
           const headerMatch = [mapping.date, mapping.description, mapping.amount].map((i) => file.headers[i])
-          const existing = profile ? x.profiles.find((p) => p.id === profile.id) : null
+          // En privat profil (ett av dina konton) blir aldrig en gemensam, och tvärtom.
+          const existing = profile ? x.profiles.find((p) => p.id === profile.id && p.sharedPayer) : null
           const next: ImportProfile = { id: existing?.id ?? uid('p'), name: existing?.name ?? `${whoName(g, payer)} · ${file.fileName.replace(/\.[^.]+$/, '')}`, format: file.kind, delimiter: file.delimiter, signPlus, accountId: '', headerMatch, mapping, lastUsed: isoDate(new Date()), lastRows: ids.length, sharedPayer: payer }
           if (existing) Object.assign(existing, next)
           else x.profiles.push(next)
@@ -179,7 +191,7 @@ export function Import() {
       ac.updatedAt = `${isoDate(new Date())}T${new Date().toTimeString().slice(0, 5)}`
       if (saveProfile) {
         const headerMatch = [mapping.date, mapping.description, mapping.amount].map((i) => file.headers[i])
-        const existing = profile ? x.profiles.find((p) => p.id === profile.id) : null
+        const existing = profile ? x.profiles.find((p) => p.id === profile.id && !p.sharedPayer) : null
         const next: ImportProfile = { id: existing?.id ?? uid('p'), name: existing?.name ?? (ac.name.startsWith('American Express') ? 'Amex' : ac.name), format: file.kind, delimiter: file.delimiter, signPlus, accountId: acct, headerMatch, mapping, lastUsed: isoDate(new Date()), lastRows: ids.length, sharedPayer: undefined }
         if (existing) Object.assign(existing, next)
         else x.profiles.push(next)
@@ -200,8 +212,8 @@ export function Import() {
   const srec = stage.s === 'done' ? hh?.imports.find((i) => i.id === stage.importId) ?? null : null
   const sdel = undoId ? hh?.imports.find((i) => i.id === undoId) ?? null : null
   const history = [
-    ...d.imports.map((i) => ({ id: i.id, fileName: i.fileName, at: i.at, n: i.txIds.length, where: d.accounts.find((a) => a.id === i.accountId)?.name ?? 'Borttaget konto' })),
-    ...(hh?.imports ?? []).map((i) => ({ id: i.id, fileName: i.fileName, at: i.at, n: i.itemIds.length, where: `Gemensamt · betalat av ${whoName(hh!, i.paidBy)}` }))
+    ...(privateLocked ? [] : d.imports).map((i) => ({ id: i.id, fileName: i.fileName, at: i.at, n: i.txIds.length, where: d.accounts.find((a) => a.id === i.accountId)?.name ?? 'Borttaget konto' })),
+    ...(hh?.imports ?? []).map((i) => ({ id: i.id, fileName: i.fileName, at: i.at, n: i.itemIds.length, where: i.paidBy ? `Gemensamt · betalat av ${whoName(hh!, i.paidBy)}` : 'Gemensamt · Excel-underlag' }))
   ].sort((a, b) => (a.at < b.at ? 1 : -1))
   const del = undoId ? d.imports.find((i) => i.id === undoId) ?? null : null
   const delTx = del ? d.transactions.filter((t) => del.txIds.includes(t.id)) : []
@@ -240,9 +252,9 @@ export function Import() {
               <div className="flex items-center gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2.5 text-[12.5px]">
                 <Icon name="people" size={16} />
                 <span className="flex-1">
-                  <strong className="font-semibold">Läser in till den gemensamma ekonomin.</strong> Du väljer vem som betalat och vilka rader som är gemensamma innan något läses in. Inget hamnar bland dina privata transaktioner.
+                  <strong className="font-semibold">Läser in till den gemensamma ekonomin.</strong> Du väljer vem som betalat och vilka rader som är gemensamma innan något läses in. Inget hamnar bland dina privata transaktioner. Ett Excel-underlag med översiktsblad och månadsblad känns igen och läses in månad för månad.
                 </span>
-                <Button onClick={() => setTarget('private')}>Till min ekonomi i stället</Button>
+                {!privateLocked && <Button onClick={() => setTarget('private')}>Till min ekonomi i stället</Button>}
               </div>
             )}
             <button
@@ -259,7 +271,7 @@ export function Import() {
                 eller <span className="text-accent">välj fil</span> · .csv, .xlsx, .xls, .pdf (kontoutdrag)
               </span>
             </button>
-            <div className="card flex items-center gap-3.5 px-4 py-3.5">
+            {!privateLocked && <div className="card flex items-center gap-3.5 px-4 py-3.5">
               <div className="flex-1">
                 <div className="font-semibold">Utan bankkoppling?</div>
                 <div className="text-[12.5px] text-text2">Exportera kontoutdrag som CSV, Excel eller PDF från internetbanken och ladda upp dem här. Nya konton skapas direkt från filen, dubbletter hoppas över.</div>
@@ -272,7 +284,7 @@ export function Import() {
               >
                 Prova med exempelfil
               </Button>
-            </div>
+            </div>}
             {history.length > 0 && (
               <section aria-label="Tidigare importer">
                 <h2 className="mb-2 mt-0 text-[13px] font-semibold">Tidigare importer</h2>
@@ -296,7 +308,7 @@ export function Import() {
             <section aria-label="Sparade importprofiler">
               <h2 className="mb-2 mt-0 text-[13px] font-semibold">Sparade importprofiler</h2>
               <div className="grid grid-cols-3 gap-3">
-                {d.profiles.map((p) => (
+                {profiles.map((p) => (
                   <div key={p.id} className="card px-4 py-3.5">
                     <div className="flex items-center">
                       <div className="flex-1 font-semibold">{p.name}</div>
@@ -364,7 +376,7 @@ export function Import() {
                 <Button onClick={reset}>Byt fil</Button>
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-                {hh && (
+                {hh && !privateLocked && (
                   <div className="flex items-center gap-2 text-[12.5px] text-text2">
                     Läs in till
                     <Segmented label="Läs in till" value={target} onChange={setTarget} options={[{ value: 'private', label: 'Min ekonomi' }, { value: 'shared', label: 'Gemensam ekonomi' }]} />
@@ -376,7 +388,7 @@ export function Import() {
                     className="f"
                     value={profile?.id ?? ''}
                     onChange={(e) => {
-                      const p = d.profiles.find((x) => x.id === e.target.value) ?? null
+                      const p = profiles.find((x) => x.id === e.target.value) ?? null
                       setProfile(p)
                       if (p) {
                         setSignPlus(p.signPlus)
@@ -390,7 +402,7 @@ export function Import() {
                       }
                     }}
                   >
-                    {d.profiles.map((p) => (
+                    {profiles.map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                     <option value="">Ingen profil</option>
@@ -585,7 +597,7 @@ export function Import() {
               <div>
                 <h2 className="m-0 text-[18px] font-semibold">{srec.itemIds.length} gemensamma kostnader inlästa</h2>
                 <div className="num text-[12.5px] text-text2">
-                  Betalat av {whoName(hh, srec.paidBy)} · {srec.at.replace('T', ' ')} · syns bara i den gemensamma ekonomin
+                  {srec.paidBy ? `Betalat av ${whoName(hh, srec.paidBy)}` : 'Excel-underlag'} · {srec.at.replace('T', ' ')} · syns bara i den gemensamma ekonomin
                 </div>
               </div>
             </div>
@@ -648,6 +660,7 @@ export function Import() {
         )}
       </main>
 
+      {excel && <ExcelImportDialog pending={excel} autoCats={hh ? undefined : ['boende', 'liv'].filter((id) => c.byId.has(id))} onClose={() => setExcel(null)} />}
       <Dialog open={!!sdel} onClose={() => setUndoId(null)} title={`Ta bort importen av ${sdel?.fileName}?`}>
         {sdel && (
           <>

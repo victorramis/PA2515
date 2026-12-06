@@ -3,9 +3,9 @@ import { Logo } from '@/components/layout/Sidebar'
 import { Dialog } from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/primitives'
-import { toastOk } from '@/components/ui/toast'
+import { toastError, toastOk } from '@/components/ui/toast'
 import { initials } from '@/lib/profiles'
-import { isDark, useStore } from '@/store'
+import { isDark, isPrivateLocked, useStore } from '@/store'
 import type { ProfileInfo } from '../../../shared/bridge'
 
 /** Startskärm: välj användare, lägg till eller ta bort. Ingen extra inloggning. */
@@ -141,6 +141,11 @@ export function ValjAnvandare() {
                 variant="danger"
                 onClick={async () => {
                   const n = remove.name
+                  // Har användaren låst sina privata delar krävs Touch ID även för att ta bort dem.
+                  if (isPrivateLocked(remove.id) && window.saldo && !(await window.saldo.promptTouchId(`ta bort ${n}`, true))) {
+                    toastError(`${n}s privata delar är låsta. Touch ID krävs för att ta bort användaren.`)
+                    return
+                  }
                   await removeProfile(remove.id)
                   setRemove(null)
                   if (useStore.getState().profiles.length === 0) {

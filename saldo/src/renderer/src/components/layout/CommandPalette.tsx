@@ -2,11 +2,12 @@ import { Command } from 'cmdk'
 import * as D from '@radix-ui/react-dialog'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { usePrivateLock } from '@/components/layout/PrivateLock'
 import { Icon } from '@/components/ui/icon'
 import { CategoryChip } from '@/components/ui/category-chip'
 import { useMoney } from '@/lib/hooks'
 import { useStore } from '@/store'
-import { reportSync } from '@/components/ui/toast'
+import { reportSync, toastOk } from '@/components/ui/toast'
 
 export function CommandPalette() {
   const open = useStore((s) => s.paletteOpen)
@@ -14,6 +15,8 @@ export function CommandPalette() {
   const data = useStore((s) => s.data)
   const toggleHide = useStore((s) => s.toggleHide)
   const sync = useStore((s) => s.sync)
+  const privateLocked = useStore((s) => s.privateLocked)
+  const priv = usePrivateLock()
   const nav = useNavigate()
   const { kr } = useMoney()
   const [q, setQ] = useState('')
@@ -22,31 +25,37 @@ export function CommandPalette() {
     setQ('')
     nav(to)
   }
-  const cmds: { label: string; key: string; run: () => void }[] = [
+  // shared: går att använda när de privata delarna är låsta.
+  const all: { label: string; key: string; run: () => void; shared?: boolean }[] = [
+    privateLocked
+      ? { label: 'Lås upp privata delar', key: '', shared: true, run: () => (setOpen(false), priv.unlock().then((r) => r === 'ok' && toastOk('De privata delarna är upplåsta'))) }
+      : { label: 'Lås privata delar', key: '', run: () => (setOpen(false), priv.lock()) },
     { label: 'Gå till Översikt', key: 'G Ö', run: () => go('/') },
     { label: 'Gå till Transaktioner', key: 'G T', run: () => go('/transaktioner') },
     { label: 'Granska okategoriserade', key: 'G G', run: () => go('/granska') },
     { label: 'Importera fil…', key: '⌘I', run: () => go('/import') },
     { label: 'Hämta från minPension', key: '', run: () => go('/pension/hamta') },
     { label: 'Planera pension', key: 'G P', run: () => go('/pension/planera') },
-    { label: 'Gemensam ekonomi: avräkning', key: '', run: () => go('/gemensamt') },
-    { label: 'Gemensam ekonomi: inkomster och fördelning', key: '', run: () => go('/gemensamt/fordelning') },
+    { label: 'Gemensam ekonomi: avräkning', key: '', shared: true, run: () => go('/gemensamt') },
+    { label: 'Gemensam ekonomi: inkomster och fördelning', key: '', shared: true, run: () => go('/gemensamt/fordelning') },
+    { label: 'Gemensam ekonomi: importera fil', key: '', shared: true, run: () => go('/import?till=gemensamt') },
     { label: 'Ny kategori', key: '⌘⇧N', run: () => go('/kategorier?ny=1') },
     { label: 'Förnya bankkoppling', key: '', run: () => go('/konton') },
     { label: 'Synka banker nu', key: '', run: () => (setOpen(false), sync().then(reportSync)) },
-    { label: 'Dölj eller visa belopp', key: '⌘⇧H', run: () => (setOpen(false), toggleHide()) },
+    { label: 'Dölj eller visa belopp', key: '⌘⇧H', shared: true, run: () => (setOpen(false), toggleHide()) },
     { label: 'Inställningar', key: '⌘,', run: () => go('/installningar') },
-    { label: 'Byt användare', key: '', run: () => (setOpen(false), useStore.getState().switchUser()) },
+    { label: 'Byt användare', key: '', shared: true, run: () => (setOpen(false), useStore.getState().switchUser()) },
     { label: 'Öppna demoanvändaren', key: '', run: () => (setOpen(false), useStore.getState().openDemo()) }
   ]
+  const cmds = privateLocked ? all.filter((c) => c.shared) : all
   const hits = useMemo(() => {
     const s = q.trim().toLowerCase()
-    if (s.length < 2 || !data) return []
+    if (s.length < 2 || !data || privateLocked) return []
     const num = s.replace(/[\s ]/g, '').replace(',', '.')
     return data.transactions
       .filter((t) => t.description.toLowerCase().includes(s) || (/^\d/.test(num) && Math.abs(t.amount).toFixed(2).startsWith(num)))
       .slice(0, 6)
-  }, [q, data])
+  }, [q, data, privateLocked])
   return (
     <D.Root open={open} onOpenChange={(o) => (setOpen(o), o || setQ(''))}>
       <D.Portal>
@@ -56,7 +65,7 @@ export function CommandPalette() {
           <Command label="Kommandopalett" shouldFilter={true} loop>
             <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
               <Icon name="search" size={15} stroke={2} />
-              <Command.Input value={q} onValueChange={setQ} autoFocus placeholder="Skriv ett kommando, en handlare eller ett belopp" className="flex-1 border-0 bg-transparent text-[14px] text-text outline-none" />
+              <Command.Input value={q} onValueChange={setQ} autoFocus placeholder={privateLocked ? 'Skriv ett kommando' : 'Skriv ett kommando, en handlare eller ett belopp'} className="flex-1 border-0 bg-transparent text-[14px] text-text outline-none" />
               <kbd>esc</kbd>
             </div>
             <Command.List className="max-h-[380px] overflow-auto p-1.5">

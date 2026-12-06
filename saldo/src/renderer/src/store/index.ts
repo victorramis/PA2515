@@ -25,6 +25,8 @@ interface State {
   hide: boolean
   period: string // ”2026-11”
   locked: boolean
+  /** De privata delarna (allt utom den gemensamma ekonomin) är låsta tills Touch ID godkänts. */
+  privateLocked: boolean
   undoStack: UndoEntry[]
   paletteOpen: boolean
   syncing: string | null // ”Synkar Handelsbanken… 2 av 3 konton”
@@ -50,11 +52,33 @@ interface State {
   resetData: (mode: 'example' | 'empty') => void
   unlock: () => void
   lock: () => void
+  /** Låser de privata delarna. false om Touch ID inte går att använda (då går låset inte att öppna säkert). */
+  lockPrivate: () => Promise<boolean>
+  unlockPrivate: () => Promise<'ok' | 'denied' | 'unavailable'>
   /** Synkar banker. Returnerar sammanfattning för riktiga kopplingar, annars null. */
   sync: () => Promise<SyncSummary | null>
 }
 
 const UI_KEY = 'saldo-ui-v1'
+/** Användare vars privata delar är låsta. Sparas utanför datan så att ångra inte kan låsa upp. */
+const PRIVATE_KEY = 'saldo-private-lock-v1'
+function privateLocks(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PRIVATE_KEY) || '[]')
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+function setPrivateLock(id: string, on: boolean) {
+  try {
+    const list = privateLocks().filter((x) => x !== id)
+    localStorage.setItem(PRIVATE_KEY, JSON.stringify(on ? [...list, id] : list))
+  } catch {
+    /* ignoreras */
+  }
+}
+export const isPrivateLocked = (profileId: string) => privateLocks().includes(profileId)
 
 /** init körs bara en gång (React StrictMode anropar effekter två gånger). */
 let initOnce: Promise<void> | null = null
@@ -107,6 +131,7 @@ export const useStore = create<State>((set, get) => ({
   hide: false,
   period: monthKey(isoDate(new Date())),
   locked: false,
+  privateLocked: false,
   undoStack: [],
   paletteOpen: false,
   syncing: null,
@@ -164,6 +189,7 @@ export const useStore = create<State>((set, get) => ({
       syncing: null,
       hide: !!data?.settings.hideOnStart,
       locked: !!data?.settings.touchId && !!window.saldo && onboarded,
+      privateLocked: isPrivateLocked(id),
       // Senaste månaden med transaktioner (i början av en månad, eller med exempeldata, är innevarande månad ofta tom).
       period: monthKey(lastTx || isoDate(new Date())),
       lastSync: data?.accounts.find((a) => a.kind === 'bank')?.updatedAt.slice(11, 16) ?? nowTime()
@@ -192,6 +218,7 @@ export const useStore = create<State>((set, get) => ({
       pending = null
       set({ profile: null, data: null, onboarded: false, undoStack: [], locked: false })
     }
+    setPrivateLock(id, false)
     const list = await profileApi.remove(id)
     set({ profiles: list.profiles })
   },
@@ -247,6 +274,28 @@ export const useStore = create<State>((set, get) => ({
 
   unlock: () => set({ locked: false }),
   lock: () => set({ locked: true }),
+
+  lockPrivate: async () => {
+    const p = get().profile
+    if (!p) return false
+    if (window.saldo && !(await window.saldo.canTouchId())) return false
+    setPrivateLock(p.id, true)
+    // Ångra-historiken gäller privata ändringar: den ska inte gå att använda medan det är låst.
+    set({ privateLocked: true, undoStack: [], paletteOpen: false })
+    return true
+  },
+
+  unlockPrivate: async () => {
+    const p = get().profile
+    if (!p) return 'denied'
+    if (window.saldo) {
+      if (!(await window.saldo.canTouchId())) return 'unavailable'
+      if (!(await window.saldo.promptTouchId('låsa upp dina privata delar', true))) return 'denied'
+    }
+    setPrivateLock(p.id, false)
+    set({ privateLocked: false })
+    return 'ok'
+  },
 
   sync: async () => {
     const d = get().data
