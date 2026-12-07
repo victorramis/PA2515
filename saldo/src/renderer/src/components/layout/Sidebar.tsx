@@ -133,6 +133,7 @@ export function Sidebar() {
         <NavItem it={{ to: '/fraga', label: 'Fråga Claude', icon: 'sparkle' }} />
         <PrivateLockButton />
         <NavItem it={{ to: '/installningar', label: 'Inställningar', icon: 'gear' }} locked={privateLocked} />
+        <NavItem it={{ to: '/hjalp', label: 'Hjälp', icon: 'help' }} />
       </div>
     </nav>
   )

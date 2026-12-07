@@ -48,6 +48,7 @@ export function CommandPalette() {
     { label: 'Synka banker nu', key: '', run: () => (setOpen(false), sync().then(reportSync)) },
     { label: 'Dölj eller visa belopp', key: '⌘⇧H', shared: true, run: () => (setOpen(false), toggleHide()) },
     { label: 'Inställningar', key: '⌘,', run: () => go('/installningar') },
+    { label: 'Hjälp: kom igång och vanliga frågor', key: '⌘?', shared: true, run: () => go('/hjalp') },
     { label: 'Byt användare', key: '', shared: true, run: () => (setOpen(false), useStore.getState().switchUser()) },
     { label: 'Öppna demoanvändaren', key: '', run: () => (setOpen(false), useStore.getState().openDemo()) }
   ]

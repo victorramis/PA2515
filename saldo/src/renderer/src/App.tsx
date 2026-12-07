@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { reportSync, toastOk } from '@/components/ui/toast'
 import { isDark, listenToMain, useStore } from '@/store'
 import { FragaClaude } from '@/pages/FragaClaude'
+import { Hjalp } from '@/pages/Hjalp'
 import { IntroVideo } from '@/components/intro/IntroVideo'
 import { Oversikt } from '@/pages/Oversikt'
 import { Transaktioner } from '@/pages/Transaktioner'
@@ -53,6 +54,9 @@ function Shell() {
       } else if (k === ',') {
         e.preventDefault()
         nav('/installningar')
+      } else if (e.key === '?') {
+        e.preventDefault()
+        nav('/hjalp')
       } else if (k === 'h' && e.shiftKey) {
         e.preventDefault()
         toggleHide()
@@ -166,6 +170,7 @@ export function App() {
             <Route path="/gemensamt/fordelning" element={<GemensamtFordelning />} />
             <Route path="/fraga" element={<FragaClaude />} />
             <Route path="/installningar" element={<Installningar />} />
+            <Route path="/hjalp" element={<Hjalp />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
