@@ -25,7 +25,7 @@ const pop = (t: number, start: number, dur = 450): CSSProperties => {
   const k = at(t, start, dur)
   return { opacity: k, transform: `scale(${0.85 + 0.15 * k})` }
 }
-const kr = (n: number) => `${Math.round(n).toLocaleString('sv-SE').replace(/-/g, '−')} kr`
+const kr = (n: number) => `${Math.round(n).toLocaleString('en-GB').replace(/-/g, '−')} SEK`
 const count = (t: number, start: number, dur: number, to: number) => to * at(t, start, dur)
 /** Som at() men med en liten översväng, för saker som studsar på plats. */
 const back = (t: number, start: number, dur = 600) => {
@@ -85,12 +85,12 @@ function Chip({ color, children, style }: { color: string; children: ReactNode; 
 /* ---------- Scenerna ---------- */
 
 const TX = [
-  { d: 'ICA Maxi Haninge', a: -842, cat: 'Livsmedel', c: PALETTE[0] },
-  { d: 'Lön Exempelbolaget AB', a: 32400, cat: 'Lön', c: PALETTE[4] },
-  { d: 'Spotify', a: -129, cat: 'Nöje', c: PALETTE[6] },
+  { d: 'ICA Maxi Haninge', a: -842, cat: 'Groceries', c: PALETTE[0] },
+  { d: 'Salary Exempelbolaget AB', a: 32400, cat: 'Salary', c: PALETTE[4] },
+  { d: 'Spotify', a: -129, cat: 'Entertainment', c: PALETTE[6] },
   { d: 'SL Access', a: -970, cat: 'Transport', c: PALETTE[2] },
-  { d: 'Vattenfall', a: -612, cat: 'Boende', c: PALETTE[1] },
-  { d: 'Restaurang Prinsen', a: -486, cat: 'Restaurang', c: PALETTE[3] }
+  { d: 'Vattenfall', a: -612, cat: 'Housing', c: PALETTE[1] },
+  { d: 'Restaurang Prinsen', a: -486, cat: 'Restaurants', c: PALETTE[3] }
 ]
 
 function Opening({ t }: { t: number }) {
@@ -108,10 +108,10 @@ function Opening({ t }: { t: number }) {
         Saldo
       </h1>
       <p style={rise(t, 1400, 900)} className="m-0 text-[26px] text-text2">
-        Hela din ekonomi och din pension, på din Mac.
+        All your finances and your pension, on your Mac.
       </p>
       <div className="mt-2 flex gap-3">
-        {['Privatekonomi', 'Pension', 'Gemensam ekonomi', 'Fråga Claude'].map((x, i) => (
+        {['Personal finance', 'Pension', 'Shared finances', 'Ask Claude'].map((x, i) => (
           <span key={x} style={pop(t, 2400 + i * 180)} className="rounded-full bg-accent-soft px-4 py-1.5 text-[16px] font-medium text-accent">
             {x}
           </span>
@@ -127,14 +127,14 @@ function Start({ t }: { t: number }) {
   return (
     <Split
       t={t}
-      eyebrow="Kom igång"
-      title="Börja med dina konton"
-      body="Koppla banken med BankID, eller släpp in en fil från banken eller kortet – CSV, Excel eller PDF. Saldo känner igen formatet och hoppar över dubbletter."
+      eyebrow="Get started"
+      title="Start with your accounts"
+      body="Connect your bank with BankID, or drop in a file from your bank or card – CSV, Excel or PDF. Saldo recognizes the format and skips duplicates."
     >
       <Window title="Import" className="w-[560px]">
         <div className="relative p-5">
           <div className="flex h-[92px] items-center justify-center gap-3 rounded-xl border-2 border-dashed text-[15px] text-text2" style={{ borderColor: drop > 0 && drop < 1 ? 'var(--accent)' : 'var(--line)', background: drop > 0 && drop < 1 ? 'var(--accentSoft)' : 'transparent' }}>
-            <Icon name="drop" size={20} /> Släpp en fil här
+            <Icon name="drop" size={20} /> Drop a file here
           </div>
           {/* Filen som flyger in */}
           <div
@@ -146,7 +146,7 @@ function Start({ t }: { t: number }) {
           <div className="mt-4 flex flex-col">
             {TX.slice(0, 5).map((x, i) => (
               <div key={x.d} style={rise(t, 2600 + i * 220, 500, 10)} className="flex items-center gap-3 border-b border-line py-2.5 text-[15px] last:border-b-0">
-                <span className="w-[56px] text-[13px] text-text3">{`${12 - i} nov`}</span>
+                <span className="w-[56px] text-[13px] text-text3">{`Nov ${12 - i}`}</span>
                 <span className="flex-1 text-text">{x.d}</span>
                 <span className={`tabular-nums ${x.a > 0 ? 'text-pos' : 'text-text'}`}>{kr(x.a)}</span>
               </div>
@@ -157,8 +157,8 @@ function Start({ t }: { t: number }) {
       <div style={pop(t, 4200)} className="absolute -right-2 top-[40px] flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-3 shadow-lg">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-[12px] font-bold text-accent-text">ID</span>
         <div className="text-[13px] leading-tight">
-          <div className="font-semibold text-text">Bank kopplad</div>
-          <div className="text-text3">Synkas automatiskt</div>
+          <div className="font-semibold text-text">Bank connected</div>
+          <div className="text-text3">Syncs automatically</div>
         </div>
       </div>
     </Split>
@@ -171,11 +171,11 @@ function Sorting({ t }: { t: number }) {
     <Split
       t={t}
       flip
-      eyebrow="Kategorier"
-      title="Saldo sorterar åt dig"
-      body="Regler och inlärning sätter kategori på transaktionerna. Det som är osäkert hamnar i Att granska, och Saldo lär sig av dina val."
+      eyebrow="Categories"
+      title="Saldo sorts it for you"
+      body="Rules and learning categorize your transactions. Anything uncertain ends up in Review, and Saldo learns from your choices."
     >
-      <Window title="Transaktioner" className="w-[600px]">
+      <Window title="Transactions" className="w-[600px]">
         <div className="flex flex-col px-5 py-2">
           {TX.map((x, i) => (
             <div key={x.d} className="flex h-[52px] items-center gap-3 border-b border-line text-[15px] last:border-b-0">
@@ -192,7 +192,7 @@ function Sorting({ t }: { t: number }) {
       </Window>
       <div style={pop(t, 3400)} className="absolute -left-4 bottom-[40px] flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-lg">
         <Icon name="inbox" size={20} />
-        <span className="text-[15px] text-text">Att granska</span>
+        <span className="text-[15px] text-text">Review</span>
         <span className="flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[13px] font-semibold tabular-nums" style={{ background: left ? 'var(--accent)' : 'var(--posSoft)', color: left ? 'var(--accentText)' : 'var(--pos)' }}>
           {left || <Icon name="check" size={13} stroke={2.4} />}
         </span>
@@ -202,25 +202,25 @@ function Sorting({ t }: { t: number }) {
 }
 
 function Insight({ t }: { t: number }) {
-  const months = ['jun', 'jul', 'aug', 'sep', 'okt', 'nov']
+  const months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']
   const inc = [41, 43, 41, 44, 44, 45]
   const exp = [34, 39, 31, 33, 36, 32]
   const cats = [
-    { n: 'Boende', v: 11800, c: PALETTE[1] },
-    { n: 'Livsmedel', v: 6400, c: PALETTE[0] },
+    { n: 'Housing', v: 11800, c: PALETTE[1] },
+    { n: 'Groceries', v: 6400, c: PALETTE[0] },
     { n: 'Transport', v: 2900, c: PALETTE[2] },
-    { n: 'Restaurang', v: 2300, c: PALETTE[3] },
-    { n: 'Nöje', v: 1500, c: PALETTE[6] }
+    { n: 'Restaurants', v: 2300, c: PALETTE[3] },
+    { n: 'Entertainment', v: 1500, c: PALETTE[6] }
   ]
   return (
-    <Split t={t} eyebrow="Översikt och analys" title="Se vart pengarna tar vägen" body="Inkomster, utgifter och sparande månad för månad. Klicka dig ner till kategorier, handlare och enskilda köp, och jämför med tidigare månader.">
+    <Split t={t} eyebrow="Overview and analysis" title="See where your money goes" body="Income, spending and savings month by month. Drill down into categories, merchants and individual purchases, and compare with earlier months.">
       <div className="flex w-[620px] flex-col gap-4">
-        <Window title="Översikt">
+        <Window title="Overview">
           <div className="flex items-end gap-5 px-6 pb-4 pt-6">
             <div className="flex flex-col gap-1 pb-1 pr-2">
-              <span className="text-[13px] text-text3">Sparat i november</span>
+              <span className="text-[13px] text-text3">Saved in November</span>
               <span className="text-[32px] font-semibold tabular-nums text-pos">{kr(count(t, 1200, 1600, 13100))}</span>
-              <span className="text-[13px] text-text3">29 % av inkomsten</span>
+              <span className="text-[13px] text-text3">29% of income</span>
             </div>
             <div className="flex h-[150px] flex-1 items-end justify-between">
               {months.map((m, i) => (
@@ -235,11 +235,11 @@ function Insight({ t }: { t: number }) {
             </div>
           </div>
         </Window>
-        <Window title="Analys · utgifter per kategori" style={rise(t, 2600, 700, 20)}>
+        <Window title="Analysis · spending by category" style={rise(t, 2600, 700, 20)}>
           <div className="flex flex-col gap-2.5 px-6 py-4">
             {cats.map((c, i) => (
               <div key={c.n} className="flex items-center gap-3 text-[14px]">
-                <span className="w-[96px] text-text">{c.n}</span>
+                <span className="w-[110px] text-text">{c.n}</span>
                 <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface2">
                   <div className="h-full rounded-full" style={{ width: `${(c.v / 11800) * 100 * at(t, 2900 + i * 150, 900)}%`, background: c.c }} />
                 </div>
@@ -263,19 +263,19 @@ function Pension({ t }: { t: number }) {
   const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ')
   const draw = at(t, 1200, 2800)
   const buckets = [
-    { n: 'Allmän pension', v: 1840000, c: '#2E7D8C' },
-    { n: 'Tjänstepension', v: 1260000, c: '#D9822B' },
-    { n: 'Privat sparande', v: 410000, c: '#8A5CC2' }
+    { n: 'Public pension', v: 1840000, c: '#2E7D8C' },
+    { n: 'Occupational', v: 1260000, c: '#D9822B' },
+    { n: 'Private savings', v: 410000, c: '#8A5CC2' }
   ]
   return (
     <Split
       t={t}
       flip
       eyebrow="Pension"
-      title="Planera för livet efter jobbet"
-      body="Hämta dina pensioner från minPension med BankID. Jämför scenarier – när du kan sluta jobba, hur mycket du kan spendera och om pengarna räcker hela vägen."
+      title="Plan for life after work"
+      body="Import your pensions from minPension with BankID. Compare scenarios – when you can stop working, how much you can spend and whether the money lasts all the way."
     >
-      <Window title="Pension · Planera" className="w-[620px]">
+      <Window title="Pension · Plan" className="w-[620px]">
         <div className="flex gap-3 px-6 pt-5">
           {buckets.map((b, i) => (
             <div key={b.n} style={rise(t, 900 + i * 200, 600, 10)} className="flex-1 rounded-xl bg-surface2 px-3.5 py-2.5">
@@ -283,7 +283,7 @@ function Pension({ t }: { t: number }) {
                 <span className="h-2 w-2 rounded-full" style={{ background: b.c }} />
                 {b.n}
               </div>
-              <div className="text-[19px] font-semibold tabular-nums text-text">{(count(t, 1000, 2000, b.v) / 1e6).toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mn</div>
+              <div className="text-[19px] font-semibold tabular-nums text-text">{(count(t, 1000, 2000, b.v) / 1e6).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}M</div>
             </div>
           ))}
         </div>
@@ -297,12 +297,12 @@ function Pension({ t }: { t: number }) {
             <line x1={22 * 11} x2={22 * 11} y1="20" y2="230" stroke="var(--text3)" strokeDasharray="4 4" />
             <rect x={22 * 11 - 66} y="6" width="132" height="26" rx="13" fill="var(--surface)" stroke="var(--line)" />
             <text x={22 * 11} y="24" textAnchor="middle" fontSize="13" fill="var(--text)">
-              Slutar jobba vid 62
+              Retire at 62
             </text>
           </g>
           {[40, 50, 60, 70, 80, 90].map((a) => (
             <text key={a} x={(a - 40) * 11} y="252" textAnchor="middle" fontSize="12" fill="var(--text3)">
-              {a} år
+              {a}
             </text>
           ))}
         </svg>
@@ -311,7 +311,7 @@ function Pension({ t }: { t: number }) {
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-pos-soft text-pos">
           <Icon name="check" size={15} stroke={2.4} />
         </span>
-        <span className="text-[14px] text-text">Pengarna räcker till 90 år</span>
+        <span className="text-[14px] text-text">The money lasts until 90</span>
       </div>
     </Split>
   )
@@ -320,14 +320,14 @@ function Pension({ t }: { t: number }) {
 function Together({ t }: { t: number }) {
   const split = at(t, 1600, 1200)
   const costs = [
-    { d: 'Hyra', a: 14200, who: 'Alex' },
-    { d: 'Matkassen', a: 3850, who: 'Kim' },
-    { d: 'El och bredband', a: 1140, who: 'Alex' },
-    { d: 'Soffa (50/50)', a: 6000, who: 'Kim' }
+    { d: 'Rent', a: 14200, who: 'Alex' },
+    { d: 'Groceries', a: 3850, who: 'Kim' },
+    { d: 'Power and broadband', a: 1140, who: 'Alex' },
+    { d: 'Sofa (50/50)', a: 6000, who: 'Kim' }
   ]
   return (
-    <Split t={t} eyebrow="Gemensam ekonomi" title="Dela kostnaderna rättvist" body="Bor ni ihop? Saldo fördelar de gemensamma kostnaderna efter era inkomster, 50/50 eller på en av er – och räknar ut vem som ska betala vem varje månad.">
-      <Window title="Gemensamt · Avräkning" className="w-[600px]">
+    <Split t={t} eyebrow="Shared finances" title="Split costs fairly" body="Living together? Saldo splits shared costs by your incomes, 50/50 or on one of you – and works out who owes whom each month.">
+      <Window title="Shared · Settlement" className="w-[600px]">
         <div className="flex flex-col gap-5 px-6 py-5">
           <div className="flex items-center gap-4">
             {[
@@ -340,15 +340,15 @@ function Together({ t }: { t: number }) {
                 </span>
                 <div className="leading-tight">
                   <div className="text-[15px] font-semibold text-text">{p.n}</div>
-                  <div className="text-[13px] tabular-nums text-text3">{kr(p.inc)} efter skatt</div>
+                  <div className="text-[13px] tabular-nums text-text3">{kr(p.inc)} after tax</div>
                 </div>
               </div>
             ))}
           </div>
           <div>
             <div className="mb-1.5 flex justify-between text-[13px] text-text2">
-              <span>Alex bär {Math.round(60 * split)} %</span>
-              <span>Kim bär {Math.round(40 * split)} %</span>
+              <span>Alex pays {Math.round(60 * split)}%</span>
+              <span>Kim pays {Math.round(40 * split)}%</span>
             </div>
             <div className="flex h-4 overflow-hidden rounded-full bg-surface2">
               <div style={{ width: `${60 * split}%`, background: PALETTE[0] }} />
@@ -359,7 +359,7 @@ function Together({ t }: { t: number }) {
             {costs.map((c, i) => (
               <div key={c.d} style={rise(t, 2400 + i * 200, 500, 8)} className="flex items-center gap-3 border-b border-line py-2 text-[14px] last:border-b-0">
                 <span className="flex-1 text-text">{c.d}</span>
-                <span className="text-[13px] text-text3">betalt av {c.who}</span>
+                <span className="text-[13px] text-text3">paid by {c.who}</span>
                 <span className="w-[100px] text-right tabular-nums text-text">{kr(c.a)}</span>
               </div>
             ))}
@@ -367,31 +367,31 @@ function Together({ t }: { t: number }) {
         </div>
       </Window>
       <div style={pop(t, 4000)} className="absolute -left-2 bottom-[34px] rounded-xl bg-accent px-5 py-3 text-[16px] font-semibold text-accent-text shadow-lg">
-        Kim betalar 826 kr till Alex
+        Kim pays Alex 826 SEK
       </div>
     </Split>
   )
 }
 
 function AskClaude({ t }: { t: number }) {
-  const q = 'Var kan jag spara 2 000 kr i månaden?'
+  const q = 'Where can I save 2,000 SEK a month?'
   const typed = q.slice(0, Math.floor(Math.max(0, t - 900) / 45))
   const answer = [
-    'Utifrån dina senaste fyra månader finns tre tydliga poster:',
-    '• Restaurang: 2 300 kr/mån, 900 kr över ditt snitt i våras',
-    '• Tre streamingtjänster för 387 kr/mån – du använder mest en',
-    '• Bilförsäkringen kan troligen sänkas med 300–400 kr/mån'
+    'Based on your last four months, three items stand out:',
+    '• Restaurants: 2,300 SEK/month, 900 above your spring average',
+    '• Three streaming services for 387 SEK/month – you mostly use one',
+    '• Your car insurance can likely drop by 300–400 SEK/month'
   ].join('\n')
   const shown = answer.slice(0, Math.floor(Math.max(0, t - 4300) / 16))
   return (
     <Split
       t={t}
       flip
-      eyebrow="Fråga Claude"
-      title="Fråga om din ekonomi"
-      body="Ställ frågor om budget, sparande eller pension och få svar utifrån dina egna siffror. Helt valfritt – du väljer om Claude ska användas, och låsta delar delas aldrig."
+      eyebrow="Ask Claude"
+      title="Ask about your finances"
+      body="Ask about your budget, savings or pension and get answers based on your own numbers. Completely optional – you choose whether to use Claude, and locked sections are never shared."
     >
-      <Window title="Fråga Claude" className="w-[600px]">
+      <Window title="Ask Claude" className="w-[600px]">
         <div className="flex h-[400px] flex-col gap-4 px-6 py-5">
           {typed.length > 0 && (
             <div className="self-end rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[15px] text-accent-text">
@@ -405,7 +405,7 @@ function AskClaude({ t }: { t: number }) {
             </span>
             <div className="flex flex-1 flex-col gap-3 pt-0.5">
               <div className="flex flex-wrap gap-2">
-                {['Läser översikten', 'Letar återkommande kostnader'].map((x, i) => (
+                {['Reading the overview', 'Finding recurring costs'].map((x, i) => (
                   <span key={x} style={pop(t, 3100 + i * 500)} className="chip text-[13px] text-text2">
                     {t > 3900 + i * 400 ? <Icon name="check" size={12} /> : <span className="spinner" style={{ width: 10, height: 10 }} />}
                     {x}
@@ -424,12 +424,12 @@ function AskClaude({ t }: { t: number }) {
 function Safety({ t }: { t: number }) {
   const scan = at(t, 1200, 1600)
   const items: [IconName, string, string][] = [
-    ['lock', 'Krypterad på din Mac', 'Datan sparas krypterad med nyckelringen. Inget konto i molnet.'],
-    ['fingerprint', 'Touch ID', 'Lås appen när den startar och efter en stunds inaktivitet.'],
-    ['people', 'Lås privata delar', 'Visa bara den gemensamma ekonomin när någon annan tittar.']
+    ['lock', 'Encrypted on your Mac', 'Your data is encrypted with the Keychain. No cloud account.'],
+    ['fingerprint', 'Touch ID', 'Lock the app at launch and after a period of inactivity.'],
+    ['people', 'Lock private sections', 'Show only the shared finances when someone else is looking.']
   ]
   return (
-    <Split t={t} eyebrow="Säkerhet" title="Dina pengar, din data" body="Saldo körs på din dator. Bankuppgifter och nycklar stannar där, och du bestämmer själv vad som visas och delas.">
+    <Split t={t} eyebrow="Security" title="Your money, your data" body="Saldo runs on your computer. Bank details and keys stay there, and you decide what is shown and shared.">
       <div className="flex w-[560px] flex-col items-center gap-7">
         <div className="relative flex h-[150px] w-[150px] items-center justify-center rounded-[36px] bg-accent-soft text-accent" style={pop(t, 600, 600)}>
           <Icon name="fingerprint" size={132} stroke={1.2} />
@@ -458,18 +458,18 @@ function Safety({ t }: { t: number }) {
 
 function Steps({ t, onDone }: { t: number; onDone: () => void }) {
   const steps: [IconName, string, string][] = [
-    ['bank', 'Lägg till dina konton', 'Koppla banken under Konton, eller läs in en fil under Import.'],
-    ['inbox', 'Granska kategorierna', 'Gå igenom Att granska en gång – sedan sköter Saldo det mesta.'],
-    ['pie', 'Följ upp och planera', 'Hämta pensionen, starta den gemensamma ekonomin och fråga Claude.']
+    ['bank', 'Add your accounts', 'Connect your bank under Accounts, or import a file under Import.'],
+    ['inbox', 'Review the categories', 'Go through Review once – then Saldo handles most of it.'],
+    ['pie', 'Follow up and plan', 'Import your pension, set up shared finances and ask Claude.']
   ]
   return (
     <div className="flex h-full flex-col items-center justify-center gap-12 px-[96px]">
       <div className="flex flex-col items-center gap-4 text-center">
         <div style={rise(t, 150)} className="text-[15px] font-semibold uppercase tracking-[.12em] text-accent">
-          Så kommer du igång
+          How to get started
         </div>
         <h2 style={{ ...rise(t, 350, 800, 24), fontFamily: SERIF }} className="m-0 text-[56px] font-normal leading-none text-text">
-          Tre steg till koll
+          Three steps to clarity
         </h2>
       </div>
       <div className="flex gap-6">
@@ -485,7 +485,7 @@ function Steps({ t, onDone }: { t: number; onDone: () => void }) {
         ))}
       </div>
       <button type="button" onClick={onDone} style={pop(t, 2600)} className="cursor-pointer rounded-xl border-0 bg-accent px-8 py-3.5 text-[18px] font-semibold text-accent-text hover:brightness-110">
-        Sätt igång
+        Get started
       </button>
     </div>
   )
@@ -534,10 +534,10 @@ function Outro({ t, onDone }: { t: number; onDone: () => void }) {
         </div>
       </div>
       <p style={rise(t, 2600, 800)} className="m-0 text-[26px] text-text2">
-        Din ekonomi och din pension, på din Mac.
+        Your finances and your pension, on your Mac.
       </p>
       <button type="button" onClick={onDone} style={pop(t, 3300)} className="cursor-pointer rounded-xl border-0 bg-accent px-8 py-3.5 text-[18px] font-semibold text-accent-text hover:brightness-110">
-        Sätt igång
+        Get started
       </button>
     </div>
   )
@@ -622,15 +622,15 @@ interface Scene {
 }
 
 export const SCENES: Scene[] = [
-  { title: 'Välkommen', dur: 5500, render: (t) => <Opening t={t} /> },
-  { title: 'Kom igång', dur: 8500, render: (t) => <Start t={t} /> },
-  { title: 'Kategorier', dur: 8000, render: (t) => <Sorting t={t} /> },
-  { title: 'Översikt och analys', dur: 8500, render: (t) => <Insight t={t} /> },
+  { title: 'Welcome', dur: 5500, render: (t) => <Opening t={t} /> },
+  { title: 'Get started', dur: 8500, render: (t) => <Start t={t} /> },
+  { title: 'Categories', dur: 8000, render: (t) => <Sorting t={t} /> },
+  { title: 'Overview and analysis', dur: 8500, render: (t) => <Insight t={t} /> },
   { title: 'Pension', dur: 8500, render: (t) => <Pension t={t} /> },
-  { title: 'Gemensam ekonomi', dur: 8500, render: (t) => <Together t={t} /> },
-  { title: 'Fråga Claude', dur: 10000, render: (t) => <AskClaude t={t} /> },
-  { title: 'Säkerhet', dur: 7500, render: (t) => <Safety t={t} /> },
-  { title: 'Så kommer du igång', dur: 7000, render: (t, done) => <Steps t={t} onDone={done} /> },
+  { title: 'Shared finances', dur: 8500, render: (t) => <Together t={t} /> },
+  { title: 'Ask Claude', dur: 10000, render: (t) => <AskClaude t={t} /> },
+  { title: 'Security', dur: 7500, render: (t) => <Safety t={t} /> },
+  { title: 'How to get started', dur: 7000, render: (t, done) => <Steps t={t} onDone={done} /> },
   { title: 'Saldo', dur: 6000, render: (t, done) => <Outro t={t} onDone={done} /> }
 ]
 const TOTAL = SCENES.reduce((a, s) => a + s.dur, 0)
@@ -756,16 +756,16 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
   const sceneOpacity = reduced ? 1 : Math.min(at(t, 0, FADE), i === SCENES.length - 1 ? 1 : 1 - clamp((t - (SCENES[i].dur - FADE)) / FADE))
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Introduktion till Saldo" className="fixed inset-0 z-[100] flex flex-col bg-bg">
+    <div role="dialog" aria-modal="true" aria-label="Introduction to Saldo" className="fixed inset-0 z-[100] flex flex-col bg-bg">
       <div className="drag flex h-[52px] flex-none items-center gap-3 px-5">
         <span className="w-[64px]" />
-        <span className="text-[13px] font-semibold text-text2">Introduktion</span>
+        <span className="text-[13px] font-semibold text-text2">Introduction</span>
         <span className="text-[13px] text-text3" aria-live="polite">
-          {i + 1} av {SCENES.length} · {SCENES[i].title}
+          {i + 1} of {SCENES.length} · {SCENES[i].title}
         </span>
         <span className="flex-1" />
         <button ref={closeBtn} type="button" onClick={onClose} className="btn">
-          {firstRun ? 'Hoppa över' : 'Stäng'} <kbd>esc</kbd>
+          {firstRun ? 'Skip' : 'Close'} <kbd>esc</kbd>
         </button>
       </div>
 
@@ -789,7 +789,7 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
       </div>
 
       <div className="flex flex-none items-center gap-4 px-6 pb-5 pt-3">
-        <button type="button" onClick={toggle} aria-label={ended ? 'Spela igen' : playing ? 'Pausa' : 'Spela'} className="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-accent text-accent-text">
+        <button type="button" onClick={toggle} aria-label={ended ? 'Play again' : playing ? 'Pause' : 'Play'} className="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-accent text-accent-text">
           {ended ? (
             <Icon name="refresh" size={16} stroke={2.2} />
           ) : playing ? (
@@ -798,14 +798,14 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
           )}
         </button>
-        <div role="group" aria-label="Kapitel" className="flex flex-1 gap-1.5">
+        <div role="group" aria-label="Chapters" className="flex flex-1 gap-1.5">
           {SCENES.map((s, j) => (
             <button
               key={s.title}
               type="button"
               onClick={() => go(j)}
               title={s.title}
-              aria-label={`Kapitel ${j + 1}: ${s.title}`}
+              aria-label={`Chapter ${j + 1}: ${s.title}`}
               aria-current={j === i ? 'step' : undefined}
               className="group flex h-6 cursor-pointer items-center border-0 bg-transparent p-0"
               style={{ flex: s.dur }}
@@ -816,7 +816,7 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
             </button>
           ))}
         </div>
-        <button type="button" onClick={toggleMute} aria-label={muted ? 'Slå på ljudet' : 'Stäng av ljudet'} aria-pressed={muted} title={`${muted ? 'Slå på' : 'Stäng av'} ljudet (M)`} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-text2 hover:bg-surface2 hover:text-text">
+        <button type="button" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'} aria-pressed={muted} title={`${muted ? 'Unmute' : 'Mute'} (M)`} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-text2 hover:bg-surface2 hover:text-text">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none" />
             {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}

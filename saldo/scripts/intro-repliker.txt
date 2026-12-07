@@ -1,10 +1,10 @@
-Det här är Saldo. Din ekonomi och pension, på ett ställe.
-Koppla banken med BankID, eller släpp in en fil. Saldo känner igen formatet, och hoppar över dubbletter.
-Transaktionerna kategoriseras automatiskt. Det osäkra hamnar i Att granska, och Saldo lär sig av dig.
-Se vart pengarna tar vägen, månad för månad. Klicka dig ner till kategorier, handlare och enskilda köp.
-Hämta pensionerna från min pension, och jämför scenarier. När kan du sluta jobba, och räcker pengarna?
-Bor ni ihop? Saldo delar de gemensamma kostnaderna rättvist, och räknar ut vem som ska betala vem.
-Fråga Claude om budget, sparande eller pension, och få svar utifrån dina egna siffror. Helt valfritt, och låsta delar delas aldrig.
-Saldo körs på din dator. Dina uppgifter stannar där, och du bestämmer själv vad som delas.
-Skapa din användare, koppla banken, och se din ekonomi ta form.
-Välkommen till Saldo.
+This is Saldo. Your finances and your pension, all in one place.
+Connect your bank with BankID, or just drop in a file. Saldo recognizes the format, and skips duplicates.
+Transactions are categorized automatically. Anything uncertain goes to Review, and Saldo learns from you.
+See where your money goes, month by month. Drill down into categories, merchants, and individual purchases.
+Import your pensions from minPension, and compare scenarios. When can you stop working, and will the money last?
+Living together? Saldo splits your shared costs fairly, and works out who owes whom.
+Ask Claude about your budget, savings, or pension, and get answers based on your own numbers. It's completely optional, and locked sections are never shared.
+Saldo runs on your computer. Your data stays there, and you decide what gets shared.
+Create your user, connect your bank, and watch your finances take shape.
+Welcome to Saldo.
