@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, session, type WebContents } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { activeProfile } from './profiles'
 import { reauth } from './auth'
+import { CHILD_WINDOW_OPTIONS, detachOnClose } from './child-window'
 import { secLog } from './seclog'
 import { handle, openExternalSafe } from './security'
 import { buildResult, extractPage, type CapturedJson, type PageSnapshot, type ReadResult } from '../shared/minpension'
@@ -110,9 +111,11 @@ export function registerMinPension(getMain: () => BrowserWindow | null, guards: 
       minWidth: 900,
       minHeight: 640,
       parent: getMain() ?? undefined,
+      ...CHILD_WINDOW_OPTIONS,
       title: 'minPension – logga in',
       webPreferences: { session: part, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, devTools: !app.isPackaged, spellcheck: false }
     })
+    detachOnClose(win, getMain)
     const wc = win.webContents
     // BankID på samma dator: bankid:// öppnas i BankID-appen.
     const external = (url: string) => {

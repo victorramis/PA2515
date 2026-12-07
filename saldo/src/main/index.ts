@@ -88,6 +88,7 @@ function createWindow(): void {
     }
   })
   main.on('ready-to-show', () => main?.show())
+  main.on('closed', () => (main = null))
   guardMainNavigation(main.webContents)
   if (isDev && process.env.ELECTRON_RENDERER_URL) main.loadURL(process.env.ELECTRON_RENDERER_URL)
   else main.loadURL(`${APP_ORIGIN}/index.html`)

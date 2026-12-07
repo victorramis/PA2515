@@ -1,5 +1,6 @@
 import { app, BrowserWindow, session } from 'electron'
 import { randomUUID } from 'node:crypto'
+import { CHILD_WINDOW_OPTIONS, detachOnClose } from './child-window'
 import { makeJwt } from './jwt'
 import { secLog } from './seclog'
 import { handle, openExternalSafe } from './security'
@@ -148,9 +149,11 @@ export function registerEnableBanking(getMain: () => BrowserWindow | null, loadK
         width: 980,
         height: 820,
         parent: getMain() ?? undefined,
+        ...CHILD_WINDOW_OPTIONS,
         title: `${req.bank} – logga in`,
         webPreferences: { session: part, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, devTools: !app.isPackaged, spellcheck: false }
       })
+      detachOnClose(authWin, getMain)
       let done = false
       const finish = (r: EbResult<string>) => {
         if (done) return
