@@ -15,6 +15,7 @@
     "test": "vitest run",
     "dist:mac": "electron-vite build && electron-builder --mac --publish never",
     "dist:mac:unsigned": "electron-vite build && electron-builder --mac --publish never -c.mac.identity=null -c.mac.notarize=false",
+    "dist:win": "electron-vite build && electron-builder --win --x64 --publish never",
     "audit:prod": "npm audit --omit=dev",
     "sbom": "npm sbom --sbom-format cyclonedx --sbom-type application > docs/security/sbom.cdx.json",
     "test:security-e2e": "node scripts/security-e2e.mjs"
@@ -59,6 +60,28 @@
     },
     "dmg": {
       "sign": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Saldo",
+      "artifactName": "Saldo-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Saldo-${version}-portable.${ext}"
     },
     "publish": null
   },

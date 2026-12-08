@@ -10,7 +10,7 @@ export function Topbar({ title, showPeriod = false }: { title: string; showPerio
   const hasBank = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank') && !s.privateLocked)
   const expired = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank' && a.consentUntil && a.consentUntil < isoDate(new Date())))
   return (
-    <header className="drag relative flex h-[52px] flex-none items-center gap-2.5 border-b border-line bg-surface pl-6 pr-5">
+    <header className="drag titlebar relative flex h-[52px] flex-none items-center gap-2.5 border-b border-line bg-surface pl-6 pr-5">
       <h1 className="m-0 whitespace-nowrap text-page font-[650]">{title}</h1>
       {showPeriod && (
         <div role="group" aria-label="Period" className="ml-3.5 flex h-7 items-center overflow-hidden rounded-md border border-line">

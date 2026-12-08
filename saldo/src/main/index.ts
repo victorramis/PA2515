@@ -32,6 +32,7 @@ import { UUID, v } from './validate'
 import { safeRead, VaultError } from './vault'
 
 const isMac = process.platform === 'darwin'
+const isWin = process.platform === 'win32'
 const isDev = !app.isPackaged
 
 // Inga felsökningsportar eller andra Chromium-flaggor från kommandoraden i den paketerade appen.
@@ -66,6 +67,8 @@ function createWindow(): void {
     title: 'Saldo',
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     trafficLightPosition: { x: 18, y: 20 },
+    // Windows: egen titelrad, med systemets knappar (minimera, maximera, stäng) uppe till höger.
+    titleBarOverlay: isWin ? { color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#E8EAED' : '#1F2328', height: 52 } : undefined,
     vibrancy: isMac ? 'sidebar' : undefined,
     visualEffectState: 'followWindow',
     backgroundColor: isMac ? '#00000000' : nativeTheme.shouldUseDarkColors ? '#15171A' : '#F4F5F6',
@@ -102,7 +105,8 @@ function setMenu() {
     { role: 'editMenu' },
     { label: 'Fönster', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'close' }] }
   ]
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+  // Windows: ingen menyrad (fönstret har egen titelrad); kortkommandona finns i appen.
+  Menu.setApplicationMenu(isWin ? null : Menu.buildFromTemplate(template))
 }
 
 const touchIdAvailable = () => isMac && systemPreferences.canPromptTouchID()
@@ -266,6 +270,10 @@ function registerCore() {
   )
 
   handle('theme:system', [], () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light'))
+  // Windows: titelradens knappar följer appens tema (ljust eller mörkt).
+  handle('theme:window', [v.literal('light', 'dark')], (_e, t: 'light' | 'dark') => {
+    if (isWin && main && !main.isDestroyed()) main.setTitleBarOverlay({ color: '#00000000', symbolColor: t === 'dark' ? '#E8EAED' : '#1F2328', height: 52 })
+  })
   nativeTheme.on('updated', () => mainWc()?.send('theme:changed', nativeTheme.shouldUseDarkColors ? 'dark' : 'light'))
 
   registerMinPension(() => main, [needsPrivate])

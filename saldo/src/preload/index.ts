@@ -67,6 +67,7 @@ const api: SaldoBridge = {
   saveFile: (name, content) => ipcRenderer.invoke('file:save', name, content),
   pickFile: (ext) => ipcRenderer.invoke('file:pick', ext),
   systemTheme: () => ipcRenderer.invoke('theme:system'),
+  windowTheme: (t) => ipcRenderer.invoke('theme:window', t),
   onSystemTheme: (cb) => {
     const h = (_e: unknown, t: 'light' | 'dark') => cb(t)
     ipcRenderer.on('theme:changed', h)

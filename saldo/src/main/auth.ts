@@ -69,7 +69,9 @@ export async function verify(id: string, reason: string, o: { strict?: boolean; 
     return 'ok'
   }
   if (r === 'unavailable') {
-    if (sec.touchIdBound || o.strict) {
+    // strict gäller bara på Mac: på Windows och Linux finns ingen Touch ID att kräva, och då skulle
+    // till exempel de privata delarna aldrig gå att låsa upp.
+    if (sec.touchIdBound || (o.strict && process.platform === 'darwin')) {
       secLog('auth.touchid-unavailable', { bound: sec.touchIdBound })
       return 'unavailable'
     }

@@ -233,8 +233,9 @@ export const useStore = create<State>((set, get) => ({
     }
     const systemDark = window.saldo ? (await window.saldo.systemTheme()) === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
     let list = await profileApi.list()
-    // ?demo (webbläsarläget): en användare med exempeldata.
-    if (new URLSearchParams(location.search).has('demo') && !list.profiles.length) {
+    // ?demo (webbläsarläget) och första starten på Windows (versionen som delas): en användare med
+    // påhittad exempeldata. Nya användare kan skapas som vanligt.
+    if ((new URLSearchParams(location.search).has('demo') || window.saldo?.platform === 'win32') && !list.profiles.length) {
       await createDemo()
       list = await profileApi.list()
     }

@@ -103,5 +103,7 @@ export interface SaldoBridge {
   saveFile(defaultName: string, content: string): Promise<string | null>
   pickFile(extensions: string[]): Promise<PickedFile | null>
   systemTheme(): Promise<'light' | 'dark'>
+  /** Windows: titelradens knappar följer appens tema. */
+  windowTheme(t: 'light' | 'dark'): Promise<void>
   onSystemTheme(cb: (t: 'light' | 'dark') => void): () => void
 }

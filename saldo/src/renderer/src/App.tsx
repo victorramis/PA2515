@@ -121,6 +121,9 @@ function Shell() {
   )
 }
 
+// Windows-versionen: egen titelrad med systemets knappar till höger (se globals.css).
+if (window.saldo?.platform === 'win32') document.documentElement.classList.add('win')
+
 export function App() {
   const { ready, data, onboarded, locked, init, setSystemDark, profile, intro, setIntro } = useStore()
   const dark = useStore(isDark)
@@ -138,6 +141,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
+    if (window.saldo?.platform === 'win32') window.saldo.windowTheme(dark ? 'dark' : 'light').catch(() => undefined)
   }, [dark])
 
   if (!ready) return null

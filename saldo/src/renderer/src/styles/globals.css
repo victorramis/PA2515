@@ -35,6 +35,8 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .num { font-variant-numeric: tabular-nums; }
 a { color: var(--accent); text-decoration: none; }
 .drag { -webkit-app-region: drag; }
+/* Windows: plats för systemets fönsterknappar (minimera, maximera, stäng) uppe till höger. */
+html.win .titlebar { padding-right: 150px !important; }
 .no-drag, .drag button, .drag a, .drag input, .drag select { -webkit-app-region: no-drag; }
 
 @layer base {

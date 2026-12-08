@@ -757,7 +757,7 @@ export function IntroVideo({ onClose, firstRun = false }: { onClose: () => void;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Introduction to Saldo" className="fixed inset-0 z-[100] flex flex-col bg-bg">
-      <div className="drag flex h-[52px] flex-none items-center gap-3 px-5">
+      <div className="drag titlebar flex h-[52px] flex-none items-center gap-3 px-5">
         <span className="w-[64px]" />
         <span className="text-[13px] font-semibold text-text2">Introduction</span>
         <span className="text-[13px] text-text3" aria-live="polite">
