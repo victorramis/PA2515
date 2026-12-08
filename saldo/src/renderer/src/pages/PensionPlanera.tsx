@@ -32,6 +32,12 @@ const CF: [keyof SimRow, string, string, number][] = [
   ['draw', 'Uttag ur sparande', '#3E95CF', 0.55]
 ]
 
+/** Pension per källa och månad efter skatt (skatten fördelas efter källornas andel av bruttot). */
+const netPay = (r: SimRow) => {
+  const k = r.penGross ? r.nPen / r.penGross : 0
+  return { pay0: (r.payG[0] * k) / 12, pay1: (r.payG[1] * k) / 12, pay2: (r.payG[2] * k) / 12, pay3: (r.payG[3] * k) / 12 }
+}
+
 export function PensionPlanera() {
   const d = useData()
   const update = useStore((s) => s.update)
@@ -139,12 +145,12 @@ export function PensionPlanera() {
         const rr = T.rows
         const at = (a: number) => rr[Math.min(rr.length - 1, Math.max(0, a - age))]
         const rz = rr[Math.max(0, Z.R - age - 1)] ?? rr[0]
-        return { k, name: scenarioName(Z.R), R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? `Till ${END_AGE} år` : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).penGross / 12), w80: kr(at(80).w) }
+        return { k, name: scenarioName(Z.R), R: `${Z.R} år`, sale: `${Z.saleAge} år · ${mn(Z.salePrice)}`, last: T.broke === null ? `Till ${END_AGE} år` : `Slut vid ${T.broke}`, wR: kr(rz.w), l55: kr(at(55).liq), i60: kr(at(60).net / 12), p67: kr(at(67).nPen / 12), w80: kr(at(80).w) }
       }),
     [keys, d.scenarios, inp, hide, holdingOn] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
-  const chartRows = rows.map((r) => ({ ...r, cap0: r.cap[0], cap1: r.cap[1], cap2: r.cap[2], cap3: r.cap[3], pay0: r.payG[0] / 12, pay1: r.payG[1] / 12, pay2: r.payG[2] / 12, pay3: r.payG[3] / 12, penNet: r.nPen / 12, expM: r.exp / 12, ...Object.fromEntries(CF.map(([k]) => [`m_${k}`, Math.max(0, Number(r[k])) / 12])) }))
+  const chartRows = rows.map((r) => ({ ...r, cap0: r.cap[0], cap1: r.cap[1], cap2: r.cap[2], cap3: r.cap[3], ...netPay(r), penNet: r.nPen / 12, expM: r.exp / 12, ...Object.fromEntries(CF.map(([k]) => [`m_${k}`, Math.max(0, Number(r[k])) / 12])) }))
 
   return (
     <>
@@ -375,7 +381,7 @@ export function PensionPlanera() {
               <div className="num mt-0.5 text-[21px] font-semibold">
                 {kr(rk.nPen / 12)} <span className="text-label font-normal text-text2">efter skatt</span>
               </div>
-              <div className="num text-small text-text3">{kr(rk.penGross / 12)} före skatt</div>
+              <div className="num text-small text-text3">Skatten ({kr(rk.penTax / 12)}) är redan avdragen</div>
             </Card>
             <Card className="border-accent px-3.5 py-3">
               <div className="text-label text-text2">Inkomst efter skatt vid {kAge} år</div>
@@ -410,7 +416,7 @@ export function PensionPlanera() {
                       ['Förmögenhet när du slutar', 'wR'],
                       ['Likvidt sparande vid 55 år', 'l55'],
                       ['Inkomst efter skatt vid 60 år, per månad', 'i60'],
-                      ['Pension före skatt vid 67 år, per månad', 'p67'],
+                      ['Pension efter skatt vid 67 år, per månad', 'p67'],
                       ['Förmögenhet vid 80 år', 'w80']
                     ] as const
                   ).map(([l, k]) => (
@@ -460,7 +466,7 @@ export function PensionPlanera() {
 
           <Card className="px-4 py-3.5" aria-label="Kassaflöde per år">
             <div className="flex items-center gap-3">
-              <h2 className="m-0 flex-1 text-[13px] font-semibold">{cView === 'cash' ? 'Kassaflöde efter skatt · per månad, snitt per år' : 'Pension per månad och källa, före skatt'}</h2>
+              <h2 className="m-0 flex-1 text-[13px] font-semibold">{cView === 'cash' ? 'Kassaflöde per månad, efter skatt – allt du har att leva på' : 'Pension per månad och källa, efter skatt'}</h2>
               <Segmented label="Visa" value={cView} onChange={setCView} options={[{ value: 'cash', label: 'Kassaflöde' }, { value: 'payout', label: 'Pension' }]} />
             </div>
             <div className="mt-3 h-[190px]">
@@ -475,12 +481,19 @@ export function PensionPlanera() {
                       if (!active || !payload?.length) return null
                       const r = payload[0].payload as SimRow & Record<string, number>
                       if (cView === 'payout')
-                        return <TipBox minWidth={240} title={`${r.a} år (${r.y}) · per månad`} rows={[...PENSION_NAMES.map((n, j) => ({ label: `${n} före skatt`, value: kr(r[`pay${j}`]), color: PC[j] })), { label: 'Skatt', value: kr(-r.penTax / 12) }]} foot={{ label: 'Netto efter skatt', value: kr(r.penNet) }} />
+                        return (
+                          <TipBox
+                            minWidth={250}
+                            title={`${r.a} år (${r.y}) · per månad, efter skatt`}
+                            rows={[...PENSION_NAMES.map((n, j) => ({ label: n, value: kr(r[`pay${j}`]), color: PC[j] })).filter((x, j) => r[`pay${j}`] > 0.5), { label: 'Skatt (redan avdragen)', value: kr(r.penTax / 12) }, { label: 'Utgifter', value: kr(-r.exp / 12) }]}
+                            foot={{ label: 'Pension efter skatt', value: kr(r.penNet) }}
+                          />
+                        )
                       const b = r.net - r.exp
                       return (
                         <TipBox
                           minWidth={240}
-                          title={`${r.a} år (${r.y}) · per månad`}
+                          title={`${r.a} år (${r.y}) · per månad, efter skatt`}
                           rows={[...CF_.filter(([k]) => Number(r[k]) > 0.5).map(([k, n, col]) => ({ label: n, value: kr(Number(r[k]) / 12), color: col })), { label: 'Utgifter', value: kr(-r.exp / 12) }, { label: 'Skatt (redan avdragen)', value: kr(r.tax / 12) }]}
                           foot={{ label: b >= 0 ? 'Sparas på ISK' : r.short > 1 ? 'Saknas' : 'Tas ur sparande', value: kr(Math.abs(b >= 0 ? b : r.short > 1 ? r.short : b) / 12), color: b >= 0 ? 'var(--pos)' : r.short > 1 ? 'var(--neg)' : undefined }}
                         />
@@ -490,7 +503,7 @@ export function PensionPlanera() {
                   {cView === 'cash'
                     ? CF_.map(([k, , col, o]) => <Bar key={k} dataKey={`m_${k}`} stackId="c" fill={col} fillOpacity={o} isAnimationActive={false} />)
                     : PC.map((col, j) => <Bar key={j} dataKey={`pay${j}`} stackId="c" fill={col} isAnimationActive={false} />)}
-                  <Line dataKey={cView === 'cash' ? 'expM' : 'penNet'} stroke={cView === 'cash' ? 'var(--neg)' : 'var(--text)'} strokeWidth={1.8} dot={false} isAnimationActive={false} type="stepAfter" />
+                  <Line dataKey="expM" stroke="var(--neg)" strokeWidth={1.8} dot={false} isAnimationActive={false} type="stepAfter" />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -498,11 +511,16 @@ export function PensionPlanera() {
               items={cView === 'cash' ? CF_.map(([, n, col, o]) => ({ n, col, o })) : PENSION_NAMES.map((n, j) => ({ n, col: PC[j] }))}
               extra={
                 <span className="flex items-center gap-1.5">
-                  <span className="h-0.5 w-3.5" style={{ background: cView === 'cash' ? 'var(--neg)' : 'var(--text)' }} />
-                  {cView === 'cash' ? 'Utgifter' : 'Netto efter skatt'}
+                  <span className="h-0.5 w-3.5" style={{ background: 'var(--neg)' }} />
+                  Utgifter
                 </span>
               }
             />
+            <p className="m-0 mt-2 text-small leading-[1.5] text-text3">
+              {cView === 'cash'
+                ? 'Allt du har att leva på efter skatt: lön, pension och uttag ur sparandet. Uttaget räknas fram så att det täcker det som fattas, därför slutar staplarna ofta precis vid utgifterna. Över linjen sparas, under den saknas pengar.'
+                : 'Bara pensionerna, efter skatt – det som faktiskt kommer in på kontot. Skillnaden upp till utgifterna tas ur sparandet (se Kassaflöde).'}
+            </p>
           </Card>
 
           <Card className="overflow-hidden" aria-label="Årstabell">
@@ -537,9 +555,8 @@ export function PensionPlanera() {
                         <th className="th text-right">Insättning</th>
                         <th className="th text-right">Avkastning</th>
                         <th className="th text-right">Kapital</th>
-                        <th className="th text-right">Uttag</th>
-                        <th className="th text-right">Skatt</th>
-                        <th className="th pr-4 text-right">Netto</th>
+                        <th className="th text-right">Pension efter skatt, per år</th>
+                        <th className="th pr-4 text-right">Per månad</th>
                       </tr>
                     )}
                   </thead>
@@ -568,9 +585,8 @@ export function PensionPlanera() {
                           <td className={cell}>{kr(r.dep)}</td>
                           <td className={cell}>{kr(r.ret)}</td>
                           <td className={cell}>{kr(r.cap.reduce((a, b) => a + b, 0))}</td>
-                          <td className={cell}>{kr(r.penGross)}</td>
-                          <td className={cell}>{kr(-r.penTax)}</td>
-                          <td className={`${cell} pr-4 font-semibold`}>{kr(r.nPen)}</td>
+                          <td className={cell}>{kr(r.nPen)}</td>
+                          <td className={`${cell} pr-4 font-semibold`}>{kr(r.nPen / 12)}</td>
                         </tr>
                       )
                     })}
