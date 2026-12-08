@@ -2,12 +2,14 @@ import { Icon } from '@/components/ui/icon'
 import { cap, monthLabel, shiftMonth, isoDate, monthKey } from '@/lib/format'
 import { isDark, useStore } from '@/store'
 import { reportSync } from '@/components/ui/toast'
+import { AlertsButton } from './AlertsButton'
 
 export function Topbar({ title, showPeriod = false }: { title: string; showPeriod?: boolean }) {
   const { period, setPeriod, hide, toggleHide, setPalette, syncing, lastSync, sync, setTheme } = useStore()
   const dark = useStore(isDark)
   const max = monthKey(isoDate(new Date()))
   const hasBank = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank') && !s.privateLocked)
+  const showAlerts = useStore((s) => !!s.data && !s.privateLocked)
   const expired = useStore((s) => s.data?.accounts.some((a) => a.kind === 'bank' && a.consentUntil && a.consentUntil < isoDate(new Date())))
   return (
     <header className="drag titlebar relative flex h-[52px] flex-none items-center gap-2.5 border-b border-line bg-surface pl-6 pr-5">
@@ -40,6 +42,7 @@ export function Topbar({ title, showPeriod = false }: { title: string; showPerio
           <span className="num">{syncing ? 'Synkar…' : `Synkat ${lastSync}`}</span>
         </button>
       )}
+      {showAlerts && <AlertsButton />}
       <button type="button" onClick={toggleHide} aria-pressed={hide} className="btn px-2.5">
         <Icon name={hide ? 'eyeOff' : 'eye'} size={15} stroke={1.8} />
         {hide ? 'Visa belopp' : 'Dölj belopp'}

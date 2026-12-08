@@ -7,7 +7,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { Card, CardTitle, EmptyState, Button, Field } from '@/components/ui/primitives'
 import { toastUndo } from '@/components/ui/toast'
 import { accountBalance } from '@/lib/analytics'
-import { formatNumber, formatPct, isoDate, parseAmount } from '@/lib/format'
+import { addDays, formatNumber, formatPct, isoDate, parseAmount } from '@/lib/format'
+import { pushPoint } from '@/lib/loans'
 import { useMoney } from '@/lib/hooks'
 import type { AppData, PrivateAsset } from '@/lib/types'
 import { useData, useStore } from '@/store'
@@ -252,6 +253,10 @@ function AssetDialog({ asset, onClose }: { asset: PrivateAsset; onClose: () => v
           if (n === null) return
           update((x) => {
             const a = x.privateAssets.find((y) => y.id === asset.id)!
+            // Historiken visas under Nettoförmögenhet. Första gången sparas även det tidigare värdet.
+            const today = isoDate(new Date())
+            if (!a.history?.length && a.value !== n) a.history = [{ date: addDays(today, -1), value: a.value }]
+            a.history = pushPoint(a.history, today, n)
             a.value = n
             a.sub = a.sub.replace(/\d{4}-\d{2}-\d{2}/, isoDate(new Date()))
           }, 'uppdaterat värde')

@@ -4,7 +4,7 @@ import { catIndex } from '@/lib/analytics'
 import { entries, settle, type Household, type HouseholdItem } from '@/lib/household'
 import { autoCategorize, normalizeMerchant } from '@/lib/categorize'
 import { rng } from '@/lib/utils'
-import type { Account, AppData, Category, CatSource, PensionItem, Rule, Settings, Suggestion, Transaction } from '@/lib/types'
+import type { Account, AppData, Category, CatSource, Loan, PensionItem, Rule, Settings, Suggestion, Transaction } from '@/lib/types'
 
 /** Påhittad men realistisk exempeldata: två år, Vallentuna. */
 
@@ -179,7 +179,8 @@ export function seedData(now = new Date()): AppData {
 
     // Abonnemang på Amex.
     daily(20, { date: '', description: 'Spotify', raw: 'SPOTIFY P2F4A1C STOCKHOLM', accountId: 'amex', amount: -139 })
-    daily(5, { date: '', description: 'Netflix.com', raw: 'NETFLIX.COM AMSTERDAM', accountId: 'amex', amount: -149 })
+    // Netflix höjde priset för tre månader sedan (syns under Återkommande).
+    daily(5, { date: '', description: 'Netflix.com', raw: 'NETFLIX.COM AMSTERDAM', accountId: 'amex', amount: m >= 21 ? -149 : -129 })
     daily(17, { date: '', description: 'SL Mobilbiljett', raw: 'SL APP STOCKHOLM', accountId: 'amex', amount: y === 2024 || (y === 2025 && mo < 4) ? -970 : -1060 })
     if (y > 2025 || (y === 2025 && mo >= 3)) daily(14, { date: '', description: 'Apple.com/bill', raw: 'APPLE.COM/BILL ITUNES', accountId: 'amex', amount: -129, categoryId: 'str', source: 'learned' })
 
@@ -388,7 +389,51 @@ export function seedData(now = new Date()): AppData {
     settings: { ...settings, key: { fileName: 'enable-banking-saldo.pem', importedAt: '2026-09-02', appId: 'a3f1c0e2-••••-••••-••••-7b42' } }
   }
   data.household = demoHousehold(data, today)
+  Object.assign(data, demoWealth(data, today))
   return data
+}
+
+/**
+ * Lån, bostad och historik för tillgångarna i demon (påhittat). Bolånet i två delar motsvarar
+ * bolånebetalningen på Allkontot: ränta cirka 4 050 kr och amortering 2 400 kr i månaden.
+ */
+export function demoWealth(data: AppData, today: string): Pick<AppData, 'loans' | 'property' | 'privateAssets'> {
+  const r = rng(7311)
+  const monthsBack = (n: number) => `${shiftMonth(monthKey(today), -n)}-01`
+  const series = (now: number, step: number, n = 24) => Array.from({ length: n }, (_, i) => ({ date: monthsBack(n - 1 - i), value: Math.round(now + step * (n - 1 - i)) }))
+  const loans: Loan[] = [
+    { id: 'lan-1', name: 'Bolån del 1', lender: 'Handelsbanken', kind: 'bolån', balance: 840000, rate: 3.05, amortization: 1200, history: series(840000, 1200), updatedAt: today },
+    { id: 'lan-2', name: 'Bolån del 2', lender: 'Handelsbanken', kind: 'bolån', balance: 840000, rate: 2.74, amortization: 1200, fixedUntil: addDays(today, 40), history: series(840000, 1200), updatedAt: today }
+  ]
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`
+  const twoYears = `${Number(today.slice(0, 4)) - 2}${today.slice(4)}`
+  const property = {
+    name: 'Villa i Vallentuna',
+    value: 4900000,
+    updatedAt: today,
+    history: [
+      { date: twoYears, value: 4650000 },
+      { date: yearAgo, value: 4780000 },
+      { date: today, value: 4900000 }
+    ]
+  }
+  // ISK: insättningar och börsens svängningar de senaste två åren.
+  let isk = 684300
+  const iskHist: { date: string; value: number }[] = []
+  for (let i = 0; i < 24; i++) {
+    iskHist.unshift({ date: monthsBack(i), value: Math.round(isk) })
+    isk = isk / (1 + 0.008 + (r() - 0.5) * 0.05) - 2500
+  }
+  const privateAssets = data.privateAssets.map((a) =>
+    a.id === 'isk'
+      ? { ...a, history: iskHist }
+      : a.id === 'hold-cash'
+        ? { ...a, history: [{ date: twoYears, value: 220000 }, { date: yearAgo, value: 265000 }, { date: today, value: a.value }] }
+        : a.id === 'hold-shares'
+          ? { ...a, history: [{ date: twoYears, value: 3600000 }, { date: yearAgo, value: 3900000 }, { date: today, value: a.value }] }
+          : a
+  )
+  return { loans, property, privateAssets }
 }
 
 /**

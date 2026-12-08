@@ -66,6 +66,13 @@ const api: SaldoBridge = {
   canTouchId: () => ipcRenderer.invoke('touchid:can'),
   saveFile: (name, content) => ipcRenderer.invoke('file:save', name, content),
   pickFile: (ext) => ipcRenderer.invoke('file:pick', ext),
+  attachments: {
+    add: () => ipcRenderer.invoke('attach:add'),
+    read: (id) => ipcRenderer.invoke('attach:read', id),
+    save: (id, name) => ipcRenderer.invoke('attach:save', id, name),
+    prune: (keep) => ipcRenderer.invoke('attach:prune', keep)
+  },
+  saveReportPdf: (name) => ipcRenderer.invoke('report:pdf', name),
   systemTheme: () => ipcRenderer.invoke('theme:system'),
   windowTheme: (t) => ipcRenderer.invoke('theme:window', t),
   onSystemTheme: (cb) => {

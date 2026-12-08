@@ -8,6 +8,14 @@ export interface PickedFile {
   data: ArrayBuffer
 }
 
+export interface AttachmentInfo {
+  id: string
+  name: string
+  mime: 'application/pdf' | 'image/png' | 'image/jpeg' | 'image/webp'
+  size: number
+  addedAt: string
+}
+
 export interface KeyFileInfo {
   fileName: string
   importedAt: string
@@ -102,6 +110,17 @@ export interface SaldoBridge {
   canTouchId(): Promise<boolean>
   saveFile(defaultName: string, content: string): Promise<string | null>
   pickFile(extensions: string[]): Promise<PickedFile | null>
+  /** Bilagor (kvitton). Filerna lagras krypterade hos main; main visar fildialogerna själv. */
+  attachments: {
+    add(): Promise<AttachmentInfo | null>
+    read(id: string): Promise<{ mime: AttachmentInfo['mime']; data: ArrayBuffer }>
+    /** Sparar en okrypterad kopia där användaren väljer (Touch ID om låset är på). */
+    save(id: string, name: string): Promise<string | null>
+    /** Tar bort filer som inte finns i keep. */
+    prune(keep: string[]): Promise<number>
+  }
+  /** Skriver ut sidan som visas (månadsrapporten) till PDF där användaren väljer. */
+  saveReportPdf(defaultName: string): Promise<string | null>
   systemTheme(): Promise<'light' | 'dark'>
   /** Windows: titelradens knappar följer appens tema. */
   windowTheme(t: 'light' | 'dark'): Promise<void>

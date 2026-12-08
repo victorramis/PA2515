@@ -3,6 +3,7 @@ import { createPrivateKey } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { applyPolicy, endSession, isLocked, lock, needsPrivate, needsProfile, needsUnlocked, needsUnlockedOrGrace, reauth, setAuthOwner, startIdleWatch, startSession, unlocked, verify } from './auth'
+import { registerAttachments, removeAllAttachments } from './attachments'
 import { registerClaude } from './claude'
 import { registerEnableBanking } from './enablebanking'
 import { registerMinPension } from './minpension'
@@ -151,6 +152,7 @@ function registerCore() {
     }
     if (pid === activeProfile()) endSession()
     unreadable.delete(pid)
+    removeAllAttachments(pid)
     return deleteProfile(pid)
   })
 
@@ -269,6 +271,22 @@ function registerCore() {
     [needsUnlocked]
   )
 
+  // Månadsrapporten som PDF: sidan som visas skrivs ut (utskriftsläget döljer menyer och knappar).
+  handle(
+    'report:pdf',
+    [v.string({ min: 5, max: 80, pattern: /^[A-Za-z0-9 ._()åäöÅÄÖ-]+\.pdf$/ })],
+    async (e, defaultName: string) => {
+      await reauth(activeProfile()!, 'exportera rapporten')
+      const r = await dialog.showSaveDialog(main!, { defaultPath: basename(defaultName), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+      if (r.canceled || !r.filePath) return null
+      const pdf = await e.sender.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true })
+      writeFileSync(r.filePath, pdf, { mode: 0o600 })
+      secLog('export.saved', { ext: 'pdf' })
+      return r.filePath
+    },
+    [needsPrivate]
+  )
+
   handle('theme:system', [], () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light'))
   // Windows: titelradens knappar följer appens tema (ljust eller mörkt).
   handle('theme:window', [v.literal('light', 'dark')], (_e, t: 'light' | 'dark') => {
@@ -277,6 +295,7 @@ function registerCore() {
   nativeTheme.on('updated', () => mainWc()?.send('theme:changed', nativeTheme.shouldUseDarkColors ? 'dark' : 'light'))
 
   registerMinPension(() => main, [needsPrivate])
+  registerAttachments(() => main)
   registerClaude(() => main, { use: [needsUnlocked], manage: [needsUnlocked] })
   registerEnableBanking(
     () => main,

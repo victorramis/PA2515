@@ -1,5 +1,6 @@
 import { checkBackup, safeParse } from '@/lib/safe-json'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { usePrivateLock } from '@/components/layout/PrivateLock'
 import { Topbar } from '@/components/layout/Topbar'
 import { Dialog } from '@/components/ui/dialog'
@@ -13,6 +14,7 @@ import { KOMMUNER } from '@/lib/pension-sim'
 import type { AppData, Settings } from '@/lib/types'
 import { DEFAULT_SETTINGS } from '@/data/seed'
 import { initials } from '@/lib/profiles'
+import { alertSettings } from '@/lib/alerts'
 import { hasHolding, setHolding } from '@/lib/pension-map'
 import { useData, useStore, type Theme } from '@/store'
 import { ClaudeSettings, useClaudeKey } from '@/pages/FragaClaude'
@@ -42,6 +44,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function Installningar() {
   const d = useData()
+  const hash = useLocation().hash
+  useEffect(() => {
+    if (hash) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }))
+  }, [hash])
   const priv = usePrivateLock()
   const update = useStore((s) => s.update)
   const theme = useStore((s) => s.theme)
@@ -319,6 +325,32 @@ export function Installningar() {
               </Row>
             ))}
           </Section>
+
+          <div id="varningar">
+            <Section title="Varningar">
+              {(
+                [
+                  ['bigPurchase', 'Stora köp', 'Köp över 3 000 kr som är mycket större än vanligt i kategorin'],
+                  ['duplicates', 'Möjliga dubbeldragningar', 'Samma belopp hos samma handlare inom två dagar'],
+                  ['prices', 'Prishöjningar och nya prenumerationer', 'När en återkommande betalning blir dyrare eller en ny dyker upp'],
+                  ['pace', 'Hög utgiftstakt', 'När månadens prognos ligger mer än 15 % över snittet'],
+                  ['income', 'Utebliven inkomst', 'När lönen eller en annan månadsinkomst är mer än fyra dagar sen'],
+                  ['loans', 'Räntebindning som löper ut', 'Två månader innan bindningstiden för ett lån tar slut']
+                ] as const
+              ).map(([k, t, sub]) => (
+                <Row key={k}>
+                  <Label id={`sw-al-${k}`} title={t} sub={sub} />
+                  <Switch checked={alertSettings(d)[k]} onChange={(v) => update((x) => (x.settings.alerts = { ...alertSettings(x), [k]: v }))} labelledBy={`sw-al-${k}`} />
+                </Row>
+              ))}
+              {!!d.dismissedAlerts?.length && (
+                <Row>
+                  <Label title="Stängda varningar" sub={`${d.dismissedAlerts.length} varningar är stängda och visas inte igen.`} />
+                  <Button onClick={() => update((x) => (x.dismissedAlerts = []), 'Visa stängda varningar')}>Visa igen</Button>
+                </Row>
+              )}
+            </Section>
+          </div>
 
           <Section title="Säkerhet">
             <Row>

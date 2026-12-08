@@ -111,3 +111,10 @@ export function monthLabel(key: string, style: 'long' | 'short' | 'name' = 'long
   if (style === 'name') return MONTHS[m - 1]
   return `${MONTHS[m - 1]} ${y}`
 }
+
+const WEEKDAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör']
+/** ”tis 24/11” */
+export function shortDay(iso: string): string {
+  const d = new Date(iso + 'T12:00:00')
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`
+}

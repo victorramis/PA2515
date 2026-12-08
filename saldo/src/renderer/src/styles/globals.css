@@ -107,3 +107,14 @@ html.win .titlebar { padding-right: 150px !important; }
 /* Recharts: tunna linjer, inga fokusramar på svg. */
 .recharts-wrapper svg:focus, .recharts-surface:focus { outline: none; }
 .recharts-cartesian-axis-tick-value { font-size: 11px; fill: var(--text3); }
+
+/* Utskrift (månadsrapporten som PDF): bara rapporten, på vit bakgrund. */
+@media print {
+  @page { size: A4; margin: 0; }
+  :root { --bg: #fff; }
+  html, body, #root { height: auto !important; overflow: visible !important; background: #fff !important; }
+  nav[aria-label="Huvudnavigering"], header.titlebar, .no-print, [data-sonner-toaster] { display: none !important; }
+  .app-shell, .app-shell > div, .print-root { display: block !important; height: auto !important; min-width: 0 !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .report-paper { width: auto !important; border: 0 !important; border-radius: 0 !important; padding: 12mm 13mm !important; }
+  .break-inside-avoid, tr { break-inside: avoid; }
+}

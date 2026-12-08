@@ -97,11 +97,12 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
     [txs, c, months6, mains]
   )
 
-  // Jämförelse med föregående period (till och med samma dag när månaden pågår).
+  // Jämförelse med föregående månad eller samma månad i fjol (till och med samma dag när månaden pågår).
+  const [cmpMode, setCmpMode] = useState<'prev' | 'year'>('prev')
   const cmp = useMemo(() => {
     const cur = period === monthKey(today)
     const day = cur ? Number(today.slice(8)) : 31
-    const prevKey = shiftMonth(period, -1)
+    const prevKey = shiftMonth(period, cmpMode === 'year' ? -12 : -1)
     const sum = (key: string) => {
       const out = new Map<string, number>()
       txs.forEach((t) => {
@@ -117,7 +118,7 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
     const totA = [...a.values()].reduce((s, v) => s + v, 0)
     const totB = [...b.values()].reduce((s, v) => s + v, 0)
     return { cur, day, prevKey, rows: ids.map((id) => ({ id, a: a.get(id) ?? 0, b: b.get(id) ?? 0 })), totA, totB }
-  }, [txs, c, period, today])
+  }, [txs, c, period, today, cmpMode])
 
   const trend = useMemo(() => {
     // Gemensamt: räkna från första månaden med gemensamma kostnader, inte tomma månader före start.
@@ -341,7 +342,7 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
   )
 
   const pct = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 1000) / 10 : 0)
-  const deltaStr = (p: number) => (p > 0 ? '+' : p < 0 ? '−' : '±') + formatNumber(Math.abs(p), 1) + ' %'
+  const deltaStr = (p: number) => (p > 0 ? '+' : p < 0 ? '−' : '±') + formatNumber(Math.abs(p), Math.abs(p) >= 10 ? 0 : 1) + ' %'
   const totP = pct(cmp.totA, cmp.totB)
   const op = (id: string, m?: string) => (filt && filt.kind === 'expense' && (!filt.cats.includes(id) || (m && filt.month !== m)) ? 0.35 : 1)
 
@@ -418,16 +419,31 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
             </div>
           </Card>
           <Card className="px-[18px] py-4" aria-label="Jämförelse med föregående period">
-            <h2 className="m-0 text-[13px] font-semibold">
-              {cap(monthLabel(period, 'name'))} mot {monthLabel(cmp.prevKey, 'name')}
-            </h2>
-            <div className="mt-0.5 text-label text-text3">{cmp.cur ? `Till och med dag ${cmp.day} i båda månaderna` : 'Hela månaderna'}</div>
+            <div className="flex items-center gap-2">
+              <h2 className="m-0 flex-1 text-[13px] font-semibold">
+                {cap(monthLabel(period, 'name'))} mot {cmpMode === 'year' ? `${monthLabel(cmp.prevKey, 'short')} ${cmp.prevKey.slice(0, 4)}` : monthLabel(cmp.prevKey, 'name')}
+              </h2>
+              <Segmented
+                label="Jämför med"
+                value={cmpMode}
+                onChange={setCmpMode}
+                options={[
+                  { value: 'prev', label: 'Förra mån' },
+                  { value: 'year', label: 'I fjol' }
+                ]}
+              />
+            </div>
+            <div className="mt-0.5 text-label text-text3">
+              {cmp.cur ? `Till och med dag ${cmp.day} i båda månaderna` : 'Hela månaderna'}
+              {cmp.totB === 0 ? ' · inga utgifter att jämföra med' : ''}
+            </div>
             <table className="mt-2.5 w-full border-collapse">
               <thead>
                 <tr>
                   <th className="th pl-0">Kategori</th>
                   <th className="th text-right">{cap(monthLabel(period, 'short'))}</th>
-                  <th className="th pr-0 text-right">Förändring</th>
+                  <th className="th text-right">{cap(monthLabel(cmp.prevKey, 'short'))}{cmpMode === 'year' ? ` ${cmp.prevKey.slice(2, 4)}` : ''}</th>
+                  <th className="th pr-0 text-right">Ändring</th>
                 </tr>
               </thead>
               <tbody>
@@ -440,6 +456,7 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
                         {c.name(r.id)}
                       </td>
                       <td className="td num h-8 text-right">{kr(r.a)}</td>
+                      <td className="td num h-8 text-right text-text2">{kr(r.b)}</td>
                       <td className="td num h-8 pr-0 text-right font-medium" style={{ color: !r.b ? 'var(--text3)' : p > 3 ? 'var(--neg)' : p < -3 ? 'var(--pos)' : 'var(--text2)' }}>
                         {r.b ? deltaStr(p) : 'ny'}
                       </td>

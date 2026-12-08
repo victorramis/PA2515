@@ -36,6 +36,58 @@ export interface Transaction {
   /** Bankens id för transaktionen (Enable Banking entry_reference), för att undvika dubbletter vid synk. */
   extId?: string
   skipped?: boolean // ”Hoppa över” i Att granska
+  /** Kvitton och andra bilagor. Filerna ligger krypterade hos main; här finns bara uppgifter om dem. */
+  attachments?: Attachment[]
+}
+
+export interface Attachment {
+  id: string // uuid, filens namn hos main
+  name: string
+  mime: 'application/pdf' | 'image/png' | 'image/jpeg' | 'image/webp'
+  size: number
+  addedAt: string
+}
+
+/** Ett värde vid ett datum (lån, tillgångar, bostaden). */
+export interface ValuePoint {
+  date: string
+  value: number
+}
+
+export type LoanKind = 'bolån' | 'billån' | 'studielån' | 'privatlån' | 'annat'
+export interface Loan {
+  id: string
+  name: string
+  lender: string
+  kind: LoanKind
+  /** Kvar att betala, i kronor. */
+  balance: number
+  /** Nominell årsränta i procent, t.ex. 3,05. */
+  rate: number
+  /** Amortering per månad, i kronor. */
+  amortization: number
+  /** Räntan är bunden till och med detta datum (saknas = rörlig). */
+  fixedUntil?: string
+  /** Tidigare saldon (det senaste är balance). */
+  history: ValuePoint[]
+  updatedAt: string
+}
+
+/** Bostaden, för belåningsgrad och nettoförmögenhet. */
+export interface Property {
+  name: string
+  value: number
+  history: ValuePoint[]
+  updatedAt: string
+}
+
+export interface AlertSettings {
+  bigPurchase: boolean
+  duplicates: boolean
+  prices: boolean
+  pace: boolean
+  loans: boolean
+  income: boolean
 }
 
 /** merchant: samma handlare enligt merchantId (”Alla liknande”). */
@@ -129,6 +181,8 @@ export interface PrivateAsset {
   value: number
   sub: string
   color: string
+  /** Tidigare värden, för nettoförmögenheten över tid. */
+  history?: ValuePoint[]
 }
 
 export interface Settings {
@@ -158,6 +212,8 @@ export interface Settings {
   holding?: boolean
   /** Claude-chatten. Saknas = avstängd. */
   assistant?: AssistantSettings
+  /** Varningar i appen. Saknas = alla på. */
+  alerts?: AlertSettings
 }
 
 export interface AssistantSettings {
@@ -188,4 +244,11 @@ export interface AppData {
   removedExt?: string[]
   /** Gemensam ekonomi med sambo (saknas tills den startats). */
   household?: import('./household').Household
+  /** Lån och skulder. */
+  loans?: Loan[]
+  property?: Property
+  /** Handlare (nyckel från recurringKey) som inte ska räknas som återkommande. */
+  recurringIgnore?: string[]
+  /** Varningar som användaren har stängt. */
+  dismissedAlerts?: string[]
 }

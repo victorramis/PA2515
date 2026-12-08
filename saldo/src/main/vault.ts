@@ -23,7 +23,7 @@ const TAG = 16
 const HEADER = MAGIC.length + 1 + NONCE + TAG
 const SALT = Buffer.from('saldo-vault-v1', 'utf8')
 
-export type Purpose = 'index' | 'data' | 'eb-key' | 'claude-key'
+export type Purpose = 'index' | 'data' | 'eb-key' | 'claude-key' | 'attachment'
 
 export class VaultError extends Error {
   constructor(

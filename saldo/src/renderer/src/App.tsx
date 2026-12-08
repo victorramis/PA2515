@@ -9,6 +9,11 @@ import { reportSync, toastOk } from '@/components/ui/toast'
 import { isDark, listenToMain, useStore } from '@/store'
 import { FragaClaude } from '@/pages/FragaClaude'
 import { Hjalp } from '@/pages/Hjalp'
+import { Aterkommande } from '@/pages/Aterkommande'
+import { Prognos } from '@/pages/Prognos'
+import { Formogenhet } from '@/pages/Formogenhet'
+import { Lan } from '@/pages/Lan'
+import { Rapport } from '@/pages/Rapport'
 import { IntroVideo } from '@/components/intro/IntroVideo'
 import { Oversikt } from '@/pages/Oversikt'
 import { Transaktioner } from '@/pages/Transaktioner'
@@ -111,7 +116,7 @@ function Shell() {
   }, [touchId, lockAfter, lock])
 
   return (
-    <div className="flex h-full min-w-[1200px] overflow-hidden bg-bg">
+    <div className="app-shell flex h-full min-w-[1200px] overflow-hidden bg-bg">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         {privateLocked && !isSharedPath(loc.pathname, hasHousehold) ? <PrivateLocked /> : <Outlet />}
@@ -162,6 +167,11 @@ export function App() {
             <Route path="/transaktioner" element={<Transaktioner />} />
             <Route path="/granska" element={<AttGranska />} />
             <Route path="/analys" element={<Analys />} />
+            <Route path="/rapport" element={<Rapport />} />
+            <Route path="/aterkommande" element={<Aterkommande />} />
+            <Route path="/prognos" element={<Prognos />} />
+            <Route path="/formogenhet" element={<Formogenhet />} />
+            <Route path="/lan" element={<Lan />} />
             <Route path="/kategorier" element={<Kategorier />} />
             <Route path="/konton" element={<Konton />} />
             <Route path="/import" element={<Import />} />

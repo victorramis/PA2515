@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { profileApi } from '@/lib/profiles'
 import type { OpenResult, ProfileInfo } from '../../../shared/bridge'
 import { toastError } from '@/components/ui/toast'
-import { demoHousehold, emptyData, seedData } from '@/data/seed'
+import { demoHousehold, demoWealth, emptyData, seedData } from '@/data/seed'
 import { syncAll, type SyncSummary } from '@/lib/banksync'
 import { isoDate, monthKey } from '@/lib/format'
 import type { AppData } from '@/lib/types'
@@ -143,6 +143,8 @@ function applyOpened(set: SetState, profiles: ProfileInfo[], profile: ProfileInf
   }
   // Demoanvändare skapade före den gemensamma ekonomin får exempeldata för den också.
   if (data && !data.household && profile?.demo) data.household = demoHousehold(data, data.seededAt)
+  // Demoanvändare skapade före lån och nettoförmögenhet får exempel på det också.
+  if (data && !data.loans && profile?.demo) Object.assign(data, demoWealth(data, isoDate(new Date())))
   const lastTx = data?.transactions.reduce((m, t) => (t.date > m ? t.date : m), '')
   set({
     profiles,
@@ -159,6 +161,11 @@ function applyOpened(set: SetState, profiles: ProfileInfo[], profile: ProfileInf
     period: monthKey(lastTx || isoDate(new Date())),
     lastSync: data?.accounts.find((a) => a.kind === 'bank')?.updatedAt.slice(11, 16) ?? nowTime()
   })
+  // Bilagor som ingen transaktion längre pekar på (borttagna, ångra-historiken är tömd) raderas.
+  if (data && window.saldo) {
+    const keep = data.transactions.flatMap((t) => t.attachments?.map((a) => a.id) ?? [])
+    window.saldo.attachments.prune(keep).catch(() => undefined)
+  }
 }
 
 /** Släpper all data ur minnet när appen låses. */

@@ -76,9 +76,16 @@ export function Sidebar() {
     { to: '/transaktioner', label: 'Transaktioner', icon: 'list' },
     { to: '/granska', label: 'Att granska', icon: 'inbox', badge: queue },
     { to: '/analys', label: 'Analys', icon: 'chart' },
+    { to: '/rapport', label: 'Månadsrapport', icon: 'report' },
     { to: '/kategorier', label: 'Kategorier', icon: 'tag' },
     { to: '/konton', label: 'Konton', icon: 'bank' },
     { to: '/import', label: 'Import', icon: 'download' }
+  ]
+  const plan: Item[] = [
+    { to: '/prognos', label: 'Prognos', icon: 'trend' },
+    { to: '/aterkommande', label: 'Återkommande', icon: 'repeat' },
+    { to: '/formogenhet', label: 'Nettoförmögenhet', icon: 'wallet' },
+    { to: '/lan', label: 'Lån', icon: 'house' }
   ]
   const pension: Item[] = [
     { to: '/pension', label: 'Översikt', icon: 'pie', match: (p) => p === '/pension' || p === '/pension/hamta' },
@@ -119,6 +126,10 @@ export function Sidebar() {
       <div className="flex flex-1 flex-col gap-px overflow-auto px-2.5">
         {main.map((it) => (
           <NavItem key={it.to} it={it} locked={privateLocked && !(it.to === '/import' && hasHousehold)} />
+        ))}
+        <div className="px-2.5 pb-1.5 pt-4 text-[11px] font-semibold tracking-[.02em] text-text3">Planering</div>
+        {plan.map((it) => (
+          <NavItem key={it.to} it={it} locked={privateLocked} />
         ))}
         <div className="px-2.5 pb-1.5 pt-4 text-[11px] font-semibold tracking-[.02em] text-text3">Pension</div>
         {pension.map((it) => (

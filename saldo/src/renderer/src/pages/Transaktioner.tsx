@@ -16,6 +16,7 @@ import { entries, entryShare, genitive, setEntrySplit, shareTx, splitLabel, txSh
 import type { CatSource, Rule, Transaction } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useData, useStore } from '@/store'
+import { Attachments } from '@/components/ui/attachments'
 import { shortAcct } from './Oversikt'
 import { CategoryTrend } from '@/components/charts/CategoryTrend'
 
@@ -451,6 +452,11 @@ export function Transaktioner() {
                               </span>
                             )}
                             {t.description}
+                            {!!t.attachments?.length && (
+                              <span className="ml-1.5 inline-flex align-[-2px] text-text3" title={`${t.attachments.length} bilagor`} aria-label={`${t.attachments.length} bilagor`}>
+                                <Icon name="clip" size={12} />
+                              </span>
+                            )}
                           </button>
                         </div>
                         <div role="cell" className="truncate px-3 text-text2">{shortAcct(d.accounts.find((a) => a.id === t.accountId)?.name)}</div>
@@ -646,6 +652,7 @@ function DetailPanel({ tx, onClose, onPick, onRule, onSplit, onDelete, onOpen, o
             onBlur={(e) => e.target.value !== (tx.note ?? '') && update((x) => void (x.transactions.find((t) => t.id === tx.id)!.note = e.target.value))}
           />
         </Field>
+        <Attachments tx={tx} />
         {d.household && <SharedBox tx={tx} />}
         <div className="flex gap-2">
           <Button onClick={onSplit}>Dela upp belopp</Button>

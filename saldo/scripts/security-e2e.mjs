@@ -221,6 +221,69 @@ try {
   const idx = readFileSync(join(ud, 'profiles.bin'))
   check('användarlistan är krypterad, ingen profiles.json', idx.subarray(0, 4).toString() === 'SLD2' && !idx.includes(Buffer.from('Alex')) && !existsSync(join(ud, 'profiles.json')))
 
+  // ---------------------------------------------------------------- Bilagor och PDF-export
+  // Fildialogerna ersätts i main så att testet kan välja filer (gränssnittet kan aldrig ange sökvägar).
+  const files = mkdtempSync(join(tmpdir(), 'saldo-e2e-files-'))
+  const receipt = join(files, 'kvitto.pdf')
+  writeFileSync(receipt, '%PDF-1.4\n% SYNTETISKT KVITTO TESTBUTIKEN\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n')
+  const fake = join(files, 'inte-en.pdf')
+  writeFileSync(fake, 'detta är text, inte en pdf')
+  const setPick = (p) => app.evaluate(({ dialog }, f) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] })
+  }, p)
+  await setPick(receipt)
+  const att = await win.evaluate(async () => {
+    const a = await window.saldo.attachments.add()
+    const r = await window.saldo.attachments.read(a.id)
+    return { a, mime: r.mime, text: new TextDecoder().decode(r.data) }
+  })
+  const attDir = join(ud, 'profiles', `${created.id}-files`)
+  const attFile = join(attDir, `${att.a.id}.bin`)
+  const attBlob = readFileSync(attFile)
+  check('bilaga lagras krypterad (SLD2, 0600, katalog 0700) och kan läsas tillbaka', attBlob.subarray(0, 4).toString() === 'SLD2' && !attBlob.includes(Buffer.from('SYNTETISKT KVITTO')) && (statSync(attFile).mode & 0o777) === 0o600 && (statSync(attDir).mode & 0o777) === 0o700 && att.mime === 'application/pdf' && att.text.includes('SYNTETISKT KVITTO'), JSON.stringify({ mime: att.mime, name: att.a.name }))
+  await setPick(fake)
+  // En kopia av en bilaga under ett annat id ska inte gå att läsa (id:t ingår i AAD).
+  const otherId = '11111111-2222-4333-8444-555555555555'
+  writeFileSync(join(attDir, `${otherId}.bin`), attBlob, { mode: 0o600 })
+  const attNeg = await win.evaluate(async (other) => {
+    const out = {}
+    const t = async (k, f) => {
+      try {
+        await f()
+        out[k] = 'accepted'
+      } catch {
+        out[k] = 'rejected'
+      }
+    }
+    await t('fakeType', () => window.saldo.attachments.add())
+    await t('traversal', () => window.saldo.attachments.read('../../profiles.bin'))
+    await t('missing', () => window.saldo.attachments.read('99999999-9999-4999-8999-999999999999'))
+    await t('swapped', () => window.saldo.attachments.read(other))
+    await t('badPrune', () => window.saldo.attachments.prune(['../x']))
+    out.pruned = await window.saldo.attachments.prune([])
+    return out
+  }, otherId)
+  check('bilagor: fel filtyp, sökvägar, utbytta filer och ogiltiga id nekas', attNeg.fakeType === 'rejected' && attNeg.traversal === 'rejected' && attNeg.missing === 'rejected' && attNeg.swapped === 'rejected' && attNeg.badPrune === 'rejected', JSON.stringify(attNeg))
+  check('bilagor som ingen transaktion pekar på tas bort', attNeg.pruned === 2 && !existsSync(attFile) && !existsSync(join(attDir, `${otherId}.bin`)), JSON.stringify(attNeg))
+
+  const pdfOut = join(files, 'rapport.pdf')
+  await app.evaluate(({ dialog }, f) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: f })
+  }, pdfOut)
+  const rep = await win.evaluate(async () => {
+    const out = {}
+    try {
+      await window.saldo.saveReportPdf('../../etc/x.pdf')
+      out.bad = 'accepted'
+    } catch {
+      out.bad = 'rejected'
+    }
+    out.path = await window.saldo.saveReportPdf('Saldo-rapport-2026-11.pdf')
+    return out
+  })
+  check('rapport-PDF: bara giltiga filnamn, filen skrivs med 0600', rep.bad === 'rejected' && existsSync(pdfOut) && readFileSync(pdfOut).subarray(0, 5).toString() === '%PDF-' && (statSync(pdfOut).mode & 0o777) === 0o600, JSON.stringify(rep))
+  rmSync(files, { recursive: true, force: true })
+
   // Lås: med Touch ID på (ingen Touch ID här: låset kan inte bindas men main ska ändå blockera när det är låst)
   const lockRes = await win.evaluate(async (data) => {
     await window.saldo.saveState(data)

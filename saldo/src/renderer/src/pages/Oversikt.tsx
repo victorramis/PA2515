@@ -7,9 +7,12 @@ import { CategoryChip } from '@/components/ui/category-chip'
 import { Banner, Bar as Meter, Card, CardTitle, EmptyState, Skeleton } from '@/components/ui/primitives'
 import { accountBalance, balanceAt, monthFlows, ownTransfers, spendByMain } from '@/lib/analytics'
 import { needsReview } from '@/lib/categorize'
-import { addDays, cap, daysBetween, formatPct, isoDate, monthKey, monthLabel, shiftMonth } from '@/lib/format'
+import { addDays, cap, daysBetween, formatPct, isoDate, monthKey, monthLabel, shiftMonth, shortDay } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
 import { useData, useStore } from '@/store'
+import { Icon } from '@/components/ui/icon'
+import { useInsights } from '@/lib/insights'
+import { upcoming } from '@/lib/recurring'
 
 export function Oversikt() {
   const d = useData()
@@ -32,7 +35,8 @@ export function Oversikt() {
     const cats = [...spendByMain(d.transactions, c, [period])].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 7)
     const endPrev = addDays(`${period}-01`, -1)
     const total = d.accounts.reduce((s, a) => s + accountBalance(a, d.transactions), 0)
-    return { flows, cur, avg, rate: inc12 ? ((inc12 - exp12) / inc12) * 100 : 0, monthRate: cur.inc ? ((cur.inc - cur.exp) / cur.inc) * 100 : null, cats, total, deltaTotal: total - balanceAt(d, endPrev), endPrev }
+    const lastYear = monthFlows(d.transactions, c, shiftMonth(period, -12), 1)[0]
+    return { flows, cur, lastYear, avg, rate: inc12 ? ((inc12 - exp12) / inc12) * 100 : 0, monthRate: cur.inc ? ((cur.inc - cur.exp) / cur.inc) * 100 : null, cats, total, deltaTotal: total - balanceAt(d, endPrev), endPrev }
   }, [d, c, period])
 
   const queue = d.transactions.filter(needsReview).length
@@ -106,6 +110,12 @@ export function Oversikt() {
               {Math.round((m.cur.exp / Math.max(1, m.avg)) * 100)} % av snittet {kr(m.avg)}
               {isCurrent && ` · ${daysLeft} dagar kvar`}
             </div>
+            {m.lastYear.exp > 0 && !isCurrent && (
+              <div className="num text-label text-text3">
+                {m.cur.exp >= m.lastYear.exp ? '+' : '−'}
+                {Math.abs(Math.round(((m.cur.exp - m.lastYear.exp) / m.lastYear.exp) * 100))} % mot {monthLabel(shiftMonth(period, -12))}
+              </div>
+            )}
           </Card>
           <Card className="px-[18px] py-4">
             <div className="text-label text-text2">Sparkvot, 12 månader</div>
@@ -122,6 +132,8 @@ export function Oversikt() {
             <div className="mt-0.5 text-label text-accent">{queue ? 'Granska nu →' : 'Allt är granskat'}</div>
           </Link>
         </div>
+
+        {isCurrent && <InsightRow />}
 
         <div className="grid grid-cols-3 gap-4">
           <Card className="col-span-2 px-[18px] pb-3 pt-4" aria-label="Kassaflöde 12 månader">
@@ -229,6 +241,76 @@ export function Oversikt() {
         </div>
       </main>
     </>
+  )
+}
+
+/** Prognos, varningar och kommande dragningar (bara för innevarande månad). */
+function InsightRow() {
+  const { kr } = useMoney()
+  const { rec, fc, alerts, today } = useInsights()
+  const update = useStore((s) => s.update)
+  const next = upcoming(rec, today, addDays(today, 7))
+  if (!fc) return null
+  const vs = fc.avgExp ? ((fc.projectedExp - fc.avgExp) / fc.avgExp) * 100 : 0
+  return (
+    <div className="grid grid-cols-3 gap-4">
+      <Link to="/prognos" className="card block px-[18px] py-4 text-text no-underline hover:border-accent" aria-label="Prognos för månaden">
+        <div className="flex items-baseline">
+          <span className="flex-1 text-[13px] font-semibold">Prognos för {monthLabel(fc.key, 'name')}</span>
+          <span className="text-label text-accent">Visa →</span>
+        </div>
+        <div className="num mt-2 grid grid-cols-2 gap-2">
+          <div>
+            <div className="text-label text-text2">Utgifter</div>
+            <div className="text-[17px] font-semibold">{kr(fc.projectedExp)}</div>
+            <div className="text-label" style={{ color: vs > 5 ? 'var(--neg)' : vs < -5 ? 'var(--pos)' : 'var(--text2)' }}>
+              {vs >= 0 ? '+' : '−'}
+              {Math.abs(Math.round(vs))} % mot snittet
+            </div>
+          </div>
+          <div>
+            <div className="text-label text-text2">Netto</div>
+            <div className="text-[17px] font-semibold" style={{ color: fc.projectedNet >= 0 ? 'var(--pos)' : 'var(--neg)' }}>
+              {kr(fc.projectedNet, { sign: true })}
+            </div>
+            <div className="text-label text-text2">vid månadens slut</div>
+          </div>
+        </div>
+      </Link>
+      <Card className="px-[18px] py-4" aria-label="Att hålla koll på">
+        <CardTitle right={alerts.length > 3 ? <span className="text-label text-text3">+{alerts.length - 3} till</span> : undefined}>Att hålla koll på</CardTitle>
+        <div className="mt-2 flex flex-col gap-1.5">
+          {alerts.length === 0 && <div className="text-[12.5px] text-text2">Inget särskilt just nu.</div>}
+          {alerts.slice(0, 3).map((a) => (
+            <div key={a.id} className="group flex items-start gap-2 text-[12.5px]">
+              <span className="mt-[5px] h-[7px] w-[7px] flex-none rounded-full" style={{ background: a.level === 'info' ? 'var(--accent)' : a.level === 'warn' ? 'var(--warn)' : 'var(--neg)' }} />
+              <Link to={a.to} className="min-w-0 flex-1 text-text no-underline hover:underline">
+                <span className="block truncate font-medium">{a.title}</span>
+              </Link>
+              <button type="button" aria-label={`Stäng: ${a.title}`} title="Stäng" className="cursor-pointer border-0 bg-transparent p-0 text-text3 opacity-0 hover:text-text group-hover:opacity-100 focus:opacity-100" onClick={() => update((x) => (x.dismissedAlerts = [...(x.dismissedAlerts ?? []), a.id]), 'Stäng varning')}>
+                <Icon name="close" size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="px-[18px] py-4" aria-label="Kommande sju dagar">
+        <CardTitle right={<Link to="/aterkommande" className="text-label">Återkommande</Link>}>Kommande sju dagar</CardTitle>
+        <div className="mt-2 flex flex-col gap-1">
+          {next.length === 0 && <div className="text-[12.5px] text-text2">Inga kända dragningar.</div>}
+          {next.slice(0, 4).map((x, i) => (
+            <div key={i} className="flex items-center gap-2 text-[12.5px]">
+              <span className="num w-[62px] text-text2">{shortDay(x.date)}</span>
+              <span className="min-w-0 flex-1 truncate">{x.r.name}</span>
+              <span className="num font-medium" style={{ color: x.r.kind === 'income' ? 'var(--pos)' : undefined }}>
+                {x.r.variable ? '≈ ' : ''}
+                {kr(x.r.kind === 'income' ? x.r.avg : -x.r.avg, { sign: true })}
+              </span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
   )
 }
 
