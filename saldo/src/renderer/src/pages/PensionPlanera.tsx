@@ -7,7 +7,7 @@ import { Button, Card, Segmented } from '@/components/ui/primitives'
 import { monthFlows } from '@/lib/analytics'
 import { formatNumber, isoDate, monthKey, parseAmount, shiftMonth } from '@/lib/format'
 import { useCats, useMoney, useWidth } from '@/lib/hooks'
-import { delningstal, END_AGE, KOMMUNER, PENSION_NAMES, simulate, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
+import { delningstal, END_AGE, KOMMUNER, PENSION_NAMES, simulate, totalSalary, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
 import { useData, useStore } from '@/store'
 import { savingsAccounts } from './PensionOversikt'
 import { hasHolding, pensionBuckets, setHolding, withoutHolding } from '@/lib/pension-map'
@@ -26,7 +26,7 @@ const WEALTH: [keyof SimRow, string, string][] = [
 ]
 const CF: [keyof SimRow, string, string, number][] = [
   ['nEmp', 'Lön, anställning', '#7A8691', 1],
-  ['nHSal', 'Lön från bolaget', '#8A5CC2', 1],
+  ['nHSal', 'Lön från bolaget, efter skatt', '#8A5CC2', 1],
   ['nDiv', 'Utdelning', '#B5932A', 1],
   ['nPen', 'Pension efter skatt', '#2E7D8C', 1],
   ['draw', 'Uttag ur sparande', '#3E95CF', 0.55]
@@ -163,13 +163,13 @@ export function PensionPlanera() {
           <Section title="Arbete och utgifter" color="#7A8691" sum={`slutar ${A.R} år`}>
             <RangeField label="Ålder när jag slutar jobba" v={A.R} min={MIN_R} max={MAX_R} step={1} unit="år" onChange={setR} />
             <RangeField label="Nettolön per månad, anställning" v={A.netEmp} min={0} max={150000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.netEmp = v))} />
-            <RangeField label="Utgifter per månad medan jag jobbar" v={A.expW} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expW = v))} />
+            <RangeField label="Hushållets utgifter per månad medan jag jobbar" v={A.expW} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expW = v))} />
             {avg12 > 0 && (
               <Button className="h-6 self-start text-label" onClick={() => set((x) => void (x.expW = avg12))}>
                 Använd snitt senaste 12 mån: {kr(avg12)}
               </Button>
             )}
-            <RangeField label={A.exp2 ? `Utgifter per månad från ${A.R} till ${Math.max(A.R, A.exp2.from)} år` : 'Utgifter per månad efter att jag slutat'} v={A.expR} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expR = v))} />
+            <RangeField label={A.exp2 ? `Hushållets utgifter per månad från ${A.R} till ${Math.max(A.R, A.exp2.from)} år` : 'Hushållets utgifter per månad efter att jag slutat'} v={A.expR} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.expR = v))} />
             <label className="flex items-center gap-2 text-small text-text2">
               <input
                 type="checkbox"
@@ -181,7 +181,7 @@ export function PensionPlanera() {
             {A.exp2 && (
               <div className="flex flex-col gap-3 rounded-lg border border-line px-3 py-2.5">
                 <RangeField label="Från ålder" v={A.exp2.from} min={Math.min(A.R + 1, END_AGE)} max={END_AGE} step={1} unit="år" onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, from: v }))} />
-                <RangeField label={`Utgifter per månad från ${A.exp2.from} år`} v={A.exp2.amount} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, amount: v }))} />
+                <RangeField label={`Hushållets utgifter per månad från ${A.exp2.from} år`} v={A.exp2.amount} min={5000} max={200000} step={500} unit="kr" w={84} onChange={(v) => set((x) => void (x.exp2 = { ...x.exp2!, amount: v }))} />
                 <div className="text-small text-text3">
                   {A.exp2.amount < A.expR ? `${kr(A.expR - A.exp2.amount)} mindre per månad` : A.exp2.amount > A.expR ? `${kr(A.exp2.amount - A.expR)} mer per månad` : 'Samma som tidigare'} från {A.exp2.from} år.
                 </div>
@@ -203,7 +203,7 @@ export function PensionPlanera() {
               Jag har ett eget företag
             </label>
             <p className="mb-0 mt-1 pl-[22px] text-small text-text3">
-              {holdingOn ? 'Företagets kassa, fakturering, försäljning av aktier samt lön och utdelning till dig räknas med.' : 'Inget företag räknas med. Kryssa i om du äger ett aktiebolag (t.ex. holding- eller konsultbolag) vars kapital eller fakturering ska finansiera din pension.'}
+              {holdingOn ? 'Företagets kassa, fakturering, försäljning av aktier samt lön och utdelning till hushållet räknas med.' : 'Inget företag räknas med. Kryssa i om du äger ett aktiebolag (t.ex. holding- eller konsultbolag) vars kapital eller fakturering ska finansiera din pension.'}
             </p>
           </div>
           {holdingOn && (
@@ -231,10 +231,45 @@ export function PensionPlanera() {
                 </div>
               </>
             )}
-            <Head label="Uttag till mig" hint="lön och utdelning" />
+            <Head label="Uttag till hushållet" hint="lön och utdelning" />
             <RangeField label="Uttag från ålder" v={A.hFrom} min={age + 1} max={80} step={1} unit="år" onChange={(v) => set((x) => void (x.hFrom = v))} />
             <RangeField label="Uttag till och med ålder" v={A.hTo} min={age + 1} max={90} step={1} unit="år" onChange={(v) => set((x) => void (x.hTo = v))} />
-            <RangeField label="Lön per månad, brutto" v={A.hSal} min={0} max={100000} step={1000} unit="kr" w={84} onChange={(v) => set((x) => void (x.hSal = v))} />
+            <RangeField label="Din lön per månad, brutto" v={A.hSal} min={0} max={100000} step={1000} unit="kr" w={84} onChange={(v) => set((x) => void (x.hSal = v))} />
+            {(A.hPeople ?? []).map((pp, i) => (
+              <div key={pp.id} className="flex flex-col gap-2 rounded-lg border border-line px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <input
+                    className="f h-[26px] min-w-0 flex-1 text-[12.5px]"
+                    aria-label={`Namn på person ${i + 2}`}
+                    value={pp.name}
+                    maxLength={40}
+                    placeholder="Namn"
+                    onChange={(e) => set((x) => void (x.hPeople![i].name = e.target.value))}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Ta bort ${pp.name || 'personen'}`}
+                    title="Ta bort"
+                    className="flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-text3 hover:bg-surface2 hover:text-neg"
+                    onClick={() => set((x) => void (x.hPeople = (x.hPeople ?? []).filter((y) => y.id !== pp.id)))}
+                  >
+                    <Icon name="trash" size={13} />
+                  </button>
+                </div>
+                <RangeField label="Lön per månad, brutto" v={pp.sal} min={0} max={100000} step={1000} unit="kr" w={84} onChange={(v) => set((x) => void (x.hPeople![i].sal = v))} />
+              </div>
+            ))}
+            <Button
+              className="h-6 self-start text-label"
+              onClick={() => set((x) => void (x.hPeople = [...(x.hPeople ?? []), { id: `hp-${Date.now().toString(36)}`, name: (x.hPeople ?? []).length ? `Person ${(x.hPeople ?? []).length + 2}` : 'Partner', sal: 20000 }]))}
+            >
+              + Lägg till person som tar ut lön
+            </Button>
+            <div className="-mt-1 text-small text-text3">
+              {(A.hPeople ?? []).length
+                ? `Lön totalt ${kr(totalSalary(A))} per månad, brutto. Var och en beskattas för sin lön; nettot räknas som hushållets inkomst. Räcker inte kassan minskas allas lön lika mycket.`
+                : 'Lägg till fler i hushållet som tar ut lön från bolaget. Var och en beskattas för sin lön; nettot räknas som hushållets inkomst.'}
+            </div>
             <RangeField label="Utdelning per år" v={A.hDiv} min={0} max={3000000} step={10000} unit="kr" w={96} onChange={(v) => set((x) => void (x.hDiv = v))} />
             <RangeField label="Gränsbelopp per år (grundbelopp)" v={A.gb} min={0} max={1000000} step={1000} unit="kr" w={96} hint="4 IBB 2026" onChange={(v) => set((x) => void (x.gb = v))} />
             <label className="flex items-center gap-2 text-[12.5px]">
@@ -384,12 +419,12 @@ export function PensionPlanera() {
               <div className="num text-small text-text3">Skatten ({kr(rk.penTax / 12)}) är redan avdragen</div>
             </Card>
             <Card className="border-accent px-3.5 py-3">
-              <div className="text-label text-text2">Inkomst efter skatt vid {kAge} år</div>
+              <div className="text-label text-text2">Hushållets inkomst efter skatt vid {kAge} år</div>
               <div className="num mt-0.5 text-[21px] font-semibold text-accent">
                 {kr(rk.net / 12)} <span className="text-label font-normal text-text2">/mån</span>
               </div>
               <div className="num text-small text-text3">
-                Utgifter {kr(rk.exp / 12)} · {rk.exp ? Math.round((rk.net / rk.exp) * 100) : 0} % täckt utan uttag
+                Hushållets utgifter {kr(rk.exp / 12)} · {rk.exp ? Math.round((rk.net / rk.exp) * 100) : 0} % täckt utan uttag
               </div>
             </Card>
           </div>
@@ -415,7 +450,7 @@ export function PensionPlanera() {
                       ['Pengarna räcker', 'last'],
                       ['Förmögenhet när du slutar', 'wR'],
                       ['Likvidt sparande vid 55 år', 'l55'],
-                      ['Inkomst efter skatt vid 60 år, per månad', 'i60'],
+                      ['Hushållets inkomst efter skatt vid 60 år, per månad', 'i60'],
                       ['Pension efter skatt vid 67 år, per månad', 'p67'],
                       ['Förmögenhet vid 80 år', 'w80']
                     ] as const
@@ -466,7 +501,7 @@ export function PensionPlanera() {
 
           <Card className="px-4 py-3.5" aria-label="Kassaflöde per år">
             <div className="flex items-center gap-3">
-              <h2 className="m-0 flex-1 text-[13px] font-semibold">{cView === 'cash' ? 'Kassaflöde per månad, efter skatt – allt du har att leva på' : 'Pension per månad och källa, efter skatt'}</h2>
+              <h2 className="m-0 flex-1 text-[13px] font-semibold">{cView === 'cash' ? 'Hushållets kassaflöde per månad, efter skatt – allt hushållet har att leva på' : 'Pension per månad och källa, efter skatt'}</h2>
               <Segmented label="Visa" value={cView} onChange={setCView} options={[{ value: 'cash', label: 'Kassaflöde' }, { value: 'payout', label: 'Pension' }]} />
             </div>
             <div className="mt-3 h-[190px]">
@@ -512,14 +547,14 @@ export function PensionPlanera() {
               extra={
                 <span className="flex items-center gap-1.5">
                   <span className="h-0.5 w-3.5" style={{ background: 'var(--neg)' }} />
-                  Utgifter
+                  Hushållets utgifter
                 </span>
               }
             />
             <p className="m-0 mt-2 text-small leading-[1.5] text-text3">
               {cView === 'cash'
-                ? 'Allt du har att leva på efter skatt: lön, pension och uttag ur sparandet. Uttaget räknas fram så att det täcker det som fattas, därför slutar staplarna ofta precis vid utgifterna. Över linjen sparas, under den saknas pengar.'
-                : 'Bara pensionerna, efter skatt – det som faktiskt kommer in på kontot. Skillnaden upp till utgifterna tas ur sparandet (se Kassaflöde).'}
+                ? 'Allt hushållet har att leva på efter skatt: lön, pension och uttag ur sparandet, mot hushållets utgifter. Uttaget räknas fram så att det täcker det som fattas, därför slutar staplarna ofta precis vid utgifterna. Över linjen sparas, under den saknas pengar.'
+                : 'Bara pensionerna, efter skatt – det som faktiskt kommer in på kontot. Skillnaden upp till hushållets utgifter tas ur sparandet (se Kassaflöde).'}
             </p>
           </Card>
 
@@ -596,7 +631,7 @@ export function PensionPlanera() {
             )}
           </Card>
           <p className="m-0 text-small leading-[1.5] text-text3">
-            Förenklad modell i dagens penningvärde, inte rådgivning. Överskott sparas på ISK; underskott tas från sparkonto ovanför bufferten, sedan ISK. ISK: schablonskatt 1,065 % på kapital över 300 000 kr (2026). {holdingOn ? 'Eget företag: försäljning av näringsbetingade andelar antas skattefri; fakturering ex moms minus lön och arbetsgivaravgift beskattas med 20,6 % bolagsskatt (övriga kostnader och avkastning i bolaget beskattas inte i modellen); utdelning inom gränsbelopp 20 %, över gränsbelopp som lön. ' : ''}Skatt på lön och pension efter schablonmässigt grundavdrag, utan jobbskatteavdrag. Livsvarigt uttag räknas med förväntad livslängd 92 år.
+            Förenklad modell i dagens penningvärde, inte rådgivning. Överskott sparas på ISK; underskott tas från sparkonto ovanför bufferten, sedan ISK. ISK: schablonskatt 1,065 % på kapital över 300 000 kr (2026). {holdingOn ? 'Eget företag: försäljning av näringsbetingade andelar antas skattefri; fakturering ex moms minus lön och arbetsgivaravgift beskattas med 20,6 % bolagsskatt (övriga kostnader och avkastning i bolaget beskattas inte i modellen); utdelning inom gränsbelopp 20 %, över gränsbelopp som lön. ' : ''}Utgifterna gäller hela hushållet och all inkomst räknas samman. Skatt på lön och pension efter schablonmässigt grundavdrag, utan jobbskatteavdrag; lön från bolaget till andra personer beskattas för var och en (med din ålder för grundavdraget). Livsvarigt uttag räknas med förväntad livslängd 92 år.
           </p>
         </main>
       </div>

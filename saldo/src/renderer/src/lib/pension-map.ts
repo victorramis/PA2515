@@ -62,8 +62,8 @@ export function hasHolding(d: AppData): boolean {
 export const isHoldingAsset = (id: string) => id.startsWith('hold')
 
 /** Scenariot utan bolag: inget kapital, ingen försäljning, inga uttag. Sparade bolagsvärden ligger kvar orörda. */
-export function withoutHolding<T extends { hc: number; sh0: number; salePrice: number; hSal: number; hDiv: number; gb: number; inv?: number }>(A: T): T {
-  return { ...A, hc: 0, sh0: 0, salePrice: 0, hSal: 0, hDiv: 0, gb: 0, inv: 0 }
+export function withoutHolding<T extends { hc: number; sh0: number; salePrice: number; hSal: number; hDiv: number; gb: number; inv?: number; hPeople?: { id: string; name: string; sal: number }[] }>(A: T): T {
+  return { ...A, hc: 0, sh0: 0, salePrice: 0, hSal: 0, hDiv: 0, gb: 0, inv: 0, hPeople: [] }
 }
 
 /** Slår på eller av holdingbolaget. Påslag utan bolagsdata skapar tomma kort att fylla i. */

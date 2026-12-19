@@ -89,7 +89,7 @@ function useSteps(): Step[] {
       title: 'Hämta din pension',
       body: (
         <>
-          Logga in på minPension med BankID direkt i Saldo så hämtas allmän pension, tjänstepension och privat sparande. Under <b>Planera</b> jämför du scenarier: när du kan sluta jobba och om pengarna räcker.
+          Logga in på minPension med BankID direkt i Saldo så hämtas allmän pension, tjänstepension och privat sparande. Under <b>Planera</b> jämför du scenarier: när du kan sluta jobba och om hushållets pengar räcker. Utgifterna gäller hela hushållet, och har du ett eget företag kan du lägga till fler personer som tar ut lön.
         </>
       ),
       done: st((data?.pensions.length ?? 0) > 0),
@@ -277,6 +277,11 @@ const FAQ: { group: string; items: Faq[] }[] = [
         q: 'Hur säkra är prognoserna?',
         a: 'De är beräkningar utifrån dina uppgifter och antaganden om avkastning, lön och skatt (din kommun och eventuell kyrkoavgift). Verkligheten blir annorlunda. Använd dem för att jämföra scenarier, inte som exakta belopp – och se dem inte som finansiell rådgivning.',
         k: 'prognos simulering skatt avkastning råd'
+      },
+      {
+        q: 'Kan fler i hushållet ta ut lön från mitt företag i pensionsplanen?',
+        a: 'Ja. Under Planera, Eget företag, Uttag till hushållet: tryck på Lägg till person som tar ut lön och ange namn och bruttolön. Lönen tas från bolagets kassa med arbetsgivaravgift och beskattas för var och en, och nettot räknas in i hushållets inkomst. Utgifterna i planen gäller hela hushållet. Ta bort en person med papperskorgen.',
+        k: 'pension lön partner familj hushåll bolag flera personer'
       }
     ]
   },

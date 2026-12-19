@@ -9,6 +9,13 @@ export interface PensionPlan {
   yrs: number // 0 = livsvarigt
 }
 
+/** En person i hushållet som tar ut lön från bolaget (utöver dig). */
+export interface SalaryPerson {
+  id: string
+  name: string
+  sal: number // lön per månad, brutto
+}
+
 export interface Scenario {
   name: string
   R: number // ålder när jag slutar jobba
@@ -36,7 +43,9 @@ export interface Scenario {
   invTo?: number
   hFrom: number
   hTo: number
-  hSal: number // lön från bolaget per månad, brutto
+  hSal: number // lön från bolaget per månad, brutto (till dig)
+  /** Fler i hushållet som tar ut lön från bolaget under samma period. Beskattas var för sig, nettot räknas till hushållet. */
+  hPeople?: SalaryPerson[]
   hDiv: number // utdelning per år
   gb: number // gränsbelopp per år
   gbSave: boolean
@@ -77,6 +86,7 @@ export interface SimRow {
   nEmp: number
   nPen: number
   nHSal: number
+  hSalGross: number // all lön från bolaget, brutto per år (alla personer)
   nDiv: number
   penGross: number
   penTax: number
@@ -119,6 +129,9 @@ export function delningstal(startAge: number): number {
 
 /** Planeringshorisonten: prognosen räknar och kontrollerar att pengarna räcker till denna ålder. */
 export const END_AGE = 90
+
+/** All lön från bolaget per månad, brutto: din och övriga personers. */
+export const totalSalary = (A: Pick<Scenario, 'hSal' | 'hPeople'>): number => A.hSal + (A.hPeople ?? []).reduce((s, p) => s + Math.max(0, p.sal), 0)
 
 export function simulate(A: Scenario, inp: SimInput): SimResult {
   const start = inp.currentAge
@@ -202,18 +215,27 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
     const invoiced = A.inv && A.invFrom !== undefined && A.invTo !== undefined && a >= A.invFrom && a <= A.invTo ? A.inv * 12 : 0
     hc += invoiced
     const withdraw = a >= A.hFrom && a <= A.hTo
+    // Lön till dig och övriga personer. Räcker inte kassan minskas allas lön i samma proportion.
+    const wantMine = A.hSal * 12
+    const wantOthers = (A.hPeople ?? []).map((p) => Math.max(0, p.sal) * 12)
+    const wantSal = wantMine + wantOthers.reduce((s, x) => s + x, 0)
     let hSal = 0
+    let othersSal: number[] = wantOthers.map(() => 0)
+    let paidSal = 0
     let div = 0
     if (withdraw) {
-      hSal = Math.min(A.hSal * 12, Math.max(0, hc) / (1 + aga))
-      hc -= hSal * (1 + aga)
+      paidSal = Math.min(wantSal, Math.max(0, hc) / (1 + aga))
+      const k = wantSal ? paidSal / wantSal : 0
+      hSal = wantMine * k
+      othersSal = wantOthers.map((x) => x * k)
+      hc -= paidSal * (1 + aga)
     }
-    const corpTax = invoiced ? Math.max(0, invoiced - hSal * (1 + aga)) * CORP_TAX : 0
+    const corpTax = invoiced ? Math.max(0, invoiced - paidSal * (1 + aga)) * CORP_TAX : 0
     hc -= corpTax
     if (withdraw) {
       div = Math.min(A.hDiv, Math.max(0, hc))
       hc -= div
-      if (hSal + div < A.hSal * 12 + A.hDiv - 1 && cashOut === null) cashOut = a
+      if (paidSal + div < wantSal + A.hDiv - 1 && cashOut === null) cashOut = a
     }
     const room = gbS + A.gb
     const divLow = Math.min(div, room)
@@ -225,7 +247,9 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
     const ts = earned ? tE / earned : 0
     const nEmp = a < A.R ? A.netEmp * 12 : 0
     const nPen = penG * (1 - ts)
-    const nHSal = hSal * (1 - ts)
+    // Övriga personers lön beskattas för var och en (eget grundavdrag och egen skiktgräns).
+    const tO = othersSal.reduce((s, x) => s + taxE(x, a), 0)
+    const nHSal = hSal * (1 - ts) + othersSal.reduce((s, x) => s + x, 0) - tO
     const nDiv = divLow - tD + divHigh * (1 - ts)
     const net = nEmp + nPen + nHSal + nDiv
     const exp = (a < A.R ? A.expW : A.exp2 && a >= A.exp2.from ? A.exp2.amount : A.expR) * 12
@@ -268,6 +292,7 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
       nEmp,
       nPen,
       nHSal,
+      hSalGross: paidSal,
       nDiv,
       penGross: penG,
       penTax: penG * ts,
@@ -275,7 +300,7 @@ export function simulate(A: Scenario, inp: SimInput): SimResult {
       short,
       exp,
       net,
-      tax: tE + tD,
+      tax: tE + tD + tO,
       diff,
       divHigh,
       invoiced,
@@ -308,7 +333,7 @@ export function warnings(A: Scenario, S: SimResult, inp: SimInput, kr: (n: numbe
   }
   if (S.cashOut !== null)
     W.push({ t: `Bolagets kassa räcker till ${S.cashOut} år.`, b: 'Därefter går det inte att ta ut full lön och utdelning. Kontrollera försäljningsår och pris.', level: 'warn' })
-  if (A.hFrom < A.saleAge && A.hc < (A.hSal * 12 * (1 + A.aga / 100) + A.hDiv) * (A.saleAge - A.hFrom))
+  if (A.hFrom < A.saleAge && A.hc < (totalSalary(A) * 12 * (1 + A.aga / 100) + A.hDiv) * (A.saleAge - A.hFrom))
     W.push({ t: 'Uttag från bolaget börjar före försäljningen.', b: `Fram till ${A.saleAge} år finns bara bolagets nuvarande kassa att ta ut från.`, level: 'warn' })
   const hi = S.rows.find((r) => r.divHigh > 1)
   if (hi) W.push({ t: `Utdelning över gränsbeloppet från ${hi.a} år.`, b: 'Den delen beskattas som lön. Sänk utdelningen eller spara gränsbelopp fler år.', level: 'warn' })

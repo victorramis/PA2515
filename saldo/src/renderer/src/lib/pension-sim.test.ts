@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultScenarios, simulate, warnings } from './pension-sim'
+import { defaultScenarios, simulate, totalSalary, warnings } from './pension-sim'
 
 const inp = { birthYear: 1989, currentAge: 37, capital: [1012400, 412900, 621700, 137300] }
 
@@ -114,5 +114,35 @@ describe('fakturering via eget företag', () => {
     const { withoutHolding } = await import('./pension-map')
     const sc = withoutHolding({ ...defaultScenarios().a50, inv: 100000, invFrom: 40, invTo: 44 })
     expect(simulate(sc, inp).rows.find((x) => x.a === 40)!.invoiced).toBe(0)
+  })
+})
+
+describe('flera personer tar ut lön från bolaget', () => {
+  const base = { ...defaultScenarios().a50, inv: 0, hFrom: 50, hTo: 54, hSal: 30000, hDiv: 0, hc: 50_000_000 }
+  const inp2 = { birthYear: 1985, currentAge: 41, capital: [0, 0, 0, 0] }
+  const at = (S: ReturnType<typeof simulate>, a: number) => S.rows.find((r) => r.a === a)!
+
+  it('lönen till en partner räknas in i hushållets inkomst och beskattas för sig', () => {
+    const one = simulate(base, inp2)
+    const two = simulate({ ...base, hPeople: [{ id: 'p', name: 'Kim', sal: 30000 }] }, inp2)
+    const r1 = at(one, 51)
+    const r2 = at(two, 51)
+    expect(r2.hSalGross).toBeCloseTo(2 * r1.hSalGross, 6)
+    // Samma lön, samma skatt: hushållets nettolön från bolaget fördubblas.
+    expect(r2.nHSal).toBeCloseTo(2 * r1.nHSal, 6)
+    expect(r2.net - r1.net).toBeCloseTo(r1.nHSal, 6)
+    expect(totalSalary({ hSal: 30000, hPeople: [{ id: 'p', name: 'Kim', sal: 30000 }] })).toBe(60000)
+  })
+
+  it('två löner ger lägre skatt än samma summa till en person', () => {
+    const one = simulate({ ...base, hSal: 120000 }, inp2)
+    const two = simulate({ ...base, hSal: 60000, hPeople: [{ id: 'p', name: 'Kim', sal: 60000 }] }, inp2)
+    expect(at(two, 51).nHSal).toBeGreaterThan(at(one, 51).nHSal)
+  })
+
+  it('räcker inte kassan minskas allas lön i samma proportion', () => {
+    const S = simulate({ ...base, hc: 0, sh0: 0, salePrice: 0, saleAge: 80, hPeople: [{ id: 'p', name: 'Kim', sal: 30000 }] }, inp2)
+    expect(at(S, 51).hSalGross).toBe(0)
+    expect(S.cashOut).toBe(50)
   })
 })
