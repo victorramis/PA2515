@@ -6,7 +6,7 @@ import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
 import { Dialog } from '@/components/ui/dialog'
 import { Card, CardTitle, EmptyState, Button, Field } from '@/components/ui/primitives'
 import { toastUndo } from '@/components/ui/toast'
-import { accountBalance } from '@/lib/analytics'
+import { accountBalance, balanceAccounts } from '@/lib/analytics'
 import { addDays, formatNumber, formatPct, isoDate, parseAmount } from '@/lib/format'
 import { pushPoint } from '@/lib/loans'
 import { useMoney } from '@/lib/hooks'
@@ -15,7 +15,7 @@ import { useData, useStore } from '@/store'
 import { hasHolding, isHoldingAsset, pensionBuckets, setHolding } from '@/lib/pension-map'
 
 export function savingsAccounts(d: AppData) {
-  const list = d.accounts.filter((a) => /spar/i.test(a.name))
+  const list = balanceAccounts(d).filter((a) => /spar/i.test(a.name))
   return { list, total: list.reduce((s, a) => s + accountBalance(a, d.transactions), 0) }
 }
 

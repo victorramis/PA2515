@@ -83,18 +83,26 @@ export function spendBySub(txs: Transaction[], ci: CatIndex, keys: string[]): Ma
   return out
 }
 
+/**
+ * Bankkopplade och manuella konton har ett saldo. Filimporter (CSV, Excel, PDF, kort som Amex)
+ * är bara ett sätt att läsa in transaktioner och räknas inte in i saldo eller förmögenhet.
+ */
+export const holdsBalance = (a: Account): boolean => a.kind === 'bank' || a.kind === 'manual'
+export const balanceAccounts = (d: AppData): Account[] => d.accounts.filter(holdsBalance)
+export const importSources = (d: AppData): Account[] => d.accounts.filter((a) => !holdsBalance(a))
+
 export function accountBalance(a: Account, txs: Transaction[]): number {
   if (a.kind === 'manual') return a.manualBalance ?? 0
   return a.openingBalance + txs.filter((t) => t.accountId === a.id).reduce((s, t) => s + t.amount, 0)
 }
 
 export function totalBalance(d: AppData): number {
-  return d.accounts.reduce((s, a) => s + accountBalance(a, d.transactions), 0)
+  return balanceAccounts(d).reduce((s, a) => s + accountBalance(a, d.transactions), 0)
 }
 
 /** Saldo vid ett datum (för ”mot 31 okt”). */
 export function balanceAt(d: AppData, iso: string): number {
-  return d.accounts.reduce((s, a) => {
+  return balanceAccounts(d).reduce((s, a) => {
     if (a.kind === 'manual') return s + (a.manualBalance ?? 0)
     return s + a.openingBalance + d.transactions.filter((t) => t.accountId === a.id && t.date <= iso).reduce((x, t) => x + t.amount, 0)
   }, 0)

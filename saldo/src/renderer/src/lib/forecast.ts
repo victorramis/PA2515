@@ -1,4 +1,4 @@
-import { accountBalance, isExpense, isIncome, type CatIndex } from './analytics'
+import { accountBalance, holdsBalance, isExpense, isIncome, type CatIndex } from './analytics'
 import { addDays, daysBetween, monthKey, shiftMonth } from './format'
 import { upcoming, type Due, type Recurring } from './recurring'
 import type { AppData } from './types'
@@ -152,7 +152,7 @@ export function untilPayday(d: AppData, rec: Recurring[], variablePerDay: number
   const days = Math.max(0, daysBetween(today, next))
   const due = upcoming(rec, addDays(today, 1), addDays(next, -1)).filter((x) => x.r.kind === 'expense')
   const acc = d.accounts.find((a) => a.id === main.accountId)
-  const balance = acc ? accountBalance(acc, d.transactions) : 0
+  const balance = acc && holdsBalance(acc) ? accountBalance(acc, d.transactions) : 0
   const dueFromAccount = due.filter((x) => x.r.accountId === main.accountId).reduce((s, x) => s + x.r.avg, 0)
   const variable = variablePerDay * Math.max(0, days - 1)
   return {

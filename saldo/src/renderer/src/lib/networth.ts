@@ -1,4 +1,4 @@
-import { accountBalance, balanceAt } from './analytics'
+import { balanceAt, totalBalance } from './analytics'
 import { addDays, shiftMonth } from './format'
 import { loanBalanceAt, valueAt } from './loans'
 import { hasHolding, isHoldingAsset } from './pension-map'
@@ -37,7 +37,7 @@ export function pensionAt(d: AppData, iso: string): number {
 }
 
 export function netWorthAt(d: AppData, iso: string, o: NetWorthOpts, today: string): Omit<NetWorthPoint, 'key'> {
-  const cash = iso >= today ? d.accounts.reduce((s, a) => s + accountBalance(a, d.transactions), 0) : balanceAt(d, iso)
+  const cash = iso >= today ? totalBalance(d) : balanceAt(d, iso)
   const holding = hasHolding(d)
   const investments = d.privateAssets.filter((a) => holding || !isHoldingAsset(a.id)).reduce((s, a) => s + valueAt(a.history ?? [], iso, a.value), 0)
   const property = d.property ? valueAt(d.property.history, iso, d.property.value) : 0

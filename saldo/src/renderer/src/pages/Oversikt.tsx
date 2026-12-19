@@ -5,7 +5,7 @@ import { Topbar } from '@/components/layout/Topbar'
 import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
 import { CategoryChip } from '@/components/ui/category-chip'
 import { Banner, Bar as Meter, Card, CardTitle, EmptyState, Skeleton } from '@/components/ui/primitives'
-import { accountBalance, balanceAt, monthFlows, ownTransfers, spendByMain } from '@/lib/analytics'
+import { accountBalance, balanceAccounts, balanceAt, totalBalance, monthFlows, ownTransfers, spendByMain } from '@/lib/analytics'
 import { needsReview } from '@/lib/categorize'
 import { addDays, cap, daysBetween, formatPct, isoDate, monthKey, monthLabel, shiftMonth, shortDay } from '@/lib/format'
 import { useCats, useMoney } from '@/lib/hooks'
@@ -34,7 +34,7 @@ export function Oversikt() {
     const exp12 = flows.reduce((s, f) => s + f.exp, 0)
     const cats = [...spendByMain(d.transactions, c, [period])].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 7)
     const endPrev = addDays(`${period}-01`, -1)
-    const total = d.accounts.reduce((s, a) => s + accountBalance(a, d.transactions), 0)
+    const total = totalBalance(d)
     const lastYear = monthFlows(d.transactions, c, shiftMonth(period, -12), 1)[0]
     return { flows, cur, lastYear, avg, rate: inc12 ? ((inc12 - exp12) / inc12) * 100 : 0, monthRate: cur.inc ? ((cur.inc - cur.exp) / cur.inc) * 100 : null, cats, total, deltaTotal: total - balanceAt(d, endPrev), endPrev }
   }, [d, c, period])
@@ -222,7 +222,7 @@ export function Oversikt() {
           <Card className="px-[18px] py-4" aria-label="Konton">
             <CardTitle right={<Link to="/konton" className="text-label">Hantera</Link>}>Konton</CardTitle>
             <div className="mt-2 flex flex-col">
-              {d.accounts.map((a) => {
+              {balanceAccounts(d).map((a) => {
                 const bal = accountBalance(a, d.transactions)
                 const warn = a.consentUntil && daysBetween(today, a.consentUntil) <= d.settings.consentReminder
                 return (

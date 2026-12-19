@@ -5,7 +5,7 @@ import { BankIdQr, Waiting } from '@/components/ui/bankid'
 import { Dialog } from '@/components/ui/dialog'
 import { Button, Field, SuccessMark } from '@/components/ui/primitives'
 import { reportSync, toastOk, toastUndo } from '@/components/ui/toast'
-import { accountBalance } from '@/lib/analytics'
+import { accountBalance, holdsBalance, totalBalance } from '@/lib/analytics'
 import { addDays, daysBetween, formatNumber, isoDate, parseAmount } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
 import type { Account } from '@/lib/types'
@@ -56,12 +56,24 @@ export function Konton() {
     }
   }, [sp, setSp, d.accounts])
 
-  const total = d.accounts.reduce((s, a) => s + accountBalance(a, d.transactions), 0)
+  const total = totalBalance(d)
   const groups: { title: string; sub: string; items: Account[] }[] = [
     { title: 'Bankkonton', sub: 'Via Enable Banking', items: d.accounts.filter((a) => a.kind === 'bank') },
-    { title: 'Kort', sub: 'CSV- eller Excel-import', items: d.accounts.filter((a) => a.kind === 'card') },
-    { title: 'Konton utan bankkoppling', sub: 'CSV-import eller saldo du anger själv', items: d.accounts.filter((a) => a.kind === 'manual' || a.kind === 'csv') }
+    { title: 'Manuella konton', sub: 'Saldo du anger själv', items: d.accounts.filter((a) => a.kind === 'manual') },
+    { title: 'Importkällor', sub: 'Läser bara in transaktioner från fil. Har inget saldo och räknas inte in i förmögenheten.', items: d.accounts.filter((a) => !holdsBalance(a)) }
   ].filter((g) => g.items.length)
+  const txStats = (id: string) => {
+    let n = 0
+    let first = ''
+    let last = ''
+    for (const t of d.transactions) {
+      if (t.accountId !== id) continue
+      n++
+      if (!first || t.date < first) first = t.date
+      if (t.date > last) last = t.date
+    }
+    return { n, first, last }
+  }
 
   const status = (a: Account): { text: string; color: string; sub: string } => {
     if (a.kind === 'bank') {
@@ -87,17 +99,17 @@ export function Konton() {
         <div className="flex max-w-[1040px] flex-col gap-5">
           <div className="flex items-end gap-4">
             <div className="flex-1">
-              <div className="text-label text-text2">Nettoförmögenhet i konton</div>
+              <div className="text-label text-text2">Saldo i konton</div>
               <div className="num text-[28px] font-semibold">{kr(total, { decimals: 2 })}</div>
             </div>
             <Button onClick={() => setManual('new')}>Lägg till manuellt konto</Button>
-            <Button onClick={() => setFlow({ mode: 'csv', step: 'csv' })}>Lägg till konto via CSV</Button>
+            <Button onClick={() => setFlow({ mode: 'csv', step: 'csv' })}>Importera från fil</Button>
             <Button variant="primary" onClick={() => setFlow({ mode: 'add', step: 'search' })}>
               + Lägg till bank
             </Button>
           </div>
           {groups.length === 0 && (
-            <div className="card px-8 py-12 text-center text-text2">Inga konton än. Koppla en bank med BankID eller lägg till ett konto via CSV.</div>
+            <div className="card px-8 py-12 text-center text-text2">Inga konton än. Koppla en bank med BankID, lägg till ett manuellt konto eller läs in transaktioner från fil.</div>
           )}
           {groups.map((g) => (
             <section key={g.title} aria-label={g.title}>
@@ -108,7 +120,9 @@ export function Konton() {
               <div className="card overflow-hidden">
                 {g.items.map((a) => {
                   const st = status(a)
-                  const bal = accountBalance(a, d.transactions)
+                  const source = !holdsBalance(a)
+                  const bal = source ? 0 : accountBalance(a, d.transactions)
+                  const stats = source ? txStats(a.id) : null
                   const renew = a.kind === 'bank' && ((a.consentUntil && daysBetween(today, a.consentUntil) <= d.settings.consentReminder) || !!a.syncError)
                   return (
                     <div key={a.id} className="flex items-center gap-3.5 border-b border-line px-4 py-3 last:border-b-0">
@@ -126,9 +140,16 @@ export function Konton() {
                         </div>
                         <div className="num text-text3">{st.sub}</div>
                       </div>
-                      <div className="num w-[150px] text-right text-[14px] font-semibold" style={{ color: bal < 0 ? 'var(--neg)' : 'var(--text)' }}>
-                        {kr(bal, { decimals: 2 })}
-                      </div>
+                      {stats ? (
+                        <div className="num w-[190px] whitespace-nowrap text-right text-label leading-[1.35]">
+                          <div className="text-[13px] font-medium">{formatNumber(stats.n)} transaktioner</div>
+                          <div className="text-text3">{stats.n ? `${stats.first} – ${stats.last}` : 'Inget inläst än'}</div>
+                        </div>
+                      ) : (
+                        <div className="num w-[150px] text-right text-[14px] font-semibold" style={{ color: bal < 0 ? 'var(--neg)' : 'var(--text)' }}>
+                          {kr(bal, { decimals: 2 })}
+                        </div>
+                      )}
                       <div className="w-[130px] text-right">
                         {renew ? (
                           <Button variant="primary" onClick={() => setFlow({ mode: 'renew', step: 'confirm', bank: a.bank, renewId: a.id })}>
@@ -141,10 +162,10 @@ export function Konton() {
                         ) : a.kind === 'manual' ? (
                           <Button onClick={() => setManual(a)}>Uppdatera saldo</Button>
                         ) : (
-                          <Button onClick={() => nav(`/import?konto=${a.id}`)}>Importera</Button>
+                          <Button onClick={() => nav(`/import?konto=${a.id}`)}>Importera fil</Button>
                         )}
                       </div>
-                      <Button variant="ghost" aria-label={`Ta bort kontot ${a.name}`} title="Ta bort konto" className="w-7 justify-center p-0 text-text3 hover:text-neg" onClick={() => setDel(a)}>
+                      <Button variant="ghost" aria-label={source ? `Ta bort importkällan ${a.name}` : `Ta bort kontot ${a.name}`} title={source ? 'Ta bort importkälla' : 'Ta bort konto'} className="w-7 justify-center p-0 text-text3 hover:text-neg" onClick={() => setDel(a)}>
                         <Icon name="close" size={14} />
                       </Button>
                     </div>
@@ -154,7 +175,7 @@ export function Konton() {
             </section>
           ))}
           <p className="m-0 text-small text-text3">
-            Bankdata hämtas via Enable Banking (PSD2) med ditt samtycke, som gäller i högst 180 dagar. Konton utan koppling, som Amex, uppdateras med CSV- eller Excel-filer.{' '}
+            Bankdata hämtas via Enable Banking (PSD2) med ditt samtycke, som gäller i högst 180 dagar. Importkällor, som Amex, läser bara in transaktioner från CSV-, Excel- eller PDF-filer. Deras köp räknas i utgifterna, men de har inget saldo och påverkar inte saldot eller nettoförmögenheten.{' '}
             {!d.settings.key && (
               <>
                 Bankkoppling kräver en Enable Banking-nyckel: <Link to="/installningar">importera nyckel</Link>.
@@ -204,13 +225,13 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
   const d = useData()
   const nav = useNavigate()
   const [q, setQ] = useState('')
-  const [csvName, setCsvName] = useState('Swedbank e-sparkonto')
+  const [csvName, setCsvName] = useState('')
   const [csvBank, setCsvBank] = useState('Swedbank')
   const today = isoDate(new Date())
   const renew = flow.mode === 'renew'
   const close = () => setFlow(null)
   const connected = new Set(d.accounts.filter((a) => a.kind === 'bank').map((a) => a.bank))
-  const title = renew ? 'Förnya bankkoppling' : flow.mode === 'csv' ? 'Lägg till konto via CSV' : 'Lägg till bank'
+  const title = renew ? 'Förnya bankkoppling' : flow.mode === 'csv' ? 'Ny importkälla' : 'Lägg till bank'
   // Riktig koppling via Enable Banking i Mac-appen. Exempelkonton och webbläsarläget simuleras.
   const renewAcc = renew ? d.accounts.find((a) => a.id === flow.renewId) : undefined
   const live = !!window.saldo && (!renew || !!renewAcc?.eb)
@@ -295,27 +316,17 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
       )}
       {flow.step === 'csv' && (
         <div className="flex flex-col gap-3 px-5 pb-5 pt-4">
-          <p className="m-0 text-[12.5px] text-text2">Kontot uppdateras när du laddar upp en ny CSV-fil från internetbanken. Ingen bankkoppling eller nyckel behövs.</p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Field label="Bank">
-              <select className="f h-[30px]" value={csvBank} onChange={(e) => setCsvBank(e.target.value)}>
-                {BANKS.map((b) => (
-                  <option key={b[0]}>{b[0]}</option>
-                ))}
-                <option>Annan bank</option>
-              </select>
-            </Field>
-            <Field label="Typ">
-              <select className="f h-[30px]">
-                <option>Lönekonto</option>
-                <option>Sparkonto</option>
-                <option>Kort</option>
-                <option>ISK (endast saldo)</option>
-              </select>
-            </Field>
-          </div>
-          <Field label="Kontonamn">
-            <input className="f h-[30px]" value={csvName} onChange={(e) => setCsvName(e.target.value)} />
+          <p className="m-0 text-[12.5px] text-text2">En importkälla läser in transaktioner från CSV-, Excel- eller PDF-filer, till exempel från ett kreditkort. Den har inget saldo och räknas inte in i förmögenheten. Ingen bankkoppling behövs.</p>
+          <Field label="Bank eller kortutgivare">
+            <select className="f h-[30px]" value={csvBank} onChange={(e) => setCsvBank(e.target.value)}>
+              {BANKS.map((b) => (
+                <option key={b[0]}>{b[0]}</option>
+              ))}
+              <option>Annan bank</option>
+            </select>
+          </Field>
+          <Field label="Namn">
+            <input className="f h-[30px]" autoFocus value={csvName} onChange={(e) => setCsvName(e.target.value)} placeholder="T.ex. Amex eller Northmill" />
           </Field>
           <label className="flex items-center gap-2 text-[12.5px]">
             <input type="checkbox" defaultChecked /> Påminn mig att ladda upp ny fil varje månad
@@ -329,8 +340,8 @@ function BankFlowDialog({ flow, setFlow, onAdd, onRenew }: { flow: NonNullable<F
                 const id = uid('a')
                 const b = BANKS.find((x) => x[0] === csvBank)
                 useStore.getState().update((x) => {
-                  x.accounts.push({ id, name: csvName.trim(), bank: csvBank, logo: b?.[1] ?? csvBank.slice(0, 2).toUpperCase(), logoBg: b?.[2] ?? '#7A8691', kind: 'csv', meta: 'CSV-import', openingBalance: 0, updatedAt: `${today}T00:00` })
-                }, 'nytt CSV-konto')
+                  x.accounts.push({ id, name: csvName.trim(), bank: csvBank, logo: b?.[1] ?? csvBank.slice(0, 2).toUpperCase(), logoBg: b?.[2] ?? '#7A8691', kind: 'csv', meta: 'Filimport', openingBalance: 0, updatedAt: `${today}T00:00` })
+                }, 'ny importkälla')
                 close()
                 nav(`/import?konto=${id}`)
               }}
@@ -484,7 +495,8 @@ function DeleteAccountDialog({ account, onClose }: { account: Account; onClose: 
   const { kr } = useMoney()
   const [busy, setBusy] = useState(false)
   const f = accountFootprint(d, account.id)
-  const bal = accountBalance(account, d.transactions)
+  const source = !holdsBalance(account)
+  const bal = source ? 0 : accountBalance(account, d.transactions)
   const parts = [
     f.transactions ? `${formatNumber(f.transactions)} transaktioner` : null,
     f.imports ? `${f.imports} ${f.imports === 1 ? 'import' : 'importer'}` : null,
@@ -494,7 +506,7 @@ function DeleteAccountDialog({ account, onClose }: { account: Account; onClose: 
   return (
     <Dialog open onClose={onClose} title={`Ta bort ${account.name}?`} width={440}>
       <p className="mb-2 mt-2 text-text2">
-        Kontot{bal ? ` (saldo ${kr(bal, { decimals: 2 })})` : ''} tas bort från Saldo{parts.length ? ' tillsammans med ' + parts.join(', ').replace(/, ([^,]*)$/, ' och $1') : ''}. Översikt, analys och nettoförmögenhet räknas om utan kontot.
+        {source ? 'Importkällan' : 'Kontot'}{bal ? ` (saldo ${kr(bal, { decimals: 2 })})` : ''} tas bort från Saldo{parts.length ? ' tillsammans med ' + parts.join(', ').replace(/, ([^,]*)$/, ' och $1') : ''}. {source ? 'Översikt och analys räknas om utan dess transaktioner.' : 'Översikt, analys och nettoförmögenhet räknas om utan kontot.'}
       </p>
       {account.eb && <p className="mb-2 mt-0 text-[12.5px] text-text2">Bankkopplingen avslutas också hos Enable Banking. Vill du ha kontot tillbaka kopplar du banken igen med BankID.</p>}
       <p className="mb-[18px] mt-0 text-[12.5px] text-text3">Ångra med ⌘Z direkt efteråt{account.eb ? ' (då behöver kopplingen förnyas)' : ''}.</p>
@@ -513,7 +525,7 @@ function DeleteAccountDialog({ account, onClose }: { account: Account; onClose: 
             toastUndo(`${account.name} togs bort${f.transactions ? ` · ${formatNumber(f.transactions)} transaktioner` : ''}`)
           }}
         >
-          Ta bort konto
+          {source ? 'Ta bort importkälla' : 'Ta bort konto'}
         </Button>
       </div>
     </Dialog>

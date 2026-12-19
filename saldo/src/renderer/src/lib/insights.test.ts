@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyData, seedData } from '@/data/seed'
 import { computeAlerts } from './alerts'
-import { catIndex } from './analytics'
+import { balanceAt, catIndex, importSources, totalBalance } from './analytics'
 import { forecastMonth, untilPayday } from './forecast'
 import { interestDeduction, loanTotals, monthsToPayoff, rateShock, valueAt } from './loans'
 import { netWorthAt, netWorthSeries } from './networth'
@@ -171,5 +171,21 @@ describe('månadsrapport', () => {
     expect(d.property?.value).toBeGreaterThan(0)
     const rec = detectRecurring(d, catIndex(d.categories), TODAY)
     expect(rec.find((r) => r.name.startsWith('Netflix'))?.priceChange?.to).toBe(149)
+  })
+})
+
+describe('importkällor', () => {
+  it('kort och filimporter har inget saldo men deras köp räknas som utgifter', () => {
+    const d = synthetic()
+    d.accounts.push({ id: 'kort', name: 'Kreditkortet', bank: 'Kortbolaget', logo: 'KB', logoBg: '#000', kind: 'card', meta: '', openingBalance: 0, updatedAt: `${TODAY}T06:00` })
+    d.transactions.push({ id: 'k1', date: '2026-11-10', description: 'Bokhandeln', raw: 'Bokhandeln', accountId: 'kort', amount: -2500, categoryId: 'hem', source: 'manual' })
+    const before = totalBalance({ ...d, accounts: d.accounts.filter((a) => a.id !== 'kort') })
+    expect(totalBalance(d)).toBeCloseTo(before, 6)
+    expect(balanceAt(d, TODAY)).toBeCloseTo(before, 6)
+    expect(importSources(d).map((a) => a.id)).toEqual(['kort'])
+    expect(netWorthAt(d, TODAY, { pension: false }, TODAY).cash).toBeCloseTo(before, 6)
+    const ci = catIndex(d.categories)
+    const r = monthReport(d, ci, [], '2026-11', TODAY, (id) => id)
+    expect(r.biggest.some((t) => t.id === 'k1')).toBe(true)
   })
 })

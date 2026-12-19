@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { Topbar } from '@/components/layout/Topbar'
 import { TipBox, axisProps, gridProps } from '@/components/charts/ChartTooltip'
 import { Card, CardTitle, Segmented } from '@/components/ui/primitives'
-import { accountBalance } from '@/lib/analytics'
+import { accountBalance, balanceAccounts } from '@/lib/analytics'
 import { cap, isoDate, monthLabel } from '@/lib/format'
 import { useMoney } from '@/lib/hooks'
 import { netWorthSeries } from '@/lib/networth'
@@ -30,7 +30,7 @@ export function Formogenhet() {
   const groups: { label: string; items: { name: string; sub: string; value: number; to?: string }[] }[] = [
     {
       label: 'Konton',
-      items: d.accounts.map((a) => ({ name: a.name, sub: a.kind === 'manual' ? 'Manuellt' : a.kind === 'card' ? 'Kort' : 'Bank', value: accountBalance(a, d.transactions), to: '/konton' }))
+      items: balanceAccounts(d).map((a) => ({ name: a.name, sub: a.kind === 'manual' ? 'Manuellt' : 'Bank', value: accountBalance(a, d.transactions), to: '/konton' }))
     },
     {
       label: 'Sparande och företag',

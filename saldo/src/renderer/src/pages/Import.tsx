@@ -277,7 +277,7 @@ export function Import() {
             {!privateLocked && <div className="card flex items-center gap-3.5 px-4 py-3.5">
               <div className="flex-1">
                 <div className="font-semibold">Utan bankkoppling?</div>
-                <div className="text-[12.5px] text-text2">Exportera kontoutdrag som CSV, Excel eller PDF från internetbanken och ladda upp dem här. Nya konton skapas direkt från filen, dubbletter hoppas över.</div>
+                <div className="text-[12.5px] text-text2">Exportera kontoutdrag som CSV, Excel eller PDF från internetbanken och ladda upp dem här. Filer utan bankkoppling blir importkällor: transaktionerna räknas i inkomster och utgifter, men de får inget saldo. Dubbletter hoppas över.</div>
               </div>
               <Button
                 onClick={() => {
@@ -418,12 +418,12 @@ export function Import() {
                   </div>
                 ) : (
                   <label className="flex items-center gap-2 text-[12.5px] text-text2">
-                    Till konto
+                    Läs in till
                     <select className="f" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
                       {d.accounts.filter((a) => a.kind !== 'manual').map((a) => (
                         <option key={a.id} value={a.id}>{a.name}</option>
                       ))}
-                      <option value="__new">+ Nytt konto från filen…</option>
+                      <option value="__new">+ Ny importkälla från filen…</option>
                     </select>
                   </label>
                 )}

@@ -1,4 +1,4 @@
-import { isExpense, monthFlows, spendByMain, UNCAT, type CatIndex, type MonthFlow } from './analytics'
+import { holdsBalance, isExpense, monthFlows, spendByMain, UNCAT, type CatIndex, type MonthFlow } from './analytics'
 import { addDays, formatKr, monthKey, monthLabel, shiftMonth } from './format'
 import { netWorthAt } from './networth'
 import type { Recurring } from './recurring'
@@ -59,7 +59,7 @@ export function monthReport(d: AppData, ci: CatIndex, rec: Recurring[], key: str
   const raised = exp.filter((r) => r.priceChange && monthKey(r.priceChange.date) === key && r.priceChange.to > r.priceChange.from)
   const recurringMonthly = exp.filter((r) => r.active).reduce((s, r) => s + r.monthly, 0)
   const end = key >= monthKey(today) ? today : endOf(key)
-  const hasWealth = d.accounts.length > 0 || d.privateAssets.length > 0 || !!d.loans?.length
+  const hasWealth = d.accounts.some(holdsBalance) || d.privateAssets.length > 0 || !!d.loans?.length
   const netWorth = hasWealth
     ? (() => {
         const e = netWorthAt(d, end, { pension: false }, today).net

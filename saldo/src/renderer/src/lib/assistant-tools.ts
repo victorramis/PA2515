@@ -1,4 +1,4 @@
-import { catIndex, isExpense, isIncome, merchantName, monthFlows, accountBalance, totalBalance, UNCAT, type CatIndex } from './analytics'
+import { balanceAccounts, importSources, catIndex, isExpense, isIncome, merchantName, monthFlows, accountBalance, totalBalance, UNCAT, type CatIndex } from './analytics'
 import { monthKey, shiftMonth } from './format'
 import { analysisTx, entries, entryShare, incomeAt, incomeShares, settle, type Household, type ShareView } from './household'
 import { hasHolding, isHoldingAsset, pensionBuckets, withoutHolding } from './pension-map'
@@ -119,12 +119,13 @@ export const TOOLS: ToolDef[] = [
       const exp = done.reduce((a, f) => a + f.exp, 0)
       return {
         idag: today.toISOString().slice(0, 10),
-        konton: d.accounts.map((a) => ({ namn: a.name, bank: a.bank, typ: a.kind, saldo: r0(accountBalance(a, d.transactions)), uppdaterad: a.updatedAt.slice(0, 10) })),
+        konton: balanceAccounts(d).map((a) => ({ namn: a.name, bank: a.bank, typ: a.kind, saldo: r0(accountBalance(a, d.transactions)), uppdaterad: a.updatedAt.slice(0, 10) })),
+        importkallor: importSources(d).map((a) => ({ namn: a.name, senast_importerad: a.updatedAt.slice(0, 10) })),
         totalt_saldo: r0(totalBalance(d)),
         per_manad: flows.map((f) => ({ manad: f.key, inkomster: r0(f.inc), utgifter: r0(f.exp), netto: r0(f.net) })),
         hela_manader: { antal: done.length, snitt_inkomster: r0(inc / Math.max(1, done.length)), snitt_utgifter: r0(exp / Math.max(1, done.length)), sparkvot_pct: inc > 0 ? Math.round(((inc - exp) / inc) * 1000) / 10 : null },
         okategoriserade: d.transactions.filter((t) => !t.categoryId && !t.skipped).length,
-        not: `${end} pågår och är inte komplett. Överföringar mellan egna konton räknas inte.`
+        not: `${end} pågår och är inte komplett. Överföringar mellan egna konton räknas inte. Importkällor (t.ex. kort som läses in med fil) har inget saldo och ingår inte i totalt_saldo; deras transaktioner räknas i inkomster och utgifter.`
       }
     }
   },
