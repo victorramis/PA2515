@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Tillstånd</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D50}
+.p{background:#FFFFFF;border:1px solid #E2DED5;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.ey{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E645F}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #CFC9BC;background:#FFFFFF;font:500 14px Inter,sans-serif;color:#1E2422;cursor:pointer}
+.pri{background:#2F5D50;color:#FFFFFF;border:0;font-weight:600}
+.flag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#7A4200;background:#FBEBD3;border-radius:999px;padding:2px 8px}
+@keyframes sh{from{background-position:-300px 0}to{background-position:300px 0}}
+.sk{background:linear-gradient(90deg,#ECE9E2 0,#F6F4EF 50%,#ECE9E2 100%);background-size:600px 100%;animation:sh 1.6s linear infinite}
+@media (prefers-reduced-motion: reduce){.sk{animation:none}}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1400px; box-sizing: border-box; padding: 48px; background: #F6F4EF; font-family: Inter, system-ui, sans-serif; color: #1E2422; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 40px">Tillstånd</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+
+<section class="p" aria-labelledby="s1">
+<p class="ey">Plan som inte går att lösa</p>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: #FCE8E6; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="#B42318"></circle><path d="M4 4l4 4M8 4l-4 4" stroke="#FFFFFF" stroke-width="1.4"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 id="s1" style="margin: 0; font-size: 19px; font-weight: 600">Utgifterna kan inte täckas med nuvarande buffert – välj att…</h2>
+<p style="margin: 0; font-size: 14px; color: #3F4743; line-height: 1.5">Med Max ledighet saknas 41 800 kr mellan februari och augusti 2028. Bufferten räcker till 30 000 kr.</p>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="btn" style="display: flex; align-items: center; gap: 12px; min-height: 56px; text-align: left; justify-content: flex-start"><span style="flex: 1"><b style="font-weight: 600">Korta Robins ledighet med 5 veckor</b><span style="display: block; font-size: 13px; color: #5E645F">Planen går ihop · 14 färre dagar hemma</span></span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>
+<button type="button" class="btn" style="display: flex; align-items: center; gap: 12px; min-height: 56px; text-align: left; justify-content: flex-start"><span style="flex: 1"><b style="font-weight: 600">Byt 30 lägstanivådagar mot sjukpenningnivå</b><span style="display: block; font-size: 13px; color: #5E645F">+38 600 kr · 30 färre sparade dagar</span></span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>
+<button type="button" class="btn" style="display: flex; align-items: center; gap: 12px; min-height: 56px; text-align: left; justify-content: flex-start"><span style="flex: 1"><b style="font-weight: 600">Höj bufferten till 45 000 kr</b><span style="display: block; font-size: 13px; color: #5E645F">Inget ändras i kalendern</span></span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>
+</div>
+</section>
+
+<section class="p" aria-labelledby="s2">
+<p class="ey">”Vet inte än”-flaggor</p>
+<h2 id="s2" style="margin: 0; font-size: 19px; font-weight: 600">Tre svar bygger på antaganden</h2>
+<p style="margin: 0; font-size: 14px; color: #3F4743; line-height: 1.5">Planen fungerar, men kan ändras när ni vet mer. Antagna värden markeras med en flagga överallt i appen.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #0F6E8C; color: #FFFFFF; font-size: 11px; font-weight: 700; display: grid; place-items: center">A</span><span style="flex: 1">Årsbonus</span><span class="flag"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 11V1.5h6.5l-1.5 2.5 1.5 2.5H2.5" fill="#C26A00"></path></svg>Antaget 0 kr</span><button type="button" class="btn" style="min-height: 34px">Fyll i</button></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #A0476B; color: #FFFFFF; font-size: 11px; font-weight: 700; display: grid; place-items: center">R</span><span style="flex: 1">Sparade semesterdagar</span><span class="flag"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 11V1.5h6.5l-1.5 2.5 1.5 2.5H2.5" fill="#C26A00"></path></svg>Antaget 10 dagar</span><button type="button" class="btn" style="min-height: 34px">Fyll i</button></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #A0476B; color: #FFFFFF; font-size: 11px; font-weight: 700; display: grid; place-items: center">R</span><span style="flex: 1">Lönehöjning</span><span class="flag"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 11V1.5h6.5l-1.5 2.5 1.5 2.5H2.5" fill="#C26A00"></path></svg>Antaget 3 % per år</span><button type="button" class="btn" style="min-height: 34px">Fyll i</button></li>
+</ul>
+</section>
+
+<section class="p" aria-labelledby="s3">
+<p class="ey">Laddning under optimering</p>
+<h2 id="s3" style="margin: 0; font-size: 19px; font-weight: 600; display: flex; align-items: center; gap: 10px"><svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" stroke="#E2DED5" stroke-width="8" fill="none"></circle><path d="M32 6a26 26 0 0 1 26 26" stroke="#2F5D50" stroke-width="8" fill="none" stroke-linecap="round"></path></svg>Optimerar resten av planen…</h2>
+<p style="margin: 0; font-size: 14px; color: #3F4743">Låsta segment behålls. Du kan fortsätta titta under tiden.</p>
+<div style="display: flex; flex-direction: column; gap: 10px; position: relative">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 60px; font-size: 13px; font-weight: 600">Alex</span><div style="flex: 1; display: flex; gap: 2px; height: 30px"><span style="flex: 7; border-radius: 6px; background: #2F64A8; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" role="img" aria-label="Låst"><rect x="2" y="5.5" width="8" height="6" rx="1.2" fill="#FFFFFF"></rect><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" stroke="#FFFFFF" stroke-width="1.4" fill="none"></path></svg></span><span class="sk" style="flex: 13; border-radius: 6px"></span></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 60px; font-size: 13px; font-weight: 600">Robin</span><div style="flex: 1; display: flex; gap: 2px; height: 30px"><span style="flex: 1; border-radius: 6px; background: #2E8A6E"></span><span class="sk" style="flex: 19; border-radius: 6px"></span></div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #3F4743"><div aria-hidden="true" style="flex: 1; height: 6px; border-radius: 999px; background: #E2DED5"><div style="width: 42%; height: 100%; border-radius: 999px; background: #2F5D50"></div></div>42 %<button type="button" class="btn" style="min-height: 34px">Avbryt</button></div>
+</section>
+
+<section class="p" aria-labelledby="s4">
+<p class="ey">Saknade regelvärden</p>
+<h2 id="s4" style="margin: 0; font-size: 19px; font-weight: 600">Regler för 2028 är inte fastställda</h2>
+<div role="alert" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #FDF1DF; color: #7A4200; font-size: 14px; line-height: 1.5; border: 1px solid #F0D3A6">
+<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path><path d="M8 6v4M8 11.8v.01" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"></path></svg>
+<span style="flex: 1">Prisbasbelopp och skiktgräns för 2028 saknas. Vi använder 2027 års värden plus 2 %. Beloppen från januari 2028 är därför ungefärliga.</span>
+</div>
+<div style="display: flex; gap: 10px"><button type="button" class="btn pri">Hämta nya regler</button><button type="button" class="btn">Ange själv</button></div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 14px; border-top: 1px solid #ECE9E2; padding-top: 12px"><span style="flex: 1; color: #3F4743">Netto januari 2028</span><span style="font-weight: 600">≈ 66 420 kr</span><span class="flag">Uppskattat</span></div>
+</section>
+
+<section class="p" aria-labelledby="s5">
+<p class="ey">Fler barn</p>
+<div style="display: flex; align-items: center; gap: 12px"><h2 id="s5" style="margin: 0; font-size: 19px; font-weight: 600; flex: 1">Barn</h2><button type="button" class="btn">+ Lägg till planerat syskon</button></div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #E2DED5; border-radius: 12px"><span style="width: 30px; height: 30px; border-radius: 8px; background: #2F64A8; color: #FFFFFF; font-size: 12px; font-weight: 700; display: grid; place-items: center">B1</span><span style="flex: 1; font-size: 14px"><b style="font-weight: 600">Barn 1</b><span style="display: block; font-size: 12px; color: #5E645F">Beräknat 15 juni 2027</span></span><span style="font-size: 13px; color: #3F4743">118 dagar kvar</span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px dashed #CFC9BC; border-radius: 12px"><span style="width: 30px; height: 30px; border-radius: 8px; background: #7FA3D6; color: #10284A; font-size: 12px; font-weight: 700; display: grid; place-items: center">B2</span><span style="flex: 1; font-size: 14px"><b style="font-weight: 600">Planerat syskon</b><span style="display: block; font-size: 12px; color: #5E645F">Beräknat <input type="text" aria-label="Beräknat datum för syskon" value="2029-09-01" style="width: 96px; border: 1px solid #CFC9BC; border-radius: 6px; padding: 2px 6px; font: 12px Inter, sans-serif"></span></span><span style="font-size: 13px; color: #3F4743">480 dagar</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #3F4743">
+<span style="font-weight: 600">Parallella saldon i tidslinjen</span>
+<div style="display: flex; height: 22px; gap: 2px"><span style="flex: 8; border-radius: 5px; background: #2F64A8; color: #FFFFFF; display: flex; align-items: center; padding: 0 6px; font-weight: 600">B1</span><span style="flex: 3; border-radius: 5px; background: #E6E2DA"></span><span style="flex: 4; border-radius: 5px; background: #7FA3D6; color: #10284A; display: flex; align-items: center; padding: 0 6px; font-weight: 600">B2</span><span style="flex: 2; border-radius: 5px; background: #2F64A8; color: #FFFFFF; display: flex; align-items: center; padding: 0 6px; font-weight: 600">B1</span></div>
+</div>
+</section>
+
+<section class="p" aria-labelledby="s6">
+<p class="ey">Tomt läge i huvudvyn</p>
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 20px 0">
+<svg width="72" height="56" viewBox="0 0 72 56" aria-hidden="true"><rect x="2" y="8" width="68" height="46" rx="8" fill="#F6F4EF" stroke="#CFC9BC" stroke-width="1.5"></rect><rect x="12" y="20" width="30" height="7" rx="3" fill="#E6E2DA"></rect><rect x="12" y="33" width="44" height="7" rx="3" fill="#E6E2DA"></rect><path d="M20 4v8M52 4v8" stroke="#CFC9BC" stroke-width="2" stroke-linecap="round"></path></svg>
+<h2 id="s6" style="margin: 0; font-size: 19px; font-weight: 600">Ingen plan ännu</h2>
+<p style="margin: 0; font-size: 14px; color: #3F4743; max-width: 40ch; line-height: 1.5">Svara på frågorna i guiden så räknar vi fram ett första förslag. Du kan fortsätta där du slutade.</p>
+<div style="display: flex; gap: 10px"><a href="ObBarnet.dc.html" class="btn pri" style="display: inline-flex; align-items: center; text-decoration: none">Fortsätt guiden</a><button type="button" class="btn">Importera hushåll</button></div>
+</div>
+</section>
+
+<section class="p" aria-labelledby="s7" style="grid-column: 1 / -1">
+<p class="ey">Ansvarsfriskrivning</p>
+<h2 id="s7" style="margin: 0; font-size: 19px; font-weight: 600">Diskret men alltid synlig</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #5E645F">Sidfot i varje vy</span><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5E645F; border-top: 1px solid #E2DED5; padding-top: 10px"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4" fill="none"></circle><path d="M8 7v4M8 5v.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>Detta är ett planeringsverktyg, inte råd.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #5E645F">Innan export och vid ”Skapa min plan”</span><span style="font-size: 13px; color: #3F4743; background: #F1F5F3; border-radius: 10px; padding: 10px 12px; line-height: 1.45">Beräkningarna bygger på era svar och kända regler. Stäm av med Försäkringskassan och arbetsgivaren innan ni ansöker.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #5E645F">Sidomenyn</span><span style="font-size: 12px; color: #5E645F; background: #EFECE5; border-radius: 10px; padding: 10px 12px">Planeringsverktyg, inte råd.</span></div>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

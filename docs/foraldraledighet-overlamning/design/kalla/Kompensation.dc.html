@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Ekonomi – kompensation under ledigheten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D50}
+.card{background:#FFFFFF;border:1px solid #E2DED5;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.kl{font-size:13px;color:#5E645F}
+.kv{font-size:22px;font-weight:600}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px;font-variant-numeric:tabular-nums;background:#FFFFFF;border:1px solid #E2DED5;border-radius:12px}
+.t th,.t td{padding:9px 10px;border-bottom:1px solid #ECE9E2;text-align:right;vertical-align:middle}
+.t thead th{background:#F6F4EF;font-size:12px;font-weight:600;color:#3F4743;vertical-align:bottom}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tfoot td,.t tfoot th{border-top:2px solid #CFC9BC;border-bottom:0;font-weight:700;background:#FBFAF7}
+.t tbody tr{cursor:pointer}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.stp{display:flex;align-items:center;border:1px solid #CFC9BC;border-radius:10px;background:#FFFFFF}
+.stp button{width:36px;height:36px;border:0;background:transparent;font-size:18px;color:#1E2422;cursor:pointer}
+.seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:#EFECE5;flex-wrap:wrap}
+</style>
+</helmet>
+<div style="min-height: 2640px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; background: #F6F4EF; color: #1E2422">
+<div style="flex: 0 0 240px; background: #EFECE5; border-right: 1px solid #E2DED5"><dc-import name="Sidebar" active="ekonomi" hint-size="240px,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0 8px 0 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 32px">Ekonomi</h1>
+<nav aria-label="Ekonomi" class="seg">
+<a href="Ekonomi.dc.html" style="min-height: 34px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; font-weight: 500; color: #3F4743">Månader</a>
+<span aria-current="page" style="min-height: 34px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; background: #FFFFFF">Kompensation</span>
+</nav>
+<span style="flex: 1"></span>
+<span style="font-size: 13px; color: #5E645F">Läget 1 december 2027 (exempel)</span>
+</header>
+
+<section aria-labelledby="pr" style="background: #FFFFFF; border: 1px solid #E2DED5; border-radius: 16px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="pr" style="margin: 0; font-size: 16px; font-weight: 600">Så räknar vi kompensationen</h2>
+<ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; color: #3F4743">
+<li>{{ principleText }}</li>
+<li>Gemensamma utgifter delas som i dag efter normal nettoinkomst: Alex {{ shareA }}, Robin {{ shareR }} av {{ expTxt }}.</li>
+<li>Föräldralön från arbetsgivaren räknas in i den lediges netto och minskar kompensationen.</li>
+<li>Pensionsbortfallet jämnas ut med en insättning varje månad till den lediges eget sparande.</li>
+<li>Avstämda månader bygger på faktiska utbetalningar. Skillnaden regleras i nästa överföring.</li>
+</ul>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 13px; font-weight: 600">Princip</span>
+<div role="radiogroup" aria-label="Princip" class="seg">
+<sc-for list="{{ principles }}" as="p" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ p.on }}" onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #F6F4EF"><span style="color: #5E645F">Normalt netto, Alex</span><b style="font-size: 16px">34 200 kr</b></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #F6F4EF"><span style="color: #5E645F">Normalt netto, Robin</span><b style="font-size: 16px">49 000 kr</b></div>
+</div>
+<span style="font-size: 12px; color: #5E645F">Hämtat från era svar i guiden. Ändras under Inställningar.</span>
+</div>
+</section>
+
+<section aria-label="Nyckeltal" aria-live="polite" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="card" style="border: 2px solid #2F5D50"><span class="kl">Överföring i december</span><span class="kv">{{ k.next }}</span><span style="font-size: 12px; color: #3F4743">{{ k.nextSub }}</span></div>
+<div class="card"><span class="kl">Pensionsinsättning i december</span><span class="kv">{{ k.pen }}</span><span style="font-size: 12px; color: #3F4743">{{ k.penSub }}</span></div>
+<div class="card"><span class="kl">Totalt under ledigheten</span><span class="kv">{{ k.tot }}</span><span style="font-size: 12px; color: #3F4743">{{ k.totSub }}</span></div>
+<div class="card"><span class="kl">Lägsta andel kvar</span><span class="kv">{{ k.low }}</span><span style="font-size: 12px; color: #3F4743">{{ k.lowSub }}</span></div>
+</section>
+
+<section aria-labelledby="sim" style="background: #FFFFFF; border: 1px solid #E2DED5; border-radius: 16px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px"><h2 id="sim" style="margin: 0; font-size: 15px; font-weight: 600">Planen styr kompensationen</h2><span style="font-size: 13px; color: #5E645F; line-height: 1.45">Ändrar ni ledigheten i tidslinjen eller kalendern räknas kommande månader om. Testa här:</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 13px; font-weight: 500">Robins föräldrapenning börjar</span><div class="stp"><button type="button" aria-label="Två veckor tidigare" onClick="{{ rEarlier }}">−</button><span style="min-width: 92px; text-align: center; font-size: 13px; font-weight: 600">{{ rStart }}</span><button type="button" aria-label="Två veckor senare" onClick="{{ rLater }}">+</button></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 13px; font-weight: 500">Robins tjänstledighet aug 2028</span><div class="stp"><button type="button" aria-label="En vecka kortare" onClick="{{ tShorter }}">−</button><span style="min-width: 64px; text-align: center; font-size: 13px; font-weight: 600">{{ tLen }}</span><button type="button" aria-label="En vecka längre" onClick="{{ tLonger }}">+</button></div></div>
+<a href="Plan.dc.html" style="font-size: 13px; font-weight: 500">Öppna tidslinjen</a>
+</section>
+
+<sc-if value="{{ changed }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #EEF3F8; color: #1F3F66; border: 1px solid #CFDDEE; font-size: 14px">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#2F64A8"></circle><path d="M8 7v4M8 4.8v.01" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"></path></svg>
+<span style="flex: 1 1 300px">{{ changedText }}</span>
+<button type="button" onClick="{{ resetPlan }}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font: 600 12px Inter, sans-serif">Återställ</button>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section aria-labelledby="tb" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px"><h2 id="tb" style="margin: 0; font-size: 16px; font-weight: 600">Månad för månad</h2><span style="font-size: 12px; color: #5E645F">Klicka på en månad för att se uträkningen</span></div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 12%; text-align: left">Månad</th><th scope="col" style="width: 12%; text-align: left">Status</th><th scope="col" style="width: 9%; text-align: left">Ledig</th><th scope="col" style="width: 11%">Netto Alex</th><th scope="col" style="width: 11%">Netto Robin</th><th scope="col" style="width: 9%">Andel kvar</th><th scope="col" style="width: 13%">Överföring</th><th scope="col" style="width: 11%">Pension</th><th scope="col" style="width: 12%">Kvar A / R</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="19">
+<tr onClick="{{ r.pick }}" style="{{ r.rowStyle }}">
+<th scope="row" style="text-align: left; font-weight: 600">{{ r.m }}</th>
+<td style="text-align: left"><span style="{{ r.stStyle }}">{{ r.st }}</span></td>
+<td style="text-align: left"><span style="display: inline-flex; gap: 3px">
+<sc-if value="{{ r.lA }}" hint-placeholder-val="{{ false }}"><span title="Alex ledig" style="width: 20px; height: 20px; border-radius: 50%; background: #0F6E8C; color: #FFFFFF; font-size: 10px; font-weight: 700; display: inline-grid; place-items: center">A</span></sc-if>
+<sc-if value="{{ r.lR }}" hint-placeholder-val="{{ false }}"><span title="Robin ledig" style="width: 20px; height: 20px; border-radius: 50%; background: #A0476B; color: #FFFFFF; font-size: 10px; font-weight: 700; display: inline-grid; place-items: center">R</span></sc-if>
+<sc-if value="{{ r.none }}" hint-placeholder-val="{{ false }}"><span style="color: #5E645F">–</span></sc-if>
+</span></td>
+<td>{{ r.a }}</td>
+<td>{{ r.r }}</td>
+<td>{{ r.f }}</td>
+<td style="{{ r.tStyle }}">{{ r.t }}</td>
+<td>{{ r.p }}</td>
+<td style="white-space: nowrap; {{ r.kvStyle }}">{{ r.kv }}</td>
+</tr>
+</sc-for>
+</tbody>
+<tfoot><tr><th scope="row" style="text-align: left">Summa</th><td style="text-align: left"><br></td><td style="text-align: left"><br></td><td>{{ sum.a }}</td><td>{{ sum.r }}</td><td><br></td><td>{{ sum.t }}</td><td>{{ sum.p }}</td><td><br></td></tr></tfoot>
+</table>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5E645F">Kvar A / R: kvar efter gemensamma utgifter och pensionsinsättning. Överföring: R → A betyder att Robin betalar Alex. Pension: insättning till den lediges eget sparande, betald av den andra. Belopp avrundas till hela tiotal kronor.</p>
+</section>
+
+<aside aria-labelledby="dt" style="flex: 1 1 100%; background: #FFFFFF; border: 1px solid #E2DED5; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<h2 id="dt" style="margin: 0; font-size: 15px; font-weight: 600">Så räknas {{ d.m }}</h2>
+<span style="align-self: flex-start; {{ d.stStyle }}">{{ d.st }}</span>
+<sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="8"><div style="{{ l.style }}"><span style="flex: 1">{{ l.k }}</span><span style="font-variant-numeric: tabular-nums; font-weight: 600">{{ l.v }}</span></div></sc-for>
+<p style="margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: #F1F5F3; color: #23483D; line-height: 1.45">{{ d.note }}</p>
+<sc-if value="{{ d.recon }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #ECE9E2; padding-top: 10px">
+<span style="font-weight: 600">Avstämning</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 4px; color: #5E645F">Faktiskt netto Alex<input type="text" value="{{ d.actA }}" style="min-height: 36px; border: 1px solid #CFC9BC; border-radius: 8px; padding: 0 10px; font: 600 13px Inter, sans-serif; color: #1E2422"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; color: #5E645F">Faktiskt netto Robin<input type="text" value="{{ d.actR }}" style="min-height: 36px; border: 1px solid #CFC9BC; border-radius: 8px; padding: 0 10px; font: 600 13px Inter, sans-serif; color: #1E2422"></label>
+</div>
+<span style="color: #3F4743">{{ d.reconText }}</span>
+</div>
+</sc-if>
+</aside>
+</div>
+
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div class="card"><span style="font-weight: 600; font-size: 14px">Att reglera i december</span><span style="font-size: 13px; color: #3F4743; line-height: 1.45">{{ settleText }}</span></div>
+<div class="card"><span style="font-weight: 600; font-size: 14px">Föräldralön kan krävas tillbaka</span><span style="font-size: 13px; color: #3F4743; line-height: 1.45">Hoists mall kräver 6 månaders återgång. Planen räknar med att föräldralönen behålls – annars ökar kompensationen i efterhand.</span></div>
+<div class="card"><span style="font-weight: 600; font-size: 14px">Pensionssparandet</span><span style="font-size: 13px; color: #3F4743; line-height: 1.45">Insättningen görs till ett sparande i den lediges namn, till exempel ett ISK. Beloppet är en uppskattning av förlorat pensionskapital.</span></div>
+</section>
+<p style="margin: 0; font-size: 12px; color: #5E645F">Detta är ett planeringsverktyg, inte råd. Hur ni delar på pengarna är ert beslut – skriv gärna ned det ni kommer överens om.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2640}}'>
+var N = 20, WK = 7 / 30.44, TODAY = 7, EXP = 42000;
+var AN = 34200, RN = 49000;
+var MN = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+var DELTA = { A: { fp: -6600, fp75: -5000, dub: -6600, tjl: -42000 }, R: { fp: -8200, fp75: -6150, dub: -8200, tfp: -6300, tjl: -66154 } };
+var PEN = { A: { fp: 2500, dub: 2500, tjl: 3500 }, R: { fp: 3650, fp75: 2740, dub: 3650, tjl: 5000 } };
+var FL = { A: { fp: 3140, dub: 3140 }, R: { fp: 3300, fp75: 2480, dub: 3300 } };
+var ACT = { 1: [27180, 46100], 2: [27980, 49600], 3: [27980, 49000], 4: [27180, 49000], 5: [27980, 49000], 6: [27180, 49000] };
+function segs(rs, tl) {
+  var r2a = 8.47 + rs * WK;
+  var R = [{ k: 'tfp', a: 1.47, b: 1.93 }, { k: 'sem', a: 2, b: 3 }, { k: 'dub', a: 7.61, b: 8 }, { k: 'fp', a: r2a, b: 12 }, { k: 'fp75', a: 12, b: 14 }, { k: 'sem', a: 14, b: 15 }];
+  if (tl > 0) R.push({ k: 'tjl', a: 15, b: 15 + tl * WK });
+  return { A: [{ k: 'fp', a: 1, b: 7.61 }, { k: 'dub', a: 7.61, b: 8 }, { k: 'ssem', a: 8, b: 8.47 }, { k: 'sem', a: 14, b: 15 }], R: R };
+}
+function ov(s, a, b) { return Math.max(0, Math.min(s.b, b) - Math.max(s.a, a)); }
+function r10(n) { return Math.round(n / 10) * 10; }
+function kr(n) { return r10(n).toLocaleString('sv-SE') + ' kr'; }
+function nm(n) { return r10(n).toLocaleString('sv-SE'); }
+function month(S, m) {
+  var o = { A: { net: AN, pen: 0, fl: 0, leave: false }, R: { net: RN, pen: 0, fl: 0, leave: false } };
+  ['A', 'R'].forEach(function (w) {
+    S[w].forEach(function (s) {
+      var x = ov(s, m, m + 1); if (!x) return;
+      if (DELTA[w][s.k]) { o[w].net += DELTA[w][s.k] * x; o[w].leave = o[w].leave || s.k !== 'sem' && s.k !== 'ssem'; }
+      if (PEN[w][s.k]) o[w].pen += PEN[w][s.k] * x;
+      if (FL[w][s.k]) o[w].fl += FL[w][s.k] * x;
+    });
+    o[w].net = Math.max(0, o[w].net);
+  });
+  return o;
+}
+function comp(Am, Rm, PA, PR, pr) {
+  var Nn = AN + RN, sA = AN / Nn, sR = RN / Nn, L = Nn - (Am + Rm), Astar;
+  if (pr === 'prop') Astar = AN * (Am + Rm) / Nn;
+  else if (pr === 'half') Astar = AN - L / 2;
+  else { var lA = (AN - Am) / AN, lR = (RN - Rm) / RN; Astar = lA >= lR ? (lA > 0 ? AN : Am) : Am + Rm - RN; }
+  var dep = pr === 'prop' ? PA * sR - PR * sA : pr === 'half' ? (PA - PR) / 2 : PA - PR;
+  return { T: Astar - Am, dep: dep, Astar: Astar, Rstar: Am + Rm - Astar, f: (Am + Rm) / Nn, sA: sA, sR: sR };
+}
+function dir(v) { return Math.abs(v) < 5 ? '–' : (v > 0 ? 'R → A ' : 'A → R ') + nm(Math.abs(v)); }
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pr: 'prop', rs: 0, tl: 3, sel: 7 }; }
+  renderVals() {
+    var self = this, St = this.state, S = segs(St.rs, St.tl), S0 = segs(0, 3), pr = St.pr;
+    var Nn = AN + RN, sA = AN / Nn, eA = EXP * sA, eR = EXP - eA;
+    var rows = [], sum = { a: 0, r: 0, t: 0, p: 0 }, changedN = 0, low = { f: 2, m: '' }, settle = 0, totRA = 0, totAR = 0, detail = null;
+    for (var m = 1; m < N; m++) {
+      var e = m >= 15 ? 43600 : EXP, eAm = e * sA, eRm = e - eAm;
+      var x = month(S, m), x0 = month(S0, m), plan0 = comp(x0.A.net, x0.R.net, x0.A.pen, x0.R.pen, pr);
+      var recon = m < TODAY, Am = recon ? ACT[m][0] : x.A.net, Rm = recon ? ACT[m][1] : x.R.net;
+      var c = comp(Am, Rm, x.A.pen, x.R.pen, pr);
+      if (recon) settle += c.T - plan0.T;
+      var chg = !recon && (Math.abs(x.A.net - x0.A.net) > 1 || Math.abs(x.R.net - x0.R.net) > 1);
+      if (chg) changedN++;
+      var kA = c.Astar - eAm - (c.dep < 0 ? -c.dep : 0), kR = c.Rstar - eRm - (c.dep > 0 ? c.dep : 0);
+      var leaveAny = x.A.leave || x.R.leave;
+      if (leaveAny && c.f < low.f) low = { f: c.f, m: MN[(4 + m) % 12] + ' ' + (m >= 8 ? 2028 : 2027) };
+      if (c.T > 0) totRA += c.T; else totAR -= c.T;
+      sum.a += Am; sum.r += Rm; sum.t += c.T; sum.p += Math.abs(c.dep);
+      var st = recon ? 'Avstämd' : m === TODAY ? 'Denna månad' : chg ? 'Ändrad' : 'Planerad';
+      var stc = { 'Avstämd': ['#E4EEE9', '#23483D'], 'Denna månad': ['#2F5D50', '#FFFFFF'], 'Ändrad': ['#DCE7F5', '#1F4A7A'], 'Planerad': ['#EFECE5', '#3F4743'] }[st];
+      var mlabel = MN[(4 + m) % 12] + ' ' + (m >= 8 ? 2028 : 2027), mm = m;
+      var row = {
+        m: mlabel, st: st, stStyle: 'display: inline-flex; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 8px; white-space: nowrap; background: ' + stc[0] + '; color: ' + stc[1],
+        lA: x.A.leave, lR: x.R.leave, none: !leaveAny, a: nm(Am), r: nm(Rm), f: Math.round(c.f * 100) + ' %', t: dir(c.T), p: Math.abs(c.dep) < 5 ? '–' : (c.dep > 0 ? '→ A ' : '→ R ') + nm(Math.abs(c.dep)),
+        kv: nm(kA) + ' / ' + nm(kR), kvStyle: kA < 0 || kR < 0 ? 'color: #7A4200; font-weight: 600' : '',
+        tStyle: 'font-weight: 600; color: ' + (c.T > 5 ? '#0F5A73' : c.T < -5 ? '#8A3556' : '#5E645F'),
+        rowStyle: (St.sel === m ? 'background: #F1F5F3; box-shadow: inset 3px 0 0 #2F5D50' : chg ? 'background: #F5F8FC' : m === TODAY ? 'background: #FBFAF7' : ''),
+        pick: function () { self.setState({ sel: mm }); }
+      };
+      rows.push(row);
+      if (St.sel === m) {
+        var lines = [
+          ['Normalt netto, båda', kr(Nn)], ['Netto denna månad, Alex' + (x.A.fl ? ' (varav föräldralön ' + kr(x.A.fl) + ')' : ''), kr(Am)], ['Netto denna månad, Robin' + (x.R.fl ? ' (varav föräldralön ' + kr(x.R.fl) + ')' : ''), kr(Rm)],
+          ['Hushållets bortfall', kr(Nn - Am - Rm)]
+        ];
+        if (pr === 'prop') lines.push(['Båda behåller', Math.round(c.f * 100) + ' % av normalt netto']);
+        lines.push(['Alex efter utjämning', kr(c.Astar)], ['Robin efter utjämning', kr(c.Rstar)], ['Överföring', dir(c.T).replace('R → A', 'Robin → Alex').replace('A → R', 'Alex → Robin') + (Math.abs(c.T) >= 5 ? ' kr' : '')]);
+        lines.push(['Pensionsbortfall Alex / Robin', nm(x.A.pen) + ' / ' + nm(x.R.pen) + ' kr'], ['Pensionsinsättning', Math.abs(c.dep) < 5 ? '–' : (c.dep > 0 ? 'Robin → Alex sparande ' : 'Alex → Robin sparande ') + kr(Math.abs(c.dep))]);
+        lines.push(['Gemensamma utgifter Alex / Robin', nm(eAm) + ' / ' + nm(eRm) + ' kr']);
+        detail = {
+          m: mlabel, st: row.st, stStyle: row.stStyle, recon: recon, actA: nm(Am) + ' kr', actR: nm(Rm) + ' kr',
+          reconText: recon ? 'Planerat då: ' + dir(plan0.T) + ' kr. Faktiskt: ' + dir(c.T) + ' kr. Skillnad ' + kr(Math.abs(c.T - plan0.T)) + ' regleras i december.' : '',
+          lines: lines.map(function (l, i) { return { k: l[0], v: l[1], style: 'display: flex; gap: 10px; padding: 6px 0; border-top: ' + (i ? '1px solid #ECE9E2' : '0') + (l[0] === 'Överföring' || l[0] === 'Pensionsinsättning' ? '; color: #23483D' : '') }; }),
+          note: !leaveAny ? 'Ingen är föräldraledig den här månaden – ingen kompensation.' : pr === 'prop' ? 'Efter överföringen har båda kvar samma andel av sin vanliga nettoinkomst. Den som tjänar mer bidrar mer, precis som med era gemensamma utgifter.' : pr === 'full' ? 'Den som är ledig får tillbaka hela sitt bortfall. Den andra står för det.' : 'Bortfallet delas lika i kronor mellan er.'
+        };
+      }
+    }
+    var cur = rows[TODAY - 1], xT = month(S, TODAY), cT = comp(xT.A.net, xT.R.net, xT.A.pen, xT.R.pen, pr);
+    var settleTxt = Math.abs(settle) < 5 ? 'Avstämningen stämmer med planen – inget extra att reglera.' : 'Avstämningen av jun–nov visar ' + kr(Math.abs(settle)) + ' ' + (settle > 0 ? 'mer från Robin till Alex' : 'mindre från Robin till Alex') + ' än planerat. Det läggs till i decembers överföring.';
+    var nextT = cT.T + settle;
+    var labels = { prop: 'Proportionellt', full: 'Full kompensation', half: '50/50 i kronor' };
+    var principles = ['prop', 'full', 'half'].map(function (k) { var on = pr === k; return { label: labels[k], on: on ? 'true' : 'false', pick: function () { self.setState({ pr: k }); }, style: 'min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; font: ' + (on ? '600' : '500') + ' 13px Inter, sans-serif; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#1E2422' : '#3F4743') }; });
+    var dtt = function (x) { var mi = 4 + Math.floor(x + 1e-6); return (Math.min(28, Math.floor((x - Math.floor(x + 1e-6)) * 30.44) + 1)) + ' ' + MN[mi % 12] + ' ' + (2027 + Math.floor(mi / 12)); };
+    var changed = St.rs !== 0 || St.tl !== 3;
+    return {
+      principleText: pr === 'prop' ? 'Bortfallet delas proportionellt: båda behåller samma andel av sin normala nettoinkomst varje månad.' : pr === 'full' ? 'Full kompensation: den som är ledig får tillbaka hela sitt nettobortfall.' : 'Bortfallet delas lika i kronor mellan er.',
+      shareA: Math.round(sA * 100) + ' %', shareR: Math.round((1 - sA) * 100) + ' %', expTxt: kr(EXP) + ' (' + nm(eA) + ' / ' + nm(eR) + ' kr)',
+      principles: principles, rows: rows, d: detail || { m: '', st: '', stStyle: '', lines: [], note: '', recon: false },
+      sum: { a: nm(sum.a), r: nm(sum.r), t: dir(sum.t), p: nm(sum.p) },
+      k: {
+        next: Math.abs(nextT) < 5 ? '0 kr' : kr(Math.abs(nextT)), nextSub: (nextT > 0 ? 'Robin → Alex' : 'Alex → Robin') + ' · varav avstämning ' + (settle >= 0 ? '+' : '−') + kr(Math.abs(settle)),
+        pen: kr(Math.abs(cT.dep)), penSub: cT.dep >= 0 ? 'Robin → Alex eget sparande' : 'Alex → Robin eget sparande',
+        tot: kr(Math.abs(totRA - totAR)), totSub: 'netto ' + (totRA >= totAR ? 'Robin → Alex' : 'Alex → Robin') + ' · R → A ' + kr(totRA) + ', A → R ' + kr(totAR),
+        low: Math.round(low.f * 100) + ' %', lowSub: 'av normalt netto, ' + low.m + (pr === 'prop' ? ' – båda' : '')
+      },
+      settleText: settleTxt, changed: changed,
+      changedText: 'Planen har ändrats – ' + changedN + ' kommande månader är omräknade. Avstämda månader påverkas inte.',
+      rStart: dtt(8.47 + St.rs * WK), tLen: St.tl + ' v',
+      rEarlier: function () { self.setState({ rs: Math.max(-2, self.state.rs - 2) }); }, rLater: function () { self.setState({ rs: Math.min(12, self.state.rs + 2) }); },
+      tShorter: function () { self.setState({ tl: Math.max(0, self.state.tl - 1) }); }, tLonger: function () { self.setState({ tl: Math.min(8, self.state.tl + 1) }); },
+      resetPlan: function () { self.setState({ rs: 0, tl: 3 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

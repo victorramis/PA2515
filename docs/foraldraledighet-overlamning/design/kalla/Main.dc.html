@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Start – inget hushåll ännu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D50}a:hover{color:#1F4238}
+</style>
+</helmet>
+<div style="min-height: 800px; box-sizing: border-box; background: #F6F4EF; font-family: Inter, system-ui, sans-serif; color: #1E2422; display: flex; flex-direction: column; padding: 28px 48px">
+<header style="display: flex; align-items: center; gap: 12px">
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2F5D50"></rect><path d="M9 21c2-5 5-8 7-8s5 3 7 8" stroke="#F6F4EF" stroke-width="2.2" fill="none" stroke-linecap="round"></path><circle cx="16" cy="10" r="2.4" fill="#E0A23A"></circle></svg>
+<span style="font-weight: 600; font-size: 15px">Föräldraledighetsplaneraren</span>
+<span style="flex: 1"></span>
+<div role="group" aria-label="Språk" style="display: flex; border: 1px solid #D6D1C6; border-radius: 999px; padding: 3px">
+<button type="button" aria-pressed="true" style="border: 0; background: #2F5D50; color: #FFFFFF; border-radius: 999px; padding: 6px 14px; font: 500 13px Inter, sans-serif; min-height: 32px">Svenska</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; color: #4F5753; border-radius: 999px; padding: 6px 14px; font: 500 13px Inter, sans-serif; min-height: 32px">English</button>
+</div>
+</header>
+<main style="flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 56px; max-width: 1120px; width: 100%; margin: 0 auto; padding: 40px 0">
+<section style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #2F5D50">Inget hushåll ännu</p>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.08; letter-spacing: -0.01em">Planera föräldraledigheten i lugn och ro</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #4F5753; max-width: 46ch">Svara på frågor om er, barnet och era arbetsgivare. Vi räknar fram en plan som ni kan justera dag för dag – med pengar, regler och semester i samma bild.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px">
+<a href="ObOmDig.dc.html" style="display: inline-flex; align-items: center; gap: 8px; background: #2F5D50; color: #FFFFFF; text-decoration: none; padding: 0 22px; min-height: 48px; border-radius: 12px; font-weight: 600; font-size: 15px">Skapa ny profil
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid #CFC9BC; background: #FFFFFF; color: #1E2422; font: 500 15px Inter, sans-serif">Importera hushåll…</button>
+</div>
+<ul style="margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #4F5753">
+<li style="display: flex; gap: 10px; align-items: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#E4EEE9"></circle><path d="M5.5 9.2l2.3 2.3 4.7-4.9" stroke="#2F5D50" stroke-width="1.8" fill="none"></path></svg>Tar ungefär 20 minuter – du kan pausa när som helst</li>
+<li style="display: flex; gap: 10px; align-items: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#E4EEE9"></circle><path d="M5.5 9.2l2.3 2.3 4.7-4.9" stroke="#2F5D50" stroke-width="1.8" fill="none"></path></svg>Allt sparas automatiskt och stannar på din dator</li>
+<li style="display: flex; gap: 10px; align-items: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#E4EEE9"></circle><path d="M5.5 9.2l2.3 2.3 4.7-4.9" stroke="#2F5D50" stroke-width="1.8" fill="none"></path></svg>Svara ”Vet inte än” – vi antar ett värde och påminner dig senare</li>
+</ul>
+</section>
+<figure aria-label="Exempel på en plan" style="flex: 1 1 440px; margin: 0; background: #FFFFFF; border: 1px solid #E2DED5; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #636963"><span>Jun 2027</span><span>Dec 2027</span><span>Jun 2028</span><span>Dec 2028</span></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 26px; height: 26px; border-radius: 50%; background: #0F6E8C; color: #FFFFFF; font-size: 12px; font-weight: 700; display: grid; place-items: center">A</span>
+<div style="flex: 1; display: flex; height: 26px; border-radius: 6px; overflow: hidden; gap: 2px"><span style="flex: 7; background: #2F64A8"></span><span style="flex: 1; background: #E0A23A"></span><span style="flex: 10; background: #ECE9E2"></span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 26px; height: 26px; border-radius: 50%; background: #A0476B; color: #FFFFFF; font-size: 12px; font-weight: 700; display: grid; place-items: center">R</span>
+<div style="flex: 1; display: flex; height: 26px; border-radius: 6px; overflow: hidden; gap: 2px"><span style="flex: 0.5; background: #2E8A6E"></span><span style="flex: 1; background: #E0A23A"></span><span style="flex: 5.5; background: #ECE9E2"></span><span style="flex: 5; background: #2F64A8"></span><span style="flex: 1; background: #E0A23A"></span><span style="flex: 5; background: #ECE9E2"></span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #4F5753; padding-top: 4px">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2F64A8"></span>Föräldrapenning</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2E8A6E"></span>Dagar vid födsel</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #E0A23A"></span>Semester</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #ECE9E2; border: 1px solid #CFC9BC"></span>Arbete</span>
+</div>
+<figcaption style="font-size: 13px; color: #636963; border-top: 1px solid #ECE9E2; padding-top: 14px">Så här kan en plan se ut – två föräldrar, ett spår var.</figcaption>
+</figure>
+</main>
+<footer style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; font-size: 13px; color: #636963; border-top: 1px solid #E2DED5; padding-top: 16px">
+<span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="#636963" stroke-width="1.4" fill="none"></circle><path d="M8 7v4M8 5v.01" stroke="#636963" stroke-width="1.6" stroke-linecap="round"></path></svg>Detta är ett planeringsverktyg, inte råd. Kontrollera alltid mot Försäkringskassan och ditt avtal.</span>
+<span style="flex: 1"></span>
+<a href="#">Om beräkningarna</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Inställningar och regler</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D50}
+.card{background:#FFFFFF;border:1px solid #E2DED5;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px}
+.lb{flex:0 0 160px;font-weight:500}
+.seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:#EFECE5}
+.seg button{min-height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:500 13px Inter,sans-serif;color:#3F4743;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#FFFFFF;color:#1E2422;font-weight:600}
+.btn{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #CFC9BC;background:#FFFFFF;font:500 13px Inter,sans-serif;color:#1E2422;cursor:pointer}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px;font-variant-numeric:tabular-nums}
+.t th,.t td{padding:10px 10px;border-bottom:1px solid #ECE9E2;text-align:left;vertical-align:middle}
+.t thead th{font-size:12px;font-weight:600;color:#3F4743;background:#F6F4EF}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px}
+</style>
+</helmet>
+<div style="min-height: 1420px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; background: #F6F4EF; color: #1E2422">
+<div style="flex: 0 0 240px; background: #EFECE5; border-right: 1px solid #E2DED5"><dc-import name="Sidebar" active="installningar" hint-size="240px,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px; max-width: 1000px">
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 32px">Inställningar</h1>
+<section class="card" aria-labelledby="g">
+<h2 id="g" style="margin: 0; font-size: 16px; font-weight: 600">Allmänt</h2>
+<div class="row"><span class="lb">Språk</span><div class="seg" role="group" aria-label="Språk"><button type="button" aria-pressed="true">Svenska</button><button type="button" aria-pressed="false">English</button></div></div>
+<div class="row"><span class="lb">Tema</span><div class="seg" role="group" aria-label="Tema"><button type="button" aria-pressed="false">Ljust</button><button type="button" aria-pressed="false">Mörkt</button><button type="button" aria-pressed="true">Som datorn</button></div></div>
+<div class="row"><span class="lb">Plats för data</span><code style="flex: 1 1 260px; font: 13px ui-monospace, Menlo, monospace; background: #F6F4EF; border: 1px solid #E2DED5; border-radius: 8px; padding: 8px 10px; color: #3F4743">~/Dokument/Föräldraledighet/hushall.fld</code><button type="button" class="btn">Byt mapp…</button></div>
+<div class="row"><span class="lb">Hushåll</span><button type="button" class="btn">Exportera hushåll…</button><button type="button" class="btn">Importera hushåll…</button><span style="font-size: 12px; color: #5E645F">Dela filen med din partner för att planera på två datorer.</span></div>
+</section>
+<section class="card" aria-labelledby="r">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h2 id="r" style="margin: 0; font-size: 16px; font-weight: 600">Regler per år</h2>
+<div class="seg" role="tablist" aria-label="År"><button type="button" role="tab" aria-pressed="true" aria-selected="true">2027</button><button type="button" role="tab" aria-pressed="false" aria-selected="false">2028</button></div>
+<span style="flex: 1"></span>
+<span class="chip" style="background: #FBEBD3; color: #7A4200"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path></svg>1 åsidosatt · 2 saknas</span>
+</div>
+<div role="alert" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #FDF1DF; color: #7A4200; font-size: 13px; line-height: 1.45; border: 1px solid #F0D3A6">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path><path d="M8 6v4M8 11.8v.01" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"></path></svg>
+<span>Två värden för 2027 är inte fastställda än. Vi räknar med en uppskattning tills du fyller i dem eller laddar ned nya regler.</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Parameter</th><th scope="col" style="width: 20%">Värde</th><th scope="col" style="width: 24%">Källa</th><th scope="col" style="width: 22%">Åsidosatt</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 500">Prisbasbelopp</th><td><span style="color: #7A4200; font-weight: 600">≈ 60 400 kr</span></td><td><span class="chip" style="background: #FBEBD3; color: #7A4200">Saknas – uppskattat</span></td><td><button type="button" class="btn" style="min-height: 30px">Ange värde</button></td></tr>
+<tr><th scope="row" style="font-weight: 500">Tak för SGI</th><td>10 × PBB</td><td>Socialförsäkringsbalken</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Sjukpenningnivå</th><td>80 % av SGI × 0,97</td><td>Försäkringskassan</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Lägstanivå</th><td>180 kr/dag</td><td>Försäkringskassan</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Dagar per barn</th><td>480 (390 + 90)</td><td>Socialförsäkringsbalken</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Reserverade dagar per förälder</th><td>90</td><td>Socialförsäkringsbalken</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Dubbeldagar</th><td>60, till 15 mån</td><td>Socialförsäkringsbalken</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Dagar efter 4 år</th><td>högst 96</td><td>Socialförsäkringsbalken</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr style="background: #FDF7EC"><th scope="row" style="font-weight: 500">Ledighetsperioder per år</th><td><span style="font-weight: 600">4</span> <span style="font-size: 12px; color: #5E645F">(standard 3)</span></td><td>Föräldraledighetslagen</td><td><span style="display: flex; align-items: center; gap: 8px"><span class="chip" style="background: #FBEBD3; color: #7A4200">Ja</span><button type="button" class="btn" style="min-height: 30px">Återställ</button></span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Kommunalskatt Vallentuna</th><td>30,20 %</td><td>Exempelvärde</td><td><span style="color: #5E645F">Nej</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">Skiktgräns statlig skatt</th><td><span style="color: #7A4200; font-weight: 600">–</span></td><td><span class="chip" style="background: #FBEBD3; color: #7A4200">Saknas</span></td><td><button type="button" class="btn" style="min-height: 30px">Ange värde</button></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="card" aria-labelledby="m">
+<div style="display: flex; align-items: center; gap: 12px"><h2 id="m" style="margin: 0; font-size: 16px; font-weight: 600">Arbetsgivarmallar</h2><span style="flex: 1"></span><button type="button" class="btn">+ Ny mall</button></div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">Hoist</b><span style="font-size: 12px; color: #5E645F">Används av Alex · 1 rad ändrad</span></span><button type="button" class="btn">Redigera</button><button type="button" class="btn">Duplicera</button></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">ITP / kollektivavtal</b><span style="font-size: 12px; color: #5E645F">Används av Robin</span></span><button type="button" class="btn">Redigera</button><button type="button" class="btn">Duplicera</button></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">Inga förmåner</b><span style="font-size: 12px; color: #5E645F">Standardmall</span></span><button type="button" class="btn">Redigera</button><button type="button" class="btn">Duplicera</button></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #ECE9E2; font-size: 14px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">Egen</b><span style="font-size: 12px; color: #5E645F">Tom mall</span></span><button type="button" class="btn">Redigera</button><button type="button" class="btn">Duplicera</button></li>
+</ul>
+</section>
+<p style="margin: 0; font-size: 12px; color: #5E645F">Detta är ett planeringsverktyg, inte råd. Regelvärden kan ändras – kontrollera mot Försäkringskassan och Skatteverket.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1420}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Sektionsstegare</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; background: #FFFFFF; border-bottom: 1px solid #E2DED5; font-family: Inter, system-ui, sans-serif; color: #1E2422; padding: 14px 32px 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2F5D50"></rect><path d="M9 21c2-5 5-8 7-8s5 3 7 8" stroke="#F6F4EF" stroke-width="2.2" fill="none" stroke-linecap="round"></path><circle cx="16" cy="10" r="2.4" fill="#E0A23A"></circle></svg>
+<span style="font-weight: 600; font-size: 14px">Ny profil</span>
+<span style="flex: 1"></span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5753"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l2.8 2.8L12.5 5" stroke="#2F5D50" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Sparat automatiskt 10:08</span>
+<button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #D6D1C6; background: #FFFFFF; font: 500 13px Inter, sans-serif; color: #1E2422">Pausa och stäng</button>
+</div>
+<nav aria-label="Sektioner i guiden" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="12">
+<sc-if value="{{ s.group }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; font-weight: 600; color: #636963; padding: 0 4px 0 8px">{{ s.label }}</span>
+</sc-if>
+<sc-if value="{{ s.chip }}" hint-placeholder-val="{{ true }}">
+<a href="{{ s.href }}" aria-current="{{ s.cur }}" style="{{ s.style }}">
+<sc-if value="{{ s.done }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l2.8 2.8L12.5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"></path></svg></sc-if>
+<sc-if value="{{ s.flag }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 12 12" role="img" aria-label="har antagna värden"><path d="M2.5 11V1.5h6.5l-1.5 2.5 1.5 2.5H2.5" fill="#C26A00"></path></svg></sc-if>
+{{ s.label }}</a>
+</sc-if>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["omdig","barnet","inkomst","arbetsgivare","semester","tidig","partner","p2","hushall","mal","klart"],"default":"barnet"},"$preview":{"width":1280,"height":112}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cur = this.props.current ?? 'barnet';
+    const raw = [
+      { g: 'Alex' }, { k: 'omdig', l: 'Om dig' }, { k: 'barnet', l: 'Barnet' }, { k: 'inkomst', l: 'Inkomst', f: true },
+      { k: 'arbetsgivare', l: 'Arbetsgivare' }, { k: 'semester', l: 'Semester' }, { k: 'tidig', l: 'Tidig start' },
+      { k: 'partner', l: 'Partner' }, { g: 'Robin' }, { k: 'p2', l: '6 delar' },
+      { g: 'Gemensamt' }, { k: 'hushall', l: 'Hushållet' }, { k: 'mal', l: 'Mål' }, { k: 'klart', l: 'Sammanfattning' }
+    ];
+    const H = { omdig: 'ObOmDig.dc.html', barnet: 'ObBarnet.dc.html', inkomst: 'ObInkomst.dc.html', arbetsgivare: 'ObArbetsgivare.dc.html', semester: 'ObSemester.dc.html', tidig: 'ObTidigStart.dc.html', partner: 'ObPartner.dc.html', p2: 'ObPartner.dc.html', hushall: 'ObKommunUtgifter.dc.html', mal: 'ObMal.dc.html', klart: 'ObSammanfattning.dc.html' };
+    const keys = raw.filter(r => r.k).map(r => r.k);
+    const ci = keys.indexOf(cur);
+    const steps = raw.map(r => {
+      if (r.g) return { group: true, chip: false, label: r.g };
+      const i = keys.indexOf(r.k);
+      const done = i < ci, now = i === ci;
+      const base = 'display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; font: 500 13px Inter, sans-serif; cursor: pointer; text-decoration: none; box-sizing: border-box; ';
+      const look = now ? 'background: #2F5D50; color: #FFFFFF; border: 1px solid #2F5D50' : done ? 'background: #E4EEE9; color: #23483D; border: 1px solid #E4EEE9' : 'background: #FFFFFF; color: #4F5753; border: 1px solid #D6D1C6';
+      return { chip: true, group: false, href: H[r.k], label: r.l, done, flag: !!r.f && done, cur: now ? 'step' : 'false', style: base + look };
+    });
+    return { steps };
+  }
+}
+</script>
+</body>
+</html>

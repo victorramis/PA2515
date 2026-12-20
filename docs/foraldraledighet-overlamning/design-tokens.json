@@ -1,0 +1,71 @@
+{
+  "$schema": "Föräldraledighetsplaneraren – designtokens v1 (från Design-ytan 2026-12-20)",
+  "color": {
+    "light": {
+      "bg": "#F6F4EF", "side": "#EFECE5", "surface": "#FFFFFF", "surface2": "#EFECE5", "track": "#F7F5F1",
+      "line": "#E2DED5", "line2": "#CFC9BC",
+      "ink": "#1E2422", "ink2": "#3F4743", "ink3": "#5E645F",
+      "brand": "#2F5D50", "brandInk": "#FFFFFF", "brandSoft": "#E4EEE9", "brandSoftInk": "#23483D", "focus": "#8DB7A6",
+      "warnBg": "#FDF1DF", "warnLine": "#F0D3A6", "warnInk": "#7A4200", "warnIcon": "#C26A00",
+      "errBg": "#FCE8E6", "errLine": "#F3C1BB", "errInk": "#8F1D14", "errIcon": "#B42318",
+      "infoBg": "#EEF3F8", "infoLine": "#CFDDEE", "infoInk": "#1F3F66",
+      "flagBg": "#FBEBD3", "flagInk": "#7A4200",
+      "redDay": "#B93815",
+      "tooltipBg": "#1E2422", "tooltipInk": "#FFFFFF"
+    },
+    "dark": {
+      "bg": "#141816", "side": "#181D1B", "surface": "#1C211F", "surface2": "#262C29", "track": "#202624",
+      "line": "#2F3633", "line2": "#3C4440",
+      "ink": "#ECEDEA", "ink2": "#C3C8C3", "ink3": "#9AA09B",
+      "brand": "#7FB8A4", "brandInk": "#0F1A16", "brandSoft": "#253530", "brandSoftInk": "#BFE0D3", "focus": "#8DB7A6",
+      "warnBg": "#33260F", "warnLine": "#5A4219", "warnInk": "#F0B86A", "warnIcon": "#C26A00",
+      "errBg": "#3A1F1C", "errLine": "#6A2C25", "errInk": "#F4A79D", "errIcon": "#B42318",
+      "redDay": "#F08B6E",
+      "tooltipBg": "#ECEDEA", "tooltipInk": "#141816"
+    }
+  },
+  "parent": {
+    "p1": { "accent": "#0F6E8C", "chart": "#0F6E8C", "onAccent": "#FFFFFF" },
+    "p2": { "accent": "#A0476B", "chart": "#C2668B", "onAccent": "#FFFFFF" }
+  },
+  "child": {
+    "c1": { "bg": "#2F64A8", "ink": "#FFFFFF" },
+    "c2": { "bg": "#7FA3D6", "ink": "#10284A" }
+  },
+  "dayType": {
+    "fp_sjp":     { "label": { "sv": "Föräldrapenning, sjukpenningnivå", "en": "Parental benefit" }, "abbr": { "sv": "FP", "en": "PB" }, "bg": "#2F64A8", "ink": "#FFFFFF", "pattern": "solid", "partial": "fyllnadsgrad nedifrån: linear-gradient(to top, #2F64A8 {p}%, #A9C1E3 {p}%)" },
+    "fp_lag":     { "label": { "sv": "Föräldrapenning, lägstanivå", "en": "Lowest level" }, "abbr": { "sv": "Lägsta", "en": "Lowest" }, "bg": "repeating-linear-gradient(135deg, #9DB9DF 0 6px, #BCD0EC 6px 12px)", "ink": "#16325A", "pattern": "diagonal" },
+    "dubbel":     { "label": { "sv": "Dubbeldag", "en": "Double day" }, "abbr": { "sv": "2×", "en": "2×" }, "bg": "#5E4BA8", "ink": "#FFFFFF", "pattern": "solid" },
+    "semester":   { "label": { "sv": "Semester", "en": "Vacation" }, "abbr": { "sv": "Sem", "en": "Vac" }, "bg": "#E0A23A", "ink": "#3A2A06", "pattern": "solid" },
+    "sparad_sem": { "label": { "sv": "Sparad semester", "en": "Saved vacation" }, "abbr": { "sv": "Sparad", "en": "Saved" }, "bg": "radial-gradient(circle, #9A6510 1.3px, transparent 1.8px) 0 0 / 7px 7px, #F0C878", "ink": "#3A2A06", "pattern": "dots" },
+    "tjl":        { "label": { "sv": "Tjänstledig utan ersättning", "en": "Unpaid leave" }, "abbr": { "sv": "Tjl", "en": "Unpaid" }, "bg": "repeating-linear-gradient(135deg, #B7B0A4 0 5px, #D3CDC2 5px 10px)", "ink": "#2B2722", "pattern": "diagonal" },
+    "tfp_fodsel": { "label": { "sv": "Tillfällig föräldrapenning vid födsel", "en": "Days at birth" }, "abbr": { "sv": "10 dgr", "en": "10 days" }, "bg": "#2E8A6E", "ink": "#FFFFFF", "pattern": "solid" },
+    "arbete":     { "label": { "sv": "Arbete", "en": "Work" }, "abbr": { "sv": "Arb", "en": "Work" }, "bg": "#EFECE5", "ink": "#3F4743", "pattern": "solid, streckad kant i spår" },
+    "ledig":      { "label": { "sv": "Ledig (helg)", "en": "Off" }, "abbr": { "sv": "–", "en": "–" }, "bg": "transparent", "ink": "#5E645F", "pattern": "streckad kant" },
+    "forskola":   { "label": { "sv": "Förskola", "en": "Preschool" }, "bg": "#E4EEE9", "ink": "#23483D" }
+  },
+  "status": {
+    "warning": { "icon": "triangel", "color": "#C26A00", "ring": "inset 0 0 0 2px #C26A00" },
+    "error":   { "icon": "cirkel med kryss", "color": "#B42318", "ring": "inset 0 0 0 2px #B42318" },
+    "assumed": { "icon": "flagga", "color": "#C26A00", "chipBg": "#FBEBD3", "chipInk": "#7A4200" }
+  },
+  "font": {
+    "display": "Newsreader, Georgia, serif",
+    "ui": "Inter, system-ui, sans-serif",
+    "mono": "ui-monospace, Menlo, monospace",
+    "scale": {
+      "hero": { "family": "display", "size": 48, "weight": 400, "lineHeight": 1.08 },
+      "view": { "family": "display", "size": 32, "weight": 400 },
+      "question": { "family": "display", "size": 36, "weight": 400, "lineHeight": 1.15 },
+      "section": { "family": "ui", "size": 16, "weight": 600 },
+      "kpi": { "family": "ui", "size": 24, "weight": 600, "numeric": "tabular-nums" },
+      "body": { "family": "ui", "size": 15, "weight": 400, "lineHeight": 1.55 },
+      "small": { "family": "ui", "size": 13, "weight": 400 },
+      "label": { "family": "ui", "size": 12, "weight": 500 }
+    }
+  },
+  "radius": { "chip": 999, "control": 10, "button": 12, "card": 14, "panel": 16, "dialog": 20, "segment": 6, "cell": 10 },
+  "space": { "pageX": 32, "pageY": 24, "cardPad": 18, "gap": 12, "gapLg": 20, "sidebarW": 240, "panelW": 340 },
+  "size": { "minTarget": 44, "control": 44, "buttonPrimary": 48, "chip": 36, "windowMin": [1280, 800] },
+  "motion": { "toastMs": 6000, "reducedMotion": "stäng av spinner/shimmer och animera inte drag-förhandsvisning" }
+}

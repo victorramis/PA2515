@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Scenariojämförelse</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;font-variant-numeric:tabular-nums;background:#FFFFFF;border:1px solid #E2DED5;border-radius:14px}
+.t th,.t td{padding:12px 14px;border-bottom:1px solid #ECE9E2;border-left:1px solid #ECE9E2;vertical-align:middle}
+.t th:first-child,.t td:first-child{border-left:0}
+.t thead th{vertical-align:top;background:#FBFAF7}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.ib{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#3F4743;display:inline-grid;place-items:center;cursor:pointer}
+.ib:hover{background:#EFECE5}
+.best{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:11px;font-weight:600;color:#23483D;background:#E4EEE9;border-radius:999px;padding:2px 7px;vertical-align:middle}
+.mt{display:flex;flex-direction:column;gap:3px}
+.mt span{display:flex;height:8px;border-radius:3px;overflow:hidden;gap:1px}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; background: #F6F4EF; color: #1E2422">
+<div style="flex: 0 0 240px; background: #EFECE5; border-right: 1px solid #E2DED5"><dc-import name="Sidebar" active="scenarier" hint-size="240px,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 32px">Scenarier</h1>
+<span style="font-size: 14px; color: #5E645F">4 av 5 · bästa värdet per rad är markerat</span>
+<span style="flex: 1"></span>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px dashed #CFC9BC; background: #FFFFFF; font: 500 14px Inter, sans-serif; color: #1E2422">+ Nytt scenario</button>
+<a href="Export.dc.html" style="min-height: 40px; padding: 0 16px; border-radius: 10px; background: #2F5D50; color: #FFFFFF; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center">Exportera jämförelse</a>
+</header>
+<div style="overflow-x: auto">
+<table class="t">
+<thead>
+<tr>
+<th scope="col" style="width: 20%; text-align: left; font-size: 12px; color: #5E645F; font-weight: 600">Nyckeltal</th>
+<th scope="col" style="width: 20%; text-align: left; background: #F1F5F3; box-shadow: inset 0 3px 0 #2F5D50">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 6px; font-size: 15px"><svg width="14" height="14" viewBox="0 0 16 16" role="img" aria-label="Huvudplan"><path d="M8 1.5l2 4.2 4.5.6-3.3 3.1.8 4.5L8 11.7 4 13.9l.8-4.5L1.5 6.3 6 5.7z" fill="#E0A23A"></path></svg>Balanserat</span><span style="font-size: 12px; font-weight: 500; color: #23483D">Huvudplan</span>
+<span style="display: flex; gap: 2px"><button type="button" class="ib" aria-label="Duplicera Balanserat"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.4" fill="none"></rect><path d="M11 3H4a1 1 0 0 0-1 1v7" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Döp om Balanserat"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5 6.5-6.5 2.5 2.5-6.5 6.5L3 13z" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button></span></div>
+</th>
+<th scope="col" style="width: 20%; text-align: left">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px">Robin längre</span><span style="font-size: 12px; font-weight: 500; color: #5E645F">Skapad 14 dec</span>
+<span style="display: flex; gap: 2px"><button type="button" class="ib" aria-label="Duplicera Robin längre"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.4" fill="none"></rect><path d="M11 3H4a1 1 0 0 0-1 1v7" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Döp om Robin längre"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5 6.5-6.5 2.5 2.5-6.5 6.5L3 13z" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Gör Robin längre till huvudplan"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l2 4.2 4.5.6-3.3 3.1.8 4.5L8 11.7 4 13.9l.8-4.5L1.5 6.3 6 5.7z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"></path></svg></button><button type="button" class="ib" aria-label="Ta bort Robin längre"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button></span></div>
+</th>
+<th scope="col" style="width: 20%; text-align: left">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px">Max ersättning</span><span style="font-size: 12px; font-weight: 500; color: #5E645F">Föreslagen</span>
+<span style="display: flex; gap: 2px"><button type="button" class="ib" aria-label="Duplicera Max ersättning"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.4" fill="none"></rect><path d="M11 3H4a1 1 0 0 0-1 1v7" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Döp om Max ersättning"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5 6.5-6.5 2.5 2.5-6.5 6.5L3 13z" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Gör Max ersättning till huvudplan"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l2 4.2 4.5.6-3.3 3.1.8 4.5L8 11.7 4 13.9l.8-4.5L1.5 6.3 6 5.7z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"></path></svg></button><button type="button" class="ib" aria-label="Ta bort Max ersättning"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button></span></div>
+</th>
+<th scope="col" style="width: 20%; text-align: left">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px">Max ledighet</span><span style="font-size: 12px; font-weight: 500; color: #5E645F">Föreslagen</span>
+<span style="display: flex; gap: 2px"><button type="button" class="ib" aria-label="Duplicera Max ledighet"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.4" fill="none"></rect><path d="M11 3H4a1 1 0 0 0-1 1v7" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Döp om Max ledighet"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5 6.5-6.5 2.5 2.5-6.5 6.5L3 13z" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" class="ib" aria-label="Gör Max ledighet till huvudplan"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l2 4.2 4.5.6-3.3 3.1.8 4.5L8 11.7 4 13.9l.8-4.5L1.5 6.3 6 5.7z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"></path></svg></button><button type="button" class="ib" aria-label="Ta bort Max ledighet"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button></span></div>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Tidslinje</th>
+<td style="background: #F7FAF8"><div class="mt"><span><i style="flex: 7; background: #2F64A8"></i><i style="flex: 1; background: #F0C878"></i><i style="flex: 12; background: #E6E2DA"></i></span><span><i style="flex: 1; background: #2E8A6E"></i><i style="flex: 1; background: #E0A23A"></i><i style="flex: 5; background: #E6E2DA"></i><i style="flex: 6; background: #2F64A8"></i><i style="flex: 7; background: #E6E2DA"></i></span></div></td>
+<td><div class="mt"><span><i style="flex: 5; background: #2F64A8"></i><i style="flex: 1; background: #F0C878"></i><i style="flex: 14; background: #E6E2DA"></i></span><span><i style="flex: 1; background: #2E8A6E"></i><i style="flex: 1; background: #E0A23A"></i><i style="flex: 3; background: #E6E2DA"></i><i style="flex: 9; background: #2F64A8"></i><i style="flex: 6; background: #E6E2DA"></i></span></div></td>
+<td><div class="mt"><span><i style="flex: 6; background: #2F64A8"></i><i style="flex: 1; background: #F0C878"></i><i style="flex: 13; background: #E6E2DA"></i></span><span><i style="flex: 1; background: #2E8A6E"></i><i style="flex: 6; background: #E6E2DA"></i><i style="flex: 6; background: #2F64A8"></i><i style="flex: 7; background: #E6E2DA"></i></span></div></td>
+<td><div class="mt"><span><i style="flex: 9; background: #2F64A8"></i><i style="flex: 2; background: repeating-linear-gradient(135deg, #9DB9DF 0 3px, #BCD0EC 3px 6px)"></i><i style="flex: 9; background: #E6E2DA"></i></span><span><i style="flex: 1; background: #2E8A6E"></i><i style="flex: 1; background: #E0A23A"></i><i style="flex: 4; background: #E6E2DA"></i><i style="flex: 9; background: #2F64A8"></i><i style="flex: 2; background: repeating-linear-gradient(135deg, #9DB9DF 0 3px, #BCD0EC 3px 6px)"></i><i style="flex: 3; background: #E6E2DA"></i></span></div></td>
+</tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Dagar hemma, Alex</th><td style="background: #F7FAF8">228</td><td>198</td><td>214</td><td style="font-weight: 700">262<span class="best">✓ Bäst</span></td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Dagar hemma, Robin</th><td style="background: #F7FAF8">196</td><td style="font-weight: 700">248<span class="best">✓ Bäst</span></td><td>182</td><td>240</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Totalt netto</th><td style="background: #F7FAF8">1 430 300 kr</td><td>1 398 900 kr</td><td style="font-weight: 700">1 468 700 kr<span class="best">✓ Bäst</span></td><td>1 312 400 kr</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Lägsta månadsnetto</th><td style="background: #F7FAF8">40 200 kr</td><td>37 900 kr</td><td style="font-weight: 700">44 100 kr<span class="best">✓ Bäst</span></td><td>31 600 kr</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Buffertförbrukning</th><td style="background: #F7FAF8">3 400 kr</td><td>12 100 kr</td><td style="font-weight: 700">0 kr<span class="best">✓ Bäst</span></td><td>41 800 kr</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Pensionsbortfall</th><td style="background: #F7FAF8">−41 200 kr</td><td>−46 800 kr</td><td style="font-weight: 700">−38 900 kr<span class="best">✓ Bäst</span></td><td>−58 300 kr</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Sparade FP-dagar</th><td style="background: #F7FAF8">118</td><td>96</td><td style="font-weight: 700">142<span class="best">✓ Bäst</span></td><td>24</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; color: #3F4743">Varningar</th><td style="background: #F7FAF8">2</td><td>1</td><td style="font-weight: 700">0<span class="best">✓ Bäst</span></td><td><span style="display: inline-flex; align-items: center; gap: 6px; color: #7A4200; font-weight: 600"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path></svg>3</span></td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5E645F; display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4" fill="none"></circle><path d="M8 7v4M8 5v.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>”Bäst” betyder bäst på just den raden – inget scenario är rätt för alla. Ni kan ha upp till fem.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Guide – Semester</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D50}a:hover{color:#1F4238}
+.card{background:#FFFFFF;border:1px solid #E2DED5;border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.lbl{font-weight:600;font-size:15px}
+.in{min-height:44px;box-sizing:border-box;border:1px solid #CFC9BC;border-radius:10px;padding:0 14px;font:500 16px Inter,sans-serif;color:#1E2422;background:#FFFFFF}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:12px;font-size:15px;cursor:pointer;border:1px solid #CFC9BC;background:#FFFFFF}
+.opt.on{border:2px solid #2F5D50;background:#F1F5F3}
+.opt input{accent-color:#2F5D50;width:18px;height:18px}
+.hint{font-size:13px;color:#5E645F;line-height:1.45}
+.flag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#7A4200;background:#FBEBD3;border-radius:999px;padding:2px 8px}
+.vet{display:flex;align-items:center;gap:10px;font-size:14px;color:#4F5753;min-height:36px}
+.vet input{accent-color:#C26A00;width:18px;height:18px}
+.sm{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #CFC9BC;background:#FFFFFF;font:500 13px Inter,sans-serif;color:#1E2422;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #F6F4EF; font-family: Inter, system-ui, sans-serif; color: #1E2422; display: flex; flex-direction: column">
+<dc-import name="Stepper" current="semester" hint-size="100%,112px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; padding: 40px 24px 32px; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #2F5D50; letter-spacing: 0.04em; text-transform: uppercase">Alex · Semester</p>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 36px; line-height: 1.15">Hur ser din semester ut?</h1>
+<p style="margin: 0; font-size: 15px; color: #4F5753; line-height: 1.5">Sparad semester kan förlänga tiden hemma med full lön.</p>
+<section class="card">
+<span class="lbl">Sparade dagar när ledigheten börjar</span>
+<div style="display: flex; height: 28px; border-radius: 8px; overflow: hidden; gap: 2px" aria-hidden="true"><span style="flex: 5; background: #9A6510; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; padding: 0 8px">2024/25</span><span style="flex: 5; background: #E0A23A; color: #3A2A06; font-size: 12px; font-weight: 600; display: flex; align-items: center; padding: 0 8px">2025/26</span><span style="flex: 5; background: #F0C878; color: #3A2A06; font-size: 12px; font-weight: 600; display: flex; align-items: center; padding: 0 8px">2026/27</span><span style="flex: 15; background: #EFECE5"></span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="s1" class="hint">Intjänade 2024/25</label><input id="s1" class="in" type="text" value="5"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="s2" class="hint">Intjänade 2025/26</label><input id="s2" class="in" type="text" value="5"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="s3" class="hint">Intjänade 2026/27</label><input id="s3" class="in" type="text" value="5"></div>
+<div style="display: flex; flex-direction: column; gap: 6px; justify-content: flex-end"><span class="hint">Summa</span><span style="font-size: 22px; font-weight: 600; min-height: 44px; display: flex; align-items: center">15 dagar</span></div>
+</div>
+<p class="hint" style="margin: 0">Hoists mall: högst 30 sparade dagar, äldsta tas ut först. Dagar äldre än fem år förfaller.</p>
+</section>
+<section class="card">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ar" class="lbl">Semesterdagar per år</label><input id="ar" class="in" type="text" value="25"><span class="hint">Förval enligt semesterlagen</span></div>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><legend class="lbl" style="padding: 0; margin-bottom: 8px">Intjänandeår</legend><label class="opt on"><input type="radio" name="ij" checked>1 april – 31 mars</label><label class="opt"><input type="radio" name="ij">Kalenderår</label></fieldset>
+</div>
+</section>
+<details style="font-size: 14px; color: #4F5753">
+<summary style="cursor: pointer; color: #2F5D50; font-weight: 500; min-height: 32px; display: flex; align-items: center">Varför frågar vi?</summary>
+<p style="margin: 6px 0 0; line-height: 1.55">Under föräldraledighet tjänar du in semester de första 120 dagarna per år. Med sparade dagar kan planen lägga semester där den ger mest.</p>
+</details>
+<nav aria-label="Navigering i guiden" style="display: flex; align-items: center; gap: 12px; margin-top: 4px">
+<a href="ObArbetsgivare.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 12px; text-decoration: none; font-weight: 500; font-size: 15px; color: #1E2422; border: 1px solid #CFC9BC; background: #FFFFFF"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Tillbaka</a>
+<span style="flex: 1"></span>
+<a href="ObTidigStart.dc.html" style="font-size: 14px; text-decoration: none; padding: 0 8px; min-height: 44px; display: inline-flex; align-items: center">Hoppa över just nu</a>
+<a href="ObTidigStart.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 15px; color: #FFFFFF; background: #2F5D50">Fortsätt<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</nav>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Ekonomi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D50}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px;font-variant-numeric:tabular-nums;background:#FFFFFF;border:1px solid #E2DED5;border-radius:12px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #ECE9E2}
+.t thead th{background:#F6F4EF;font-size:12px;font-weight:600;color:#3F4743}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tfoot td,.t tfoot th{border-top:2px solid #CFC9BC;border-bottom:0;font-weight:700;background:#FBFAF7}
+.x{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#3F4743;display:inline-grid;place-items:center;cursor:pointer;vertical-align:middle;margin-right:4px}
+</style>
+</helmet>
+<div style="min-height: 1500px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; background: #F6F4EF; color: #1E2422">
+<div style="flex: 0 0 240px; background: #EFECE5; border-right: 1px solid #E2DED5"><dc-import name="Sidebar" active="ekonomi" hint-size="240px,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0 8px 0 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 32px">Ekonomi</h1>
+<nav aria-label="Ekonomi" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #EFECE5"><span aria-current="page" style="min-height: 34px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; background: #FFFFFF">Månader</span><a href="Kompensation.dc.html" style="min-height: 34px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; font-weight: 500; color: #3F4743">Kompensation</a></nav>
+<div role="tablist" aria-label="Person" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #EFECE5">
+<button type="button" role="tab" aria-selected="true" style="min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: #FFFFFF; font: 600 13px Inter, sans-serif; color: #1E2422; display: flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 50%; background: #0F6E8C; color: #FFFFFF; font-size: 10px; display: grid; place-items: center">A</span>Alex</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font: 500 13px Inter, sans-serif; color: #3F4743; display: flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 50%; background: #A0476B; color: #FFFFFF; font-size: 10px; display: grid; place-items: center">R</span>Robin</button>
+</div>
+<span style="flex: 1"></span>
+<label for="per" style="font-size: 13px; color: #5E645F">Period</label>
+<select id="per" style="min-height: 36px; border-radius: 10px; border: 1px solid #CFC9BC; background: #FFFFFF; padding: 0 10px; font: 500 13px Inter, sans-serif; color: #1E2422"><option>jun 2027 – jan 2028</option><option>hela planen</option></select>
+</header>
+<section aria-labelledby="h1t" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h1t" style="margin: 0; font-size: 16px; font-weight: 600">Alex – månad för månad</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width: 19%; text-align: left">Månad</th><th scope="col" style="width: 11%; text-align: right">Lön</th><th scope="col" style="width: 15%; text-align: right">Föräldrapenning</th><th scope="col" style="width: 13%; text-align: right">Föräldralön</th><th scope="col" style="width: 13%; text-align: right">Semesterlön</th><th scope="col" style="width: 14%; text-align: right">Skatt</th><th scope="col" style="width: 15%; text-align: right">Netto</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="true" aria-label="Dölj detaljer för juni"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>jun 2027</th><td style="text-align: right">0</td><td style="text-align: right">34 440</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−11 760</td><td style="text-align: right; font-weight: 600">27 180</td></tr>
+<tr style="background: #FBFAF7"><th scope="row" style="text-align: left; font-weight: 400; color: #4F5753; padding-left: 46px; font-size: 12px">30 dagar × 1 148 kr</th><td style="text-align: right"><br></td><td style="text-align: right; color: #4F5753; font-size: 12px">34 440</td><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right"><br></td></tr>
+<tr style="background: #FBFAF7"><th scope="row" style="text-align: left; font-weight: 400; color: #4F5753; padding-left: 46px; font-size: 12px">Hoist: 10 % av lönen</th><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right; color: #4F5753; font-size: 12px">4 500</td><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right"><br></td></tr>
+<tr style="background: #FBFAF7"><th scope="row" style="text-align: left; font-weight: 400; color: #4F5753; padding-left: 46px; font-size: 12px">Kommunalskatt Vallentuna</th><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right"><br></td><td style="text-align: right; color: #4F5753; font-size: 12px">30,2 %</td><td style="text-align: right"><br></td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för juli"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>jul 2027</th><td style="text-align: right">0</td><td style="text-align: right">35 590</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−12 110</td><td style="text-align: right; font-weight: 600">27 980</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för augusti"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>aug 2027</th><td style="text-align: right">0</td><td style="text-align: right">35 590</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−12 110</td><td style="text-align: right; font-weight: 600">27 980</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för september"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>sep 2027</th><td style="text-align: right">0</td><td style="text-align: right">34 440</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−11 760</td><td style="text-align: right; font-weight: 600">27 180</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för oktober"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>okt 2027</th><td style="text-align: right">0</td><td style="text-align: right">35 590</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−12 110</td><td style="text-align: right; font-weight: 600">27 980</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för november"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>nov 2027</th><td style="text-align: right">0</td><td style="text-align: right">34 440</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−11 760</td><td style="text-align: right; font-weight: 600">27 180</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för december"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>dec 2027</th><td style="text-align: right">0</td><td style="text-align: right">35 590</td><td style="text-align: right">4 500</td><td style="text-align: right">0</td><td style="text-align: right">−12 110</td><td style="text-align: right; font-weight: 600">27 980</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600"><button type="button" class="x" aria-expanded="false" aria-label="Visa detaljer för januari"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg></button>jan 2028</th><td style="text-align: right">24 900</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">10 800</td><td style="text-align: right">−10 780</td><td style="text-align: right; font-weight: 600">24 920</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="text-align: left">Summa</th><td style="text-align: right">24 900</td><td style="text-align: right">245 680</td><td style="text-align: right">31 500</td><td style="text-align: right">10 800</td><td style="text-align: right">−94 500</td><td style="text-align: right">218 380</td></tr></tfoot>
+</table>
+</section>
+<section aria-labelledby="h2t" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h2t" style="margin: 0; font-size: 16px; font-weight: 600">Hushållet</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width: 19%; text-align: left">Månad</th><th scope="col" style="width: 14%; text-align: right">Netto Alex</th><th scope="col" style="width: 14%; text-align: right">Netto Robin</th><th scope="col" style="width: 14%; text-align: right">Utgifter</th><th scope="col" style="width: 20%; text-align: right">Netto − utgifter</th><th scope="col" style="width: 19%; text-align: right">Buffertsaldo</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align: left; font-weight: 600">jun 2027</th><td style="text-align: right">27 180</td><td style="text-align: right">46 100</td><td style="text-align: right">−42 000</td><td style="text-align: right; font-weight: 600">+31 280</td><td style="text-align: right">100 000</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600">jul 2027</th><td style="text-align: right">27 980</td><td style="text-align: right">49 600</td><td style="text-align: right">−42 000</td><td style="text-align: right; font-weight: 600">+35 580</td><td style="text-align: right">100 000</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600">aug 2027</th><td style="text-align: right">27 980</td><td style="text-align: right">49 000</td><td style="text-align: right">−42 000</td><td style="text-align: right; font-weight: 600">+34 980</td><td style="text-align: right">100 000</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600">dec 2027</th><td style="text-align: right">27 980</td><td style="text-align: right">47 200</td><td style="text-align: right">−42 000</td><td style="text-align: right; font-weight: 600">+33 180</td><td style="text-align: right">100 000</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 600">jan 2028</th><td style="text-align: right">24 920</td><td style="text-align: right">41 500</td><td style="text-align: right">−42 000</td><td style="text-align: right; font-weight: 600">+24 420</td><td style="text-align: right">100 000</td></tr>
+<tr style="background: #FDF1DF"><th scope="row" style="text-align: left; font-weight: 600; color: #7A4200"><span style="display: inline-flex; align-items: center; gap: 6px"><svg width="13" height="13" viewBox="0 0 16 16" role="img" aria-label="Underskott"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path></svg>aug 2028</span></th><td style="text-align: right">34 200</td><td style="text-align: right">6 000</td><td style="text-align: right">−43 600</td><td style="text-align: right; font-weight: 700; color: #7A4200">−3 400</td><td style="text-align: right; color: #7A4200">96 600</td></tr>
+</tbody>
+</table>
+<p style="margin: 0; font-size: 12px; color: #5E645F">Visar ett urval av månaderna. Överskott sparas inte automatiskt i bufferten.</p>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section aria-labelledby="h3t" style="flex: 1 1 360px; background: #FFFFFF; border: 1px solid #E2DED5; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="h3t" style="margin: 0; font-size: 16px; font-weight: 600">Årsöversikt 2027 – Alex</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E645F">Preliminär skatt</span><span style="font-size: 20px; font-weight: 600">138 420 kr</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E645F">Slutlig skatt</span><span style="font-size: 20px; font-weight: 600">142 180 kr</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #7A4200">Kvarskatt</span><span style="font-size: 20px; font-weight: 600; color: #7A4200">3 760 kr</span></div>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #3F4743; background: #FDF1DF; border-radius: 10px; padding: 10px 12px">Kvarskatt uppstår eftersom Försäkringskassan drar skatt utan hänsyn till lönen tidigare under året. Lägg undan 3 760 kr till hösten 2028.</p>
+</section>
+<section aria-labelledby="h4t" style="flex: 1 1 420px; background: #FFFFFF; border: 1px solid #E2DED5; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 10px"><h2 id="h4t" style="margin: 0; font-size: 16px; font-weight: 600">Pension</h2><span style="font-size: 13px; color: #5E645F">bortfall i pensionskapital</span><span style="flex: 1"></span><span style="font-size: 22px; font-weight: 600">−41 200 kr</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<div style="display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center"><span>Tjänstepension Robin</span><span style="height: 10px; border-radius: 999px; background: #EFECE5"><span style="display: block; width: 100%; height: 100%; border-radius: 999px; background: #A0476B"></span></span><span style="text-align: right; font-weight: 600">−18 800</span></div>
+<div style="display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center"><span>Tjänstepension Alex</span><span style="height: 10px; border-radius: 999px; background: #EFECE5"><span style="display: block; width: 67%; height: 100%; border-radius: 999px; background: #0F6E8C"></span></span><span style="text-align: right; font-weight: 600">−12 600</span></div>
+<div style="display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center"><span>Allmän pension, båda</span><span style="height: 10px; border-radius: 999px; background: #EFECE5"><span style="display: block; width: 52%; height: 100%; border-radius: 999px; background: #6B716D"></span></span><span style="text-align: right; font-weight: 600">−9 800</span></div>
+</div>
+<details open style="font-size: 13px; color: #3F4743; border-top: 1px solid #ECE9E2; padding-top: 10px">
+<summary style="cursor: pointer; font-weight: 600; color: #1E2422; min-height: 28px">Varför blir det ett bortfall?</summary>
+<ul style="margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5">
+<li>Arbetsgivaren betalar premier bara en viss tid av ledigheten – efter 18 månader upphör de enligt Robins avtal och efter 12 enligt Alex (ändrat av dig).</li>
+<li>Föräldrapenningen ger pensionsrätt i allmän pension, men på en lägre inkomst än lönen.</li>
+<li>Barnårsrätten kompenserar delvis de första fyra åren och är medräknad.</li>
+</ul>
+</details>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

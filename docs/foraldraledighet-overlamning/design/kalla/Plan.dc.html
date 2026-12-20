@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Plan – översikt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F7A63}a:hover{color:#1F4238}
+.seg:focus-visible{outline:3px solid #8DB7A6;outline-offset:2px}
+.hd{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;display:flex;align-items:center;justify-content:center}
+.hd::after{content:"";width:2px;height:14px;border-radius:2px;background:currentColor;opacity:0}
+.seg:hover .hd::after,.seg:focus-visible .hd::after{opacity:.6}
+</style>
+</helmet>
+<div style="min-height: 1350px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; background: {{ t.bg }}; color: {{ t.ink }}">
+<div style="flex: 0 0 240px; background: {{ t.side }}; border-right: 1px solid {{ t.line }}"><dc-import name="Sidebar" active="plan" dark="{{ dark }}" hint-size="240px,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; position: relative">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0 8px 0 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 32px">Plan</h1>
+<div role="tablist" aria-label="Scenarier" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: {{ t.surface2 }}">
+<button type="button" role="tab" aria-selected="true" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: {{ t.surface }}; color: {{ t.ink }}; font: 600 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.08)"><svg width="13" height="13" viewBox="0 0 16 16" role="img" aria-label="Huvudplan"><path d="M8 1.5l2 4.2 4.5.6-3.3 3.1.8 4.5L8 11.7 4 13.9l.8-4.5L1.5 6.3 6 5.7z" fill="#E0A23A"></path></svg>Balanserat<sc-if value="{{ modified }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; color: {{ t.warnInk }}">· ändrad</span></sc-if></button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: {{ t.ink2 }}; font: 500 13px Inter, sans-serif">Robin längre</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: {{ t.ink2 }}; font: 500 13px Inter, sans-serif">Max ersättning</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: {{ t.ink2 }}; font: 500 13px Inter, sans-serif">Max ledighet</button>
+<button type="button" style="min-height: 36px; padding: 0 12px; border: 1px dashed {{ t.line2 }}; border-radius: 9px; background: transparent; color: {{ t.ink2 }}; font: 500 13px Inter, sans-serif">+ Nytt scenario</button>
+</div>
+<span style="flex: 1"></span>
+<a href="Scenarier.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ t.line2 }}; background: {{ t.surface }}; color: {{ t.ink }}; font-weight: 500; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center">Jämför</a>
+<a href="Export.dc.html" style="min-height: 40px; padding: 0 16px; border-radius: 10px; background: {{ t.brand }}; color: {{ t.brandInk }}; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 17h12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Exportera</a>
+</header>
+<section aria-label="Nyckeltal" aria-live="polite" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: {{ t.ink3 }}">Dagar hemma</span>
+<div style="display: flex; gap: 14px; align-items: baseline">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #0F6E8C; color: #FFFFFF; font-size: 10px; font-weight: 700; display: grid; place-items: center">A</span><span style="font-size: 24px; font-weight: 600">{{ k.daysA }}</span></span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #A0476B; color: #FFFFFF; font-size: 10px; font-weight: 700; display: grid; place-items: center">R</span><span style="font-size: 24px; font-weight: 600">{{ k.daysR }}</span></span>
+</div>
+<span style="{{ k.daysStyle }}">{{ k.daysSub }}</span>
+</div>
+<div style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: {{ t.ink3 }}">Totalt netto under perioden</span><span style="font-size: 24px; font-weight: 600">{{ k.total }}</span><span style="{{ k.totalStyle }}">{{ k.totalSub }}</span></div>
+<div style="{{ k.lowCard }}"><span style="font-size: 13px; color: {{ t.ink3 }}">Lägsta månadsnetto</span><span style="font-size: 24px; font-weight: 600">{{ k.low }}</span><span style="{{ k.lowStyle }}"><sc-if value="{{ k.lowDef }}" hint-placeholder-val="{{ true }}"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path><path d="M8 6v4M8 11.8v.01" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"></path></svg></sc-if>{{ k.lowSub }}</span></div>
+<div style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: {{ t.ink3 }}">Buffertförbrukning</span><span style="font-size: 24px; font-weight: 600">{{ k.buf }}</span><div aria-hidden="true" style="height: 6px; border-radius: 999px; background: {{ t.surface2 }}"><div style="{{ k.bufBar }}"></div></div><span style="font-size: 12px; color: {{ t.ink3 }}">av 100 000 kr</span></div>
+<div style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: {{ t.ink3 }}">Pensionsbortfall</span><span style="font-size: 24px; font-weight: 600">{{ k.pen }}</span><span style="font-size: 12px; color: {{ t.ink3 }}">pensionskapital, båda</span></div>
+<div style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: {{ t.ink3 }}">Sparade FP-dagar</span><span style="font-size: 24px; font-weight: 600">{{ k.saved }}</span><span style="font-size: 12px; color: {{ t.ink3 }}">av 480 · används senast vid 12 år</span></div>
+<a href="Kalender.dc.html" style="text-decoration: none; color: {{ t.ink }}; background: {{ t.surface }}; border: 1px solid {{ k.warnLine }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: {{ t.ink3 }}">Varningar</span><span style="font-size: 24px; font-weight: 600">{{ k.warn }}</span><span style="font-size: 12px; color: {{ t.link }}">{{ k.warnSub }}</span></a>
+<div style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: {{ t.ink3 }}">Antagna värden</span><span style="font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 8px">3<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 11V1.5h6.5l-1.5 2.5 1.5 2.5H2.5" fill="#C26A00"></path></svg></span><span style="font-size: 12px; color: {{ t.link }}">”Vet inte än” – fyll i →</span></div>
+</section>
+<section aria-labelledby="tl" style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h2 id="tl" style="margin: 0; font-size: 16px; font-weight: 600">Tidslinje</h2>
+<span style="font-size: 13px; color: {{ t.ink3 }}">Dra en period för att flytta den, dra i kanten för att ändra längd</span>
+<span style="flex: 1"></span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ undo }}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ t.line2 }}; background: transparent; color: {{ t.ink }}; font: 500 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4L2 7l3 3M2.5 7H10a4 4 0 0 1 0 8H8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"></path></svg>Ångra</button></sc-if>
+<sc-if value="{{ modified }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ reset }}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ t.line2 }}; background: transparent; color: {{ t.ink }}; font: 500 13px Inter, sans-serif">Återställ optimerad plan</button></sc-if>
+<div role="group" aria-label="Zoom" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: {{ t.surface2 }}">
+<sc-for list="{{ zooms }}" as="z" hint-placeholder-count="3"><button type="button" aria-pressed="{{ z.on }}" onClick="{{ z.pick }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
+</div>
+</div>
+<div style="display: flex; padding-left: 112px; font-size: 11px; color: {{ t.ink3 }}">
+<sc-for list="{{ axis }}" as="m" hint-placeholder-count="20"><span style="{{ m.style }}">{{ m.label }}</span></sc-for>
+</div>
+<sc-for list="{{ tracks }}" as="tr" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: 0 0 100px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><span style="{{ tr.badge }}">{{ tr.ini }}</span>{{ tr.name }}</span>
+<div data-track="1" style="{{ tr.box }}">
+<sc-for list="{{ tr.segs }}" as="s" hint-placeholder-count="5">
+<sc-if value="{{ s.drag }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="seg" aria-label="{{ s.aria }}" title="{{ s.title }}" onPointerDown="{{ s.down }}" onKeyDown="{{ s.key }}" style="{{ s.style }}">
+<span class="hd" style="left: 0" onPointerDown="{{ s.downL }}"></span>
+<sc-if value="{{ s.icon }}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true" style="flex: none"><circle cx="6" cy="6" r="6" fill="{{ s.iconFill }}"></circle><path d="M6 3v3.6M6 8.6v.01" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"></path></svg></sc-if>
+<sc-if value="{{ s.lock }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 12 12" role="img" aria-label="Låst" style="flex: none"><rect x="2" y="5.5" width="8" height="6" rx="1.2" fill="currentColor"></rect><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></sc-if>
+<span style="overflow: hidden; text-overflow: ellipsis">{{ s.label }}</span>
+<span class="hd" style="right: 0" onPointerDown="{{ s.downR }}"></span>
+</button>
+</sc-if>
+<sc-if value="{{ s.still }}" hint-placeholder-val="{{ false }}"><span title="{{ s.title }}" style="{{ s.style }}">{{ s.label }}</span></sc-if>
+</sc-for>
+<sc-for list="{{ tr.marks }}" as="mk" hint-placeholder-count="0"><span style="{{ mk.style }}"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0l5 5-5 5-5-5z" fill="{{ mk.fill }}"></path></svg>{{ mk.label }}</span></sc-for>
+<sc-if value="{{ tr.tip }}" hint-placeholder-val="{{ false }}"><span role="status" style="{{ tr.tipStyle }}">{{ tr.tipText }}</span></sc-if>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ selInfo }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: 112px; padding: 10px 12px; border-radius: 10px; background: {{ t.surface2 }}; font-size: 13px">
+<span style="{{ sel.badge }}">{{ sel.ini }}</span>
+<span style="flex: 1 1 260px"><b style="font-weight: 600">{{ sel.name }}</b> · {{ sel.range }}</span>
+<button type="button" onClick="{{ sel.toggleLock }}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ t.line2 }}; background: {{ t.surface }}; color: {{ t.ink }}; font: 500 12px Inter, sans-serif">{{ sel.lockLabel }}</button>
+<a href="Kalender.dc.html" style="font-size: 12px; font-weight: 500">Öppna i kalendern</a>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; padding-left: 112px; font-size: 12px; color: {{ t.ink2 }}">
+<sc-for list="{{ legend }}" as="l" hint-placeholder-count="8"><span style="display: flex; align-items: center; gap: 6px"><span style="{{ l.sw }}"></span>{{ l.label }}</span></sc-for>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border-radius: 3px; border: 1px dashed {{ t.line2 }}"></span>Tomt spår = arbete</span>
+</div>
+<sc-if value="{{ hasIssues }}" hint-placeholder-val="{{ true }}">
+<ul aria-label="Regelkontroll" style="list-style: none; margin: 0 0 0 112px; padding: 12px 0 0; border-top: 1px solid {{ t.line }}; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<sc-for list="{{ issues }}" as="is" hint-placeholder-count="2"><li style="{{ is.style }}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="{{ is.d }}" fill="{{ is.fill }}"></path></svg><span><b style="font-weight: 600">{{ is.lvl }}:</b> {{ is.msg }}</span></li></sc-for>
+</ul>
+</sc-if>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<section aria-labelledby="why" style="flex: 1 1 320px; background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="why" style="margin: 0; font-size: 16px; font-weight: 600">Därför ser planen ut så här</h2>
+<sc-if value="{{ modified }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 10px; background: {{ t.warnBg }}; color: {{ t.warnInk }}">Du har ändrat planen för hand. Punkterna nedan beskriver den optimerade planen. Lås det du vill behålla och välj Optimera resten i kalendern.</p></sc-if>
+<ul style="margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; color: {{ t.ink2 }}">
+<li>Alex börjar 1 juni, två veckor före beräknat datum, eftersom ni ville börja tidigt.</li>
+<li>Robin tar de tio dagarna vid födseln direkt och sparar semestern till juli.</li>
+<li>Robin tjänar över taket för föräldrapenning, så ITP-föräldralönen gör Robins månader hemma mer värda än de ser ut.</li>
+<li>Ledigheten ligger inom 18 månader så att båda får full föräldralön.</li>
+<li>118 dagar sparas till senare – högst 96 av dem kan tas ut efter att barnet fyllt fyra.</li>
+</ul>
+</section>
+<section aria-labelledby="ch" style="flex: 2 1 560px; min-width: 0; background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
+<h2 id="ch" style="margin: 0; font-size: 16px; font-weight: 600">Netto per månad</h2>
+<span style="flex: 1"></span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{ t.ink2 }}"><span style="width: 10px; height: 10px; border-radius: 3px; background: #0F6E8C"></span>Alex</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{ t.ink2 }}"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C2668B"></span>Robin</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{ t.ink2 }}"><span style="width: 16px; height: 2px; background: {{ t.ink }}"></span>Utgifter</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{ t.ink2 }}"><span style="width: 16px; border-top: 2px dashed {{ t.brandLine }}"></span>Buffert kvar</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{ t.ink2 }}"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path></svg>Underskott</span>
+</div>
+<div style="display: flex; gap: 8px">
+<div style="display: flex; flex-direction: column; justify-content: space-between; height: 220px; font-size: 11px; color: {{ t.ink3 }}; text-align: right; width: 36px"><span>120k</span><span>80k</span><span>40k</span><span>0</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="height: 220px; display: flex; gap: 4px; align-items: flex-end; border-bottom: 1px solid {{ t.line2 }}">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="19">
+<div title="{{ b.title }}" style="{{ b.col }}">
+<span style="{{ b.rob }}"></span><span style="{{ b.alx }}"></span>
+<span style="{{ b.exp }}"></span><span style="{{ b.buf }}"></span>
+<sc-if value="{{ b.def }}" hint-placeholder-val="{{ false }}"><span style="{{ b.defStyle }}"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="#C26A00"></path></svg>{{ b.defLabel }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 4px; font-size: 10px; color: {{ t.ink3 }}"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="19"><span style="flex: 1; text-align: center">{{ b.m }}</span></sc-for></div>
+</div>
+</div>
+</section>
+</div>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 50%; transform: translateX(-50%); top: 352px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: {{ t.tipBg }}; color: {{ t.tipInk }}; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,0.22); max-width: 640px">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none"><path d="M3.5 8.4l2.8 2.8L12.5 5" stroke="currentColor" stroke-width="1.8" fill="none"></path></svg>
+<span>{{ toastText }}</span>
+<button type="button" onClick="{{ undo }}" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(127,127,127,0.22); color: inherit; font: 600 12px Inter, sans-serif">Ångra</button>
+<button type="button" aria-label="Stäng" onClick="{{ closeToast }}" style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 16px">×</button>
+</div>
+</sc-if>
+<footer style="font-size: 12px; color: {{ t.ink3 }}; display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4" fill="none"></circle><path d="M8 7v4M8 5v.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>Detta är ett planeringsverktyg, inte råd. Beloppen bygger på era svar och 2027 års regler.</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1350}}'>
+var N = 20, WK = 7 / 30.44, BIRTH = 1.47, M15 = 16.47;
+var INIT = {
+  A: [{ id: 'a1', k: 'fp', a: 1, b: 7.61 }, { id: 'd1', k: 'dub', a: 7.61, b: 8, link: 'd2' }, { id: 'a2', k: 'ssem', a: 8, b: 8.47 }, { id: 'a3', k: 'sem', a: 14, b: 15 }],
+  R: [{ id: 'r0', k: 'tfp', a: 1.47, b: 1.93, lock: true }, { id: 'r1', k: 'sem', a: 2, b: 3 }, { id: 'd2', k: 'dub', a: 7.61, b: 8, link: 'd1' }, { id: 'r2', k: 'fp', a: 8.47, b: 12 }, { id: 'r3', k: 'fp75', a: 12, b: 14 }, { id: 'r4', k: 'sem', a: 14, b: 15 }, { id: 'r5', k: 'tjl', a: 15, b: 15.65 }]
+};
+var NAMES = { fp: 'Föräldrapenning 100 %', fp75: 'Föräldrapenning ¾', lag: 'Lägstanivå', dub: 'Dubbeldagar', sem: 'Semester', ssem: 'Sparad semester', tjl: 'Tjänstledig', tfp: 'Dagar vid födsel', fsk: 'Förskola' };
+var SHORT = { fp: 'FP 100 %', fp75: 'FP ¾', lag: 'Lägsta', dub: '2×', sem: 'Sem', ssem: 'Sparad', tjl: 'Tjl', tfp: '10 dgr' };
+var FPK = { fp: 1, fp75: 0.75, dub: 1, lag: 0 };
+var LEAVE = { fp: 1, fp75: 1, dub: 1, tjl: 1, lag: 1 };
+var DELTA = { A: { fp: -6600, fp75: -5000, dub: -6600, tjl: -42000, lag: -20000 }, R: { fp: -8200, fp75: -6150, dub: -8200, tfp: -6300, tjl: -66154, lag: -30000 } };
+var BASE = { A: 34200, R: 49000 };
+var MN = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+function ov(s, a, b) { return Math.max(0, Math.min(s.b, b) - Math.max(s.a, a)); }
+function dt(x) { var mi = 4 + Math.floor(x + 1e-6), y = 2027 + Math.floor(mi / 12), d = Math.min(28, Math.floor((x - Math.floor(x + 1e-6)) * 30.44) + 1); return d + ' ' + MN[mi % 12] + ' ' + y; }
+function kr(n) { return (Math.round(n / 100) * 100).toLocaleString('sv-SE') + ' kr'; }
+function sgn(n) { var r = Math.round(n / 100) * 100; return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r).toLocaleString('sv-SE') + ' kr'; }
+function calc(S) {
+  var nets = [], total = 0, buffer = 0, low = null, defs = 0;
+  for (var m = 1; m < N; m++) {
+    var v = {};
+    ['A', 'R'].forEach(function (w) {
+      var n = BASE[w];
+      S[w].forEach(function (s) { var d = DELTA[w][s.k]; if (d) n += d * ov(s, m, m + 1); });
+      v[w] = Math.max(0, n);
+    });
+    var e = m >= 15 ? 43600 : 42000, sum = v.A + v.R;
+    total += sum;
+    if (sum < e) { buffer += e - sum; defs++; }
+    nets.push({ a: v.A, r: v.R, e: e, def: sum < e, gap: e - sum, bufLeft: 100000 - buffer, i: m });
+    if (!low || sum < low.v) low = { v: sum, i: m, e: e };
+  }
+  var days = {}, used = 0, leaveM = 0;
+  ['A', 'R'].forEach(function (w) {
+    days[w] = 0;
+    S[w].forEach(function (s) { var L = s.b - s.a; days[w] += L * 30.44; if (FPK[s.k]) used += L * 30.44 * 5 / 7 * FPK[s.k]; if (LEAVE[s.k] || s.k === 'tfp') leaveM += L; });
+  });
+  return { nets: nets, total: total, buffer: buffer, low: low, defs: defs, days: days, used: used, leaveM: leaveM };
+}
+function issues(S, M, savedNow) {
+  var out = [];
+  var add = function (lvl, msg, ids) { out.push({ lvl: lvl, msg: msg, ids: ids || [] }); };
+  S.A.concat(S.R).forEach(function (s) { if (s.k === 'dub' && s.b > M15 + 0.01) add('err', 'Dubbeldagar efter 15 månader – sista dag är 15 sep 2028.', [s.id]); });
+  S.R.forEach(function (s) { if (FPK[s.k] !== undefined && s.a < BIRTH - 0.01) add('err', 'Robin kan inte ta föräldrapenning före födseln.', [s.id]); });
+  S.A.forEach(function (s) { if (FPK[s.k] !== undefined && s.a < BIRTH - 2) add('err', 'Alex kan börja tidigast 60 dagar före beräknat datum.', [s.id]); });
+  var ovM = 0, late = false, ids = [];
+  S.A.forEach(function (x) { if (!LEAVE[x.k] || x.k === 'dub') return; S.R.forEach(function (y) { if (!LEAVE[y.k] || y.k === 'dub') return; var o = ov(x, y.a, y.b); if (o > 0.01) { ovM += o; ids.push(x.id, y.id); if (Math.min(x.b, y.b) > M15) late = true; } }); });
+  var dubDays = 0; S.A.forEach(function (s) { if (s.k === 'dub') dubDays += (s.b - s.a) * 30.44 * 5 / 7; });
+  var ovDays = Math.round(ovM * 30.44 * 5 / 7);
+  if (late) add('err', 'Båda är lediga med föräldrapenning efter 15 månader – det går inte.', ids);
+  else if (ovDays > 0) add('warn', ovDays + ' dagar där båda är lediga räknas som dubbeldagar.', ids);
+  if (dubDays + ovDays > 60) add('err', 'Fler än 60 dubbeldagar (' + Math.round(dubDays + ovDays) + ').', ids);
+  if (savedNow < 0) add('err', 'Planen använder fler föräldrapenningdagar än ni har.', []);
+  if (M.buffer > 100000) add('err', 'Bufferten räcker inte – ni behöver ' + kr(M.buffer) + '.', []);
+  else if (M.defs > 0) add('warn', 'Underskott ' + M.defs + (M.defs === 1 ? ' månad' : ' månader') + ' – täcks av bufferten.', []);
+  [['A', 'Alex'], ['R', 'Robin']].forEach(function (p) {
+    [[-1, 11], [11, 23]].forEach(function (yr) {
+      var d = 0, ii = []; S[p[0]].forEach(function (s) { if (LEAVE[s.k]) { var o = ov(s, yr[0], yr[1]); if (o > 0) { d += o * 30.44; ii.push(s.id); } } });
+      if (d > 120) add('warn', p[1] + ' tjänar inte in semester efter 120 frånvarodagar (intjänandeår ' + (yr[0] < 0 ? '2027/28' : '2028/29') + ').', ii);
+    });
+    [[0, 8, 2027], [8, 20, 2028]].forEach(function (yr) {
+      var list = S[p[0]].filter(function (s) { return LEAVE[s.k] || s.k === 'tfp'; }).sort(function (x, y) { return x.a - y.a; });
+      var n = 0, end = -9, ii = [];
+      list.forEach(function (s) { if (s.a >= yr[0] && s.a < yr[1]) { if (s.a > end + 0.05) n++; ii.push(s.id); } end = Math.max(end, s.b); });
+      if (n > 3) add('err', n + ':e perioden ' + yr[2] + ' för ' + p[1] + ' – arbetsgivaren tillåter 3.', ii);
+    });
+  });
+  return out;
+}
+var M0 = calc(INIT);
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { segs: clone(INIT), zoom: 'manad', hist: [], toast: '', drag: null, sel: '' }; }
+  find(S, w, id) { return S[w].find(function (s) { return s.id === id; }); }
+  bounds(S, w, s) {
+    var lo = 0, hi = N, chk = function (list, self, mate) { list.forEach(function (x) { if (x.id === self || x.id === mate) return; if (x.b <= s.a + 0.001) lo = Math.max(lo, x.b); if (x.a >= s.b - 0.001) hi = Math.min(hi, x.a); }); };
+    chk(S[w], s.id, s.link);
+    if (s.link) chk(S[w === 'A' ? 'R' : 'A'], s.link, s.id);
+    return [lo, hi];
+  }
+  apply(S, w, id, na, nb) {
+    var s = this.find(S, w, id); s.a = na; s.b = nb;
+    if (s.link) { var o = this.find(S, w === 'A' ? 'R' : 'A', s.link); o.a = na; o.b = nb; }
+  }
+  shift(S0, w, id, mode, d) {
+    var S = clone(S0), s = this.find(S0, w, id), bd = this.bounds(S0, w, s), na = s.a, nb = s.b;
+    if (mode === 'move') { na = s.a + d; nb = s.b + d; if (na < bd[0]) { nb += bd[0] - na; na = bd[0]; } if (nb > bd[1]) { na -= nb - bd[1]; nb = bd[1]; } }
+    else if (mode === 'l') { na = Math.max(bd[0], Math.min(s.a + d, s.b - WK)); }
+    else { nb = Math.min(bd[1], Math.max(s.b + d, s.a + WK)); }
+    this.apply(S, w, id, na, nb); return S;
+  }
+  commit(before, w, id, mode) {
+    var S = this.state.segs, s0 = this.find(before, w, id), s1 = this.find(S, w, id);
+    if (Math.abs(s0.a - s1.a) < 0.001 && Math.abs(s0.b - s1.b) < 0.001) { this.setState({ drag: null, sel: w + ':' + id }); return; }
+    var who = w === 'A' ? 'Alex' : 'Robin', wks = function (x) { return Math.round(Math.abs(x) / WK); };
+    var what = mode === 'move' ? 'flyttad ' + wks(s1.a - s0.a) + ' v ' + (s1.a > s0.a ? 'senare' : 'tidigare') : ((s1.b - s1.a) > (s0.b - s0.a) ? 'förlängd ' : 'förkortad ') + wks((s1.b - s1.a) - (s0.b - s0.a)) + ' v';
+    var m0 = calc(before), m1 = calc(S), dSaved = Math.round(m0.used - m1.used);
+    var e0 = issues(before, m0, 0).filter(function (x) { return x.lvl === 'err'; }).length, e1 = issues(S, m1, 0).filter(function (x) { return x.lvl === 'err'; }).length;
+    var txt = who + ': ' + NAMES[s1.k].toLowerCase() + ' ' + what + ' · ' + sgn(m1.total - m0.total) + ' netto, ' + (dSaved >= 0 ? '+' : '−') + Math.abs(dSaved) + ' FP-dagar' + (e1 > e0 ? ' · ' + (e1 - e0) + ' nytt regelbrott' : '');
+    this.setState({ drag: null, sel: w + ':' + id, toast: txt, hist: this.state.hist.concat([before]).slice(-20) });
+  }
+  start(e, w, id, mode) {
+    var s = this.find(this.state.segs, w, id);
+    if (e.button !== undefined && e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    if (s.lock) { this.setState({ sel: w + ':' + id, toast: 'Perioden är låst. Lås upp den för att flytta den.' }); return; }
+    var track = e.currentTarget.closest('[data-track]'), W = track ? track.getBoundingClientRect().width : 900, x0 = e.clientX, before = clone(this.state.segs), self = this;
+    var mv = function (ev) { var d = Math.round(((ev.clientX - x0) / W * N) / WK) * WK; self.setState({ segs: self.shift(before, w, id, mode, d), drag: { w: w, id: id }, toast: '' }); };
+    var up = function () { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); self.commit(before, w, id, mode); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  }
+  key(e, w, id) {
+    var dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    var s = this.find(this.state.segs, w, id); if (s.lock) return;
+    var before = clone(this.state.segs), mode = e.shiftKey ? 'r' : 'move';
+    this.setState({ segs: this.shift(before, w, id, mode, dir * WK) }, () => this.commit(before, w, id, mode));
+  }
+  renderVals() {
+    var self = this, dark = this.props.dark ?? false, St = this.state, S = St.segs;
+    var t = dark
+      ? { bg: '#141816', side: '#181D1B', surface: '#1C211F', surface2: '#262C29', track: '#202624', line: '#2F3633', line2: '#3C4440', ink: '#ECEDEA', ink2: '#C3C8C3', ink3: '#9AA09B', brand: '#7FB8A4', brandInk: '#0F1A16', brandLine: '#7FB8A4', link: '#8FC7B2', warnLine: '#6B4A1E', warnInk: '#F0B86A', warnBg: '#33260F', errInk: '#F4A79D', tipBg: '#ECEDEA', tipInk: '#141816', good: '#8FC7B2' }
+      : { bg: '#F6F4EF', side: '#EFECE5', surface: '#FFFFFF', surface2: '#EFECE5', track: '#F7F5F1', line: '#E2DED5', line2: '#CFC9BC', ink: '#1E2422', ink2: '#3F4743', ink3: '#5E645F', brand: '#2F5D50', brandInk: '#FFFFFF', brandLine: '#2F5D50', link: '#2F5D50', warnLine: '#E8C48E', warnInk: '#7A4200', warnBg: '#FDF1DF', errInk: '#8F1D14', tipBg: '#1E2422', tipInk: '#FFFFFF', good: '#23483D' };
+    var D = {
+      fp: ['#2F64A8', '#FFFFFF'], fp75: ['linear-gradient(to top, #2F64A8 75%, #A9C1E3 75%)', '#FFFFFF'], lag: ['repeating-linear-gradient(135deg, #9DB9DF 0 6px, #BCD0EC 6px 12px)', '#16325A'],
+      dub: ['#5E4BA8', '#FFFFFF'], sem: ['#E0A23A', '#3A2A06'], ssem: ['radial-gradient(circle, #9A6510 1.3px, transparent 1.8px) 0 0 / 7px 7px, #F0C878', '#3A2A06'],
+      tjl: ['repeating-linear-gradient(135deg, #B7B0A4 0 5px, #D3CDC2 5px 10px)', '#2B2722'], tfp: ['#2E8A6E', '#FFFFFF'], fsk: [dark ? '#2B3430' : '#E4EEE9', dark ? '#BFE0D3' : '#23483D']
+    };
+    var M = calc(S), saved = 118 - Math.round(M.used - M0.used), iss = issues(S, M, saved);
+    var flag = {}; iss.forEach(function (x) { x.ids.forEach(function (id) { if (flag[id] !== 'err') flag[id] = x.lvl; }); });
+    var modified = JSON.stringify(S) !== JSON.stringify(INIT);
+    var badge = function (c) { return 'flex: none; width: 22px; height: 22px; border-radius: 50%; background: ' + c + '; color: #FFFFFF; font-size: 11px; font-weight: 700; display: grid; place-items: center'; };
+    var segView = function (w, s) {
+      var c = D[s.k], L = s.b - s.a, isDrag = St.drag && St.drag.w === w && St.drag.id === s.id, isSel = St.sel === w + ':' + s.id, f = flag[s.id];
+      var ring = f === 'err' ? '; box-shadow: inset 0 0 0 2px #B42318, 0 0 0 1px #B42318' : f === 'warn' ? '; box-shadow: inset 0 0 0 2px #C26A00' : '';
+      return {
+        drag: true, still: false, label: L < 0.7 ? '' : SHORT[s.k], lock: !!s.lock, icon: !!f && L >= 0.7, iconFill: f === 'err' ? '#B42318' : '#C26A00',
+        title: NAMES[s.k] + ', ' + dt(s.a) + ' – ' + dt(s.b),
+        aria: (w === 'A' ? 'Alex' : 'Robin') + ': ' + NAMES[s.k] + ' ' + dt(s.a) + ' till ' + dt(s.b) + (s.lock ? ', låst' : '. Piltangenter flyttar en vecka, med Skift ändras längden.'),
+        style: 'position: absolute; top: 3px; bottom: 3px; left: calc(' + (s.a / N * 100) + '% + 1px); width: calc(' + (L / N * 100) + '% - 2px); border: 0; border-radius: 6px; background: ' + c[0] + '; color: ' + c[1] + '; font: 500 12px Inter, sans-serif; padding: 0 7px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; user-select: none; touch-action: none; cursor: ' + (s.lock ? 'not-allowed' : isDrag ? 'grabbing' : 'grab') + ring + (isSel || isDrag ? '; outline: 2px solid ' + t.brandLine + '; outline-offset: 2px; z-index: 2' : '') + (isDrag ? '; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25))' : ''),
+        down: function (e) { self.start(e, w, s.id, 'move'); }, downL: function (e) { self.start(e, w, s.id, 'l'); }, downR: function (e) { self.start(e, w, s.id, 'r'); },
+        key: function (e) { self.key(e, w, s.id); }
+      };
+    };
+    var still = function (k, a, b, label) { return { drag: false, still: true, label: label, title: NAMES[k], style: 'position: absolute; top: 3px; bottom: 3px; left: calc(' + (a / N * 100) + '% + 1px); width: calc(' + ((b - a) / N * 100) + '% - 2px); border-radius: 6px; background: ' + D[k][0] + '; color: ' + D[k][1] + '; font-size: 12px; font-weight: 500; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden' }; };
+    var mark = function (at, label, fill) { return { label: label, fill: fill, style: 'position: absolute; left: ' + (at / N * 100) + '%; top: 0; bottom: 0; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: ' + t.ink2 + '; border-left: 2px solid ' + fill + '; padding-left: 4px; white-space: nowrap; pointer-events: none' }; };
+    var box = 'flex: 1; position: relative; height: 38px; border-radius: 8px; border: 1px dashed ' + t.line2 + '; background: ' + t.track;
+    var tipFor = function (w) {
+      if (!St.drag || St.drag.w !== w) return { tip: false };
+      var s = self.find(S, w, St.drag.id);
+      return { tip: true, tipText: dt(s.a) + ' – ' + dt(s.b) + ' · ' + Math.round((s.b - s.a) / WK) + ' v', tipStyle: 'position: absolute; z-index: 4; bottom: 44px; left: calc(' + (s.a / N * 100) + '%); padding: 5px 9px; border-radius: 8px; background: ' + t.tipBg + '; color: ' + t.tipInk + '; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none' };
+    };
+    var tracks = [
+      Object.assign({ name: 'Alex', ini: 'A', badge: badge('#0F6E8C'), box: box, marks: [], segs: S.A.map(function (s) { return segView('A', s); }) }, tipFor('A')),
+      Object.assign({ name: 'Robin', ini: 'R', badge: badge('#A0476B'), box: box, marks: [], segs: S.R.map(function (s) { return segView('R', s); }) }, tipFor('R')),
+      { name: 'Barnet', ini: 'B', badge: badge('#6B716D'), box: 'flex: 1; position: relative; height: 38px; border-radius: 8px; background: ' + t.track, tip: false, segs: [still('fsk', 15.47, 20, 'Förskola')], marks: [mark(BIRTH, 'Födsel', '#2E8A6E'), mark(13.47, '1 år', t.ink3), mark(M15, '15 mån', '#5E4BA8')] }
+    ];
+    var selInfo = false, sel = {};
+    if (St.sel) {
+      var pr = St.sel.split(':'), ss = this.find(S, pr[0], pr[1]);
+      if (ss) {
+        selInfo = true;
+        sel = { ini: pr[0], badge: badge(pr[0] === 'A' ? '#0F6E8C' : '#A0476B'), name: (pr[0] === 'A' ? 'Alex' : 'Robin') + ' – ' + NAMES[ss.k], range: dt(ss.a) + ' – ' + dt(ss.b) + ' (' + Math.round((ss.b - ss.a) / WK) + ' veckor)', lockLabel: ss.lock ? 'Lås upp' : 'Lås perioden',
+          toggleLock: function () { var S2 = clone(self.state.segs), x = self.find(S2, pr[0], pr[1]); x.lock = !x.lock; if (x.link) { var o = self.find(S2, pr[0] === 'A' ? 'R' : 'A', x.link); o.lock = x.lock; } self.setState({ segs: S2 }); } };
+      }
+    }
+    var zoom = St.zoom, zl = [['ar', 'År'], ['kvartal', 'Kvartal'], ['manad', 'Månad']];
+    var zooms = zl.map(function (z) { var on = zoom === z[0]; return { label: z[1], on: on ? 'true' : 'false', pick: function () { self.setState({ zoom: z[0] }); }, style: 'min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; font: ' + (on ? '600' : '500') + ' 13px Inter, sans-serif; cursor: pointer; background: ' + (on ? t.surface : 'transparent') + '; color: ' + (on ? t.ink : t.ink2) }; });
+    var mn = ['maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec', '2028', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'], axis;
+    if (zoom === 'ar') axis = [{ label: '2027', w: 8 }, { label: '2028', w: 12 }];
+    else if (zoom === 'kvartal') axis = [{ label: 'Q2', w: 2 }, { label: 'Q3 2027', w: 3 }, { label: 'Q4', w: 3 }, { label: 'Q1 2028', w: 3 }, { label: 'Q2', w: 3 }, { label: 'Q3', w: 3 }, { label: 'Q4', w: 3 }];
+    else axis = mn.map(function (m) { return { label: m, w: 1 }; });
+    axis = axis.map(function (a) { return { label: a.label, style: 'flex: ' + a.w + ' 1 0; border-left: 1px solid ' + t.line + '; padding-left: 4px; white-space: nowrap; overflow: hidden' }; });
+    var legend = ['fp', 'fp75', 'dub', 'tfp', 'sem', 'ssem', 'tjl', 'fsk'].map(function (k) { return { label: NAMES[k], sw: 'width: 14px; height: 10px; border-radius: 3px; background: ' + D[k][0] }; });
+    var H = 220, px = function (v) { return Math.round(v / 120000 * H); }, bm = ['j', 'j', 'a', 's', 'o', 'n', 'd', 'j', 'f', 'm', 'a', 'm', 'j', 'j', 'a', 's', 'o', 'n', 'd'];
+    var bars = M.nets.map(function (n, i) {
+      return {
+        m: bm[i], def: n.def, defLabel: '−' + (Math.round(n.gap / 100) / 10).toLocaleString('sv-SE') + 'k', title: MN[(4 + n.i) % 12] + ': Alex ' + kr(n.a) + ', Robin ' + kr(n.r) + ', utgifter ' + kr(n.e),
+        col: 'flex: 1; position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px' + (n.def ? '; background: repeating-linear-gradient(135deg, rgba(194,106,0,0.16) 0 4px, transparent 4px 8px); border-radius: 4px 4px 0 0' : ''),
+        rob: 'height: ' + px(n.r) + 'px; background: #C2668B; border-radius: 3px 3px 0 0', alx: 'height: ' + px(n.a) + 'px; background: #0F6E8C',
+        exp: 'position: absolute; left: -2px; right: -2px; bottom: ' + px(n.e) + 'px; height: 2px; background: ' + t.ink,
+        buf: 'position: absolute; left: -2px; right: -2px; bottom: ' + px(Math.max(0, n.bufLeft)) + 'px; border-top: 2px dashed ' + t.brandLine,
+        defStyle: 'position: absolute; left: 50%; transform: translateX(-50%); bottom: ' + (px(n.e) + 10) + 'px; display: flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; color: ' + t.warnInk + '; white-space: nowrap'
+      };
+    });
+    var dT = M.total - M0.total, dA = Math.round(M.days.A - M0.days.A), dR = Math.round(M.days.R - M0.days.R), errs = iss.filter(function (x) { return x.lvl === 'err'; }).length;
+    var subStyle = function (d) { return 'font-size: 12px; font-weight: ' + (d ? '600' : '400') + '; color: ' + (d ? (d > 0 ? t.good : t.warnInk) : t.ink3); };
+    var lowDef = M.low.v < M.low.e;
+    var k = {
+      daysA: 228 + dA, daysR: 196 + dR, daysSub: (dA || dR) ? 'Alex ' + (dA >= 0 ? '+' : '−') + Math.abs(dA) + ', Robin ' + (dR >= 0 ? '+' : '−') + Math.abs(dR) + ' dagar' : 'inklusive semester', daysStyle: subStyle(dA + dR),
+      total: kr(1430300 + dT), totalSub: Math.abs(dT) >= 100 ? sgn(dT) + ' mot optimerad plan' : 'jun 2027 – dec 2028, båda', totalStyle: subStyle(Math.abs(dT) >= 100 ? dT : 0),
+      low: kr(M.low.v), lowDef: lowDef, lowSub: MN[(4 + M.low.i) % 12] + ' ' + (M.low.i >= 8 ? 2028 : 2027) + ' · utgifter ' + kr(M.low.e),
+      lowStyle: 'font-size: 12px; display: flex; align-items: center; gap: 4px; color: ' + (lowDef ? t.warnInk : t.ink3),
+      lowCard: 'background: ' + t.surface + '; border: 1px solid ' + (lowDef ? t.warnLine : t.line) + '; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px',
+      buf: kr(M.buffer), bufBar: 'width: ' + Math.min(100, Math.max(1, M.buffer / 1000)) + '%; height: 100%; border-radius: 999px; background: ' + (M.buffer > 100000 ? '#B42318' : t.brand),
+      pen: kr(-41200 * M.leaveM / M0.leaveM), saved: saved,
+      warn: iss.length, warnSub: errs + ' regelbrott, ' + (iss.length - errs) + ' att se över →', warnLine: errs ? '#E5A39B' : t.line
+    };
+    var icon = { err: ['M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-2.6 3.3L8 6.9l2.6-2.6 1.1 1.1L9.1 8l2.6 2.6-1.1 1.1L8 9.1l-2.6 2.6-1.1-1.1L6.9 8 4.3 5.4z', '#B42318'], warn: ['M8 1.5l7 12.5H1z', '#C26A00'] };
+    var issList = iss.map(function (x) { return { lvl: x.lvl === 'err' ? 'Fel' : 'Se över', msg: x.msg, d: icon[x.lvl][0], fill: icon[x.lvl][1], style: 'display: flex; gap: 8px; align-items: flex-start; color: ' + (x.lvl === 'err' ? t.errInk : t.ink2) }; });
+    return {
+      dark: dark, t: t, k: k, zooms: zooms, axis: axis, tracks: tracks, legend: legend, bars: bars, modified: modified,
+      issues: issList, hasIssues: issList.length > 0, selInfo: selInfo, sel: sel,
+      toast: !!St.toast, toastText: St.toast, canUndo: St.hist.length > 0,
+      undo: function () { var h = self.state.hist; if (!h.length) return; self.setState({ segs: h[h.length - 1], hist: h.slice(0, -1), toast: '', drag: null }); },
+      reset: function () { self.setState({ segs: clone(INIT), hist: self.state.hist.concat([clone(self.state.segs)]), toast: 'Planen är återställd till den optimerade.', sel: '' }); },
+      closeToast: function () { self.setState({ toast: '' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
