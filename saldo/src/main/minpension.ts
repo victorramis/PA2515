@@ -91,6 +91,80 @@ async function readPage(): Promise<PageSnapshot | null> {
   }
 }
 
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return 'okänd adress'
+  }
+}
+
+const isHttps = (url: string) => {
+  if (isMinPension(url)) return true
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Navigeringsregler för inloggningsfönstret och dess eventuella popup-fönster (inloggningstjänster
+ * öppnar ibland BankID i ett eget fönster). Popup-fönster delar den tillfälliga sessionen, så att
+ * inloggningen gäller i minPension-fönstret, och har samma begränsningar.
+ */
+function guardLoginContents(wc: WebContents, part: Electron.Session, parent: BrowserWindow) {
+  const bankId = (url: string) => {
+    if (!/^bankid:/i.test(url)) return false
+    openExternalSafe(url, { bankId: true })
+    return true
+  }
+  const block = (ev: { preventDefault(): void }, url: string) => {
+    if (bankId(url)) {
+      ev.preventDefault()
+      return
+    }
+    if (isHttps(url)) return
+    ev.preventDefault()
+    let scheme = 'ogiltig'
+    try {
+      scheme = new URL(url).protocol
+    } catch {
+      /* ogiltig */
+    }
+    secLog('nav.blocked', { window: 'minpension', scheme })
+  }
+  wc.on('will-navigate', block)
+  wc.on('will-redirect', block)
+  wc.on('will-frame-navigate', (ev) => {
+    if (!ev.isMainFrame) block(ev, ev.url)
+  })
+  wc.on('will-attach-webview', (ev) => ev.preventDefault())
+  wc.setWindowOpenHandler(({ url }) => {
+    if (bankId(url)) return { action: 'deny' }
+    if (!isHttps(url)) {
+      secLog('nav.blocked', { window: 'minpension-popup' })
+      return { action: 'deny' }
+    }
+    return {
+      action: 'allow',
+      overrideBrowserWindowOptions: {
+        parent,
+        width: 760,
+        height: 760,
+        ...CHILD_WINDOW_OPTIONS,
+        autoHideMenuBar: true,
+        webPreferences: { session: part, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, devTools: !app.isPackaged, spellcheck: false }
+      }
+    }
+  })
+  wc.on('did-create-window', (child) => {
+    guardLoginContents(child.webContents, part, parent)
+    child.webContents.on('did-navigate', (_ev, url) => !child.isDestroyed() && child.setTitle(`Logga in via ${hostOf(url)}`))
+    child.on('page-title-updated', (ev) => ev.preventDefault())
+  })
+}
+
 function close() {
   if (win && !win.isDestroyed()) win.close()
 }
@@ -117,31 +191,17 @@ export function registerMinPension(getMain: () => BrowserWindow | null, guards: 
     })
     detachOnClose(win, getMain)
     const wc = win.webContents
-    // BankID på samma dator: bankid:// öppnas i BankID-appen.
-    const external = (url: string) => {
-      if (/^bankid:/i.test(url)) {
-        openExternalSafe(url, { bankId: true })
-        return true
-      }
-      return false
-    }
-    wc.setWindowOpenHandler(({ url }) => {
-      if (external(url)) return { action: 'deny' }
-      if (isMinPension(url)) {
-        wc.loadURL(url)
-        return { action: 'deny' }
-      }
-      openExternalSafe(url)
-      return { action: 'deny' }
-    })
-    // Fönstret får bara visa minPension (inloggningen sker via BankID-appen).
-    wc.on('will-navigate', (ev, url) => {
-      if (external(url)) ev.preventDefault()
-      else if (!isMinPension(url)) {
-        ev.preventDefault()
-        secLog('nav.blocked', { window: 'minpension' })
-        openExternalSafe(url)
-      }
+    const loginWin = win
+    // Inloggningen (BankID med QR-kod) kan gå via en inloggningstjänst på en annan domän än minpension.se.
+    // Den måste ske i det här fönstret och i den här sessionen, annars hamnar inloggningen i den vanliga
+    // webbläsaren och fönstret förblir utloggat. Därför får fönstret visa https-sidor, som bankfönstret.
+    // Allt annat stoppas; bankid:// öppnas i BankID-appen. Värden läses fortfarande bara från minpension.se.
+    guardLoginContents(wc, part, loginWin)
+    // Visa vilken webbplats som visas när det inte är minPension, så att det syns var man loggar in.
+    loginWin.on('page-title-updated', (ev) => ev.preventDefault())
+    wc.on('did-navigate', (_ev, url) => {
+      if (loginWin.isDestroyed()) return
+      loginWin.setTitle(isMinPension(url) ? 'minPension – logga in' : `minPension – logga in via ${hostOf(url)}`)
     })
     wc.on('did-navigate', (_ev, url) => send(owner, 'navigated', url))
     wc.on('did-navigate-in-page', (_ev, url) => send(owner, 'navigated', url))
@@ -187,7 +247,6 @@ export function registerMinPension(getMain: () => BrowserWindow | null, guards: 
       part.clearCache().catch(() => undefined)
       send(owner, 'closed')
     })
-    wc.on('will-attach-webview', (ev) => ev.preventDefault())
     // Inloggningssidan laddas i bakgrunden; fel visas i själva fönstret.
     win.loadURL(START_URL).catch(() => undefined)
     wc.once('did-start-loading', () => captureJson(wc))

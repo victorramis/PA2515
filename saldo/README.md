@@ -57,7 +57,7 @@ Data sparas lokalt i `userData/saldo-data.bin`, krypterad med Electrons `safeSto
 
 minPension har inget öppet API, så Saldo läser det du själv ser när du är inloggad (`src/main/minpension.ts`, tolkning i `src/shared/minpension.ts`):
 
-1. *Öppna minPension* öppnar www.minpension.se i ett eget fönster med en tillfällig session som raderas när fönstret stängs. Du loggar in med BankID direkt hos minPension. `bankid://`-länkar öppnas i BankID-appen.
+1. *Öppna minPension* öppnar www.minpension.se i ett eget fönster med en tillfällig session som raderas när fönstret stängs. Du loggar in med BankID direkt hos minPension. Hela inloggningen, även QR-koden om den visas via en inloggningstjänst på en annan domän, sker i samma fönster och session (https krävs; fönstrets titel visar vilken webbplats som visas). Popup-fönster från inloggningen delar den tillfälliga sessionen. `bankid://`-länkar öppnas i BankID-appen; andra adresstyper stoppas. Värden läses bara från `*.minpension.se`.
 2. Medan fönstret är öppet läser Saldo av sidan varannan sekund. Så fort pensionsbelopp syns (t.ex. ”Din intjänade pension” på översikten direkt efter inloggning) visas granskningen automatiskt. Knappen *Läs av sidan* finns som reserv. Saldo läser
    - JSON-svaren som minPensions webbapp har hämtat (fångas i minnet via DevTools-protokollet, bara från `*.minpension.se`), och
    - den synliga sidan: textblocket runt varje belopp (namn, bolag, värde, värdedatum). Månadsprognoser och summeringsrader hoppas över.
