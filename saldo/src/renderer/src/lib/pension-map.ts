@@ -1,5 +1,5 @@
 import type { ScrapedPension } from '../../../shared/minpension'
-import type { AppData, PensionItem } from './types'
+import type { AppData, PensionItem, PrivateAsset } from './types'
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-zåäö0-9]/g, '')
 const KIND_COLOR = { Allmän: '#2E7D8C', Tjänste: '#D9822B', Privat: '#8A5CC2' } as const
@@ -75,24 +75,43 @@ export function setHolding(d: AppData, on: boolean) {
       { id: 'hold-shares', name: 'Onoterade aktier i bolaget', value: 0, sub: 'Uppskattat värde · ange värde', color: '#B5932A' }
     )
   }
+  // Värden som redan finns i pensionsplanen flyttas till de nya korten (och tvärtom).
+  if (on) syncLinked(d, new Date().toISOString().slice(0, 10))
 }
 
-/** ISK är en tillgång under Pension och samma värde används i alla pensionsscenarier. */
-export const ISK_ID = 'isk'
-export const ISK_COLOR = '#3E95CF'
-/** Standardvärdet i nya pensionsscenarier (exempel), används för att känna igen ett ISK som aldrig angetts. */
-const SCENARIO_DEFAULT_ISK = 684300
+/**
+ * Värden som både visas som tillgång under Pension och används i pensionsplanen: ISK, bolagets
+ * likvida medel och de onoterade aktierna. Det finns ett värde per tillgång, och alla scenarier får det.
+ */
+export type LinkedKey = 'isk' | 'hc' | 'sh0'
+export const LINKED: Record<LinkedKey, { id: string; name: string; color: string; place: string; scenarioDefault: number }> = {
+  // scenarioDefault: exemplets värde i nya scenarier, för att känna igen ett värde som aldrig angetts.
+  isk: { id: 'isk', name: 'ISK', color: '#3E95CF', place: 'Investeringssparkonto', scenarioDefault: 684300 },
+  hc: { id: 'hold-cash', name: 'Eget företag, likvida medel', color: '#8A5CC2', place: 'Bolagskonto', scenarioDefault: 310000 },
+  sh0: { id: 'hold-shares', name: 'Onoterade aktier i bolaget', color: '#B5932A', place: 'Uppskattat värde', scenarioDefault: 4200000 }
+}
+export const linkedKeyOf = (assetId: string): LinkedKey | undefined => (Object.keys(LINKED) as LinkedKey[]).find((k) => LINKED[k].id === assetId)
 
-export const iskValue = (d: AppData): number => d.privateAssets.find((a) => a.id === ISK_ID)?.value ?? 0
+export const ISK_ID = LINKED.isk.id
+export const ISK_COLOR = LINKED.isk.color
 
-/** Sätter ISK-värdet: uppdaterar (eller skapar) tillgången med historik och alla scenarier. */
-export function setIsk(d: AppData, value: number, today: string, where?: string) {
+/** Har användaren angett ett värde? Tomma kort från påslaget eget företag ("ange värde") räknas inte. */
+const isSet = (a: PrivateAsset | undefined) => !!a && !(a.value === 0 && /ange värde/.test(a.sub))
+
+export const linkedValue = (d: AppData, k: LinkedKey): number => d.privateAssets.find((a) => a.id === LINKED[k].id)?.value ?? 0
+export const iskValue = (d: AppData): number => linkedValue(d, 'isk')
+
+/** Sätter värdet: uppdaterar (eller skapar) tillgången med historik, och alla scenarier. */
+export function setLinked(d: AppData, k: LinkedKey, value: number, today: string, where?: string) {
+  const L = LINKED[k]
   const v = Math.max(0, Math.round(value))
-  let a = d.privateAssets.find((x) => x.id === ISK_ID)
+  let a = d.privateAssets.find((x) => x.id === L.id)
+  const wasSet = isSet(a)
   if (!a) {
-    a = { id: ISK_ID, name: 'ISK', value: v, sub: '', color: ISK_COLOR, history: [] }
-    d.privateAssets.unshift(a)
-  } else if (!a.history?.length && a.value !== v) {
+    a = { id: L.id, name: L.name, value: v, sub: '', color: L.color, history: [] }
+    if (k === 'isk') d.privateAssets.unshift(a)
+    else d.privateAssets.push(a)
+  } else if (wasSet && !a.history?.length && a.value !== v) {
     // Första ändringen: spara även det tidigare värdet, så att historiken börjar rätt.
     const y = new Date(`${today}T12:00:00`)
     y.setDate(y.getDate() - 1)
@@ -101,24 +120,34 @@ export function setIsk(d: AppData, value: number, today: string, where?: string)
   a.history = [...(a.history ?? []).filter((p) => p.date !== today), { date: today, value: v }].sort((x, y) => (x.date < y.date ? -1 : 1))
   a.value = v
   const place = where !== undefined ? where.trim() : a.sub.split(' · ')[0]
-  a.sub = `${place && !/^\d{4}-|ange värde|uppdaterat/.test(place) ? place : 'Investeringssparkonto'} · uppdaterat ${today}`
-  for (const s of Object.values(d.scenarios)) s.isk = v
+  a.sub = `${place && !/^\d{4}-|ange värde|uppdaterat|manuellt/.test(place) ? place : L.place} · uppdaterat ${today}`
+  for (const s of Object.values(d.scenarios)) s[k] = v
 }
+export const setIsk = (d: AppData, value: number, today: string, where?: string) => setLinked(d, 'isk', value, today, where)
 
 /**
- * Äldre data: ISK fanns bara i pensionsscenarierna. Har ett scenario fått ett eget värde (inte exemplets),
- * flyttas det till ISK-tillgången. Annars får scenarierna tillgångens värde. Returnerar true om något ändrades.
+ * Håller tillgångarna och scenarierna i takt. Äldre data hade värdena bara i scenarierna: har ett
+ * scenario ett eget värde (inte exemplets) och tillgången saknar värde, flyttas det till tillgången.
+ * Annars får scenarierna tillgångens värde (0 om inget är angivet). Returnerar true om något ändrades.
  */
-export function syncIsk(d: AppData, today: string): boolean {
-  const asset = d.privateAssets.find((x) => x.id === ISK_ID)
-  const sc = Object.entries(d.scenarios)
-  if (!asset) {
-    const own = sc.find(([k, s]) => k === 'a50' && s.isk !== SCENARIO_DEFAULT_ISK) ?? sc.find(([, s]) => s.isk !== SCENARIO_DEFAULT_ISK)
-    if (!own) return false
-    setIsk(d, own[1].isk, today)
-    return true
-  }
+export function syncLinked(d: AppData, today: string): boolean {
   let changed = false
-  for (const [, s] of sc) if (s.isk !== asset.value) ((s.isk = asset.value), (changed = true))
+  const sc = Object.entries(d.scenarios)
+  for (const k of Object.keys(LINKED) as LinkedKey[]) {
+    const L = LINKED[k]
+    const asset = d.privateAssets.find((x) => x.id === L.id)
+    if (!isSet(asset)) {
+      const own = sc.find(([n, s]) => n === 'a50' && s[k] !== L.scenarioDefault) ?? sc.find(([, s]) => s[k] !== L.scenarioDefault)
+      // Bolagets värden flyttas bara när eget företag finns (annars räknas de inte alls).
+      if (own && (k === 'isk' || hasHolding(d))) {
+        setLinked(d, k, own[1][k], today)
+        changed = true
+        continue
+      }
+    }
+    const v = asset?.value ?? 0
+    for (const [, s] of sc) if (s[k] !== v) ((s[k] = v), (changed = true))
+  }
   return changed
 }
+export const syncIsk = syncLinked

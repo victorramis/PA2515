@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyData } from '@/data/seed'
 import { defaultScenarios } from './pension-sim'
-import { iskValue, setIsk, syncIsk } from './pension-map'
+import { iskValue, linkedValue, setHolding, setIsk, setLinked, syncIsk, syncLinked } from './pension-map'
 
 const TODAY = '2026-12-24'
 const fresh = () => {
@@ -32,8 +32,9 @@ describe('ISK: ett värde för Pension och pensionsplanen', () => {
 
   it('äldre data: ett eget värde i ett scenario flyttas till Pension, exemplets värde gör det inte', () => {
     const d = fresh()
-    expect(syncIsk(d, TODAY)).toBe(false)
+    syncIsk(d, TODAY)
     expect(iskValue(d)).toBe(0)
+    expect(d.scenarios.a50.isk).toBe(0)
     d.scenarios.a50.isk = 333000
     expect(syncIsk(d, TODAY)).toBe(true)
     expect(iskValue(d)).toBe(333000)
@@ -46,5 +47,38 @@ describe('ISK: ett värde för Pension och pensionsplanen', () => {
     d.scenarios.a60.isk = 1
     expect(syncIsk(d, TODAY)).toBe(true)
     expect(d.scenarios.a60.isk).toBe(50000)
+  })
+})
+
+describe('Eget företag: likvida medel och onoterade aktier som ISK', () => {
+  it('värden från planen syns på korten under Pension och i alla scenarier', () => {
+    const d = fresh()
+    setHolding(d, true)
+    setLinked(d, 'hc', 150000, TODAY)
+    setLinked(d, 'sh0', 2000000, TODAY)
+    expect(linkedValue(d, 'hc')).toBe(150000)
+    expect(linkedValue(d, 'sh0')).toBe(2000000)
+    expect(Object.values(d.scenarios).every((s) => s.hc === 150000 && s.sh0 === 2000000)).toBe(true)
+    const cash = d.privateAssets.find((a) => a.id === 'hold-cash')!
+    expect(cash.sub).toBe(`Bolagskonto · uppdaterat ${TODAY}`)
+    // Kortet hade inget värde ("ange värde"), så historiken börjar med det första angivna värdet.
+    expect(cash.history).toEqual([{ date: TODAY, value: 150000 }])
+  })
+
+  it('äldre data: egna värden i planen flyttas till korten när eget företag finns', () => {
+    const d = fresh()
+    d.scenarios.a50.hc = 90000
+    d.scenarios.a50.sh0 = 1500000
+    setHolding(d, true)
+    expect(linkedValue(d, 'hc')).toBe(90000)
+    expect(linkedValue(d, 'sh0')).toBe(1500000)
+    expect(d.scenarios.a45.sh0).toBe(1500000)
+  })
+
+  it('utan eget företag flyttas bolagets värden inte', () => {
+    const d = fresh()
+    d.scenarios.a50.hc = 90000
+    syncLinked(d, TODAY)
+    expect(d.privateAssets.some((a) => a.id === 'hold-cash')).toBe(false)
   })
 })

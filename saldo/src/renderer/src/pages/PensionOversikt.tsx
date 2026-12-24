@@ -12,7 +12,7 @@ import { pushPoint } from '@/lib/loans'
 import { useMoney } from '@/lib/hooks'
 import type { AppData, PrivateAsset } from '@/lib/types'
 import { useData, useStore } from '@/store'
-import { hasHolding, isHoldingAsset, ISK_COLOR, ISK_ID, pensionBuckets, setHolding, setIsk } from '@/lib/pension-map'
+import { hasHolding, isHoldingAsset, ISK_COLOR, ISK_ID, linkedKeyOf, pensionBuckets, setHolding, setLinked } from '@/lib/pension-map'
 
 const NEW_ISK: PrivateAsset = { id: ISK_ID, name: 'ISK', value: 0, sub: 'Investeringssparkonto · ange värde', color: ISK_COLOR }
 
@@ -261,8 +261,9 @@ function AssetDialog({ asset, onClose }: { asset: PrivateAsset; onClose: () => v
           if (n === null) return
           update((x) => {
             const today = isoDate(new Date())
-            // ISK: samma värde i pensionsplanens alla scenarier.
-            if (isIsk) return setIsk(x, n, today, where)
+            // ISK och eget företag: samma värde i pensionsplanens alla scenarier.
+            const lk = linkedKeyOf(asset.id)
+            if (lk) return setLinked(x, lk, n, today, isIsk ? where : undefined)
             const a = x.privateAssets.find((y) => y.id === asset.id)!
             // Historiken visas under Nettoförmögenhet. Första gången sparas även det tidigare värdet.
             if (!a.history?.length && a.value !== n) a.history = [{ date: addDays(today, -1), value: a.value }]

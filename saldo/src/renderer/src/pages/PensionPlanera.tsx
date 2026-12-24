@@ -10,7 +10,7 @@ import { useCats, useMoney, useWidth } from '@/lib/hooks'
 import { delningstal, END_AGE, KOMMUNER, PENSION_NAMES, simulate, totalSalary, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
 import { useData, useStore } from '@/store'
 import { savingsAccounts } from './PensionOversikt'
-import { hasHolding, pensionBuckets, setHolding, setIsk, withoutHolding } from '@/lib/pension-map'
+import { hasHolding, pensionBuckets, setHolding, setIsk, setLinked, withoutHolding } from '@/lib/pension-map'
 
 const MIN_R = 40
 const MAX_R = 70
@@ -208,8 +208,8 @@ export function PensionPlanera() {
           </div>
           {holdingOn && (
           <Section title="Eget företag" color="#8A5CC2" sum={kr(A.hc + A.sh0)}>
-            <RangeField label="Likvida medel i bolaget" v={A.hc} min={0} max={5000000} step={10000} unit="kr" w={96} onChange={(v) => set((x) => void (x.hc = v))} />
-            <RangeField label="Onoterade aktier, värde i dag" v={A.sh0} min={0} max={50000000} step={100000} unit="kr" w={96} hint="uppskattat" onChange={(v) => set((x) => void (x.sh0 = v))} />
+            <RangeField label="Likvida medel i bolaget" v={A.hc} min={0} max={5000000} step={10000} unit="kr" w={96} hint="samma som under Pension" onChange={(v) => update((x) => setLinked(x, 'hc', v, isoDate(new Date())))} />
+            <RangeField label="Onoterade aktier, värde i dag" v={A.sh0} min={0} max={50000000} step={100000} unit="kr" w={96} hint="samma som under Pension" onChange={(v) => update((x) => setLinked(x, 'sh0', v, isoDate(new Date())))} />
             <RangeField label="Försäljning vid ålder" v={A.saleAge} min={age + 1} max={70} step={1} unit="år" onChange={(v) => set((x) => void (x.saleAge = v))} />
             <RangeField label="Förväntat pris till bolaget" v={A.salePrice} min={0} max={50000000} step={100000} unit="kr" w={96} hint="skattefritt" onChange={(v) => set((x) => void (x.salePrice = v))} />
             <RangeField label="Real avkastning i bolaget" v={A.rH} min={0} max={6} step={0.1} unit="%" onChange={(v) => set((x) => void (x.rH = v))} />

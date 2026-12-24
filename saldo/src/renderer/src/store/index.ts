@@ -5,7 +5,7 @@ import { toastError } from '@/components/ui/toast'
 import { demoHousehold, demoWealth, emptyData, seedData } from '@/data/seed'
 import { syncAll, type SyncSummary } from '@/lib/banksync'
 import { isoDate, monthKey } from '@/lib/format'
-import { syncIsk } from '@/lib/pension-map'
+import { syncLinked } from '@/lib/pension-map'
 import type { AppData } from '@/lib/types'
 
 export type Theme = 'system' | 'light' | 'dark'
@@ -146,8 +146,8 @@ function applyOpened(set: SetState, profiles: ProfileInfo[], profile: ProfileInf
   if (data && !data.household && profile?.demo) data.household = demoHousehold(data, data.seededAt)
   // Demoanvändare skapade före lån och nettoförmögenhet får exempel på det också.
   if (data && !data.loans && profile?.demo) Object.assign(data, demoWealth(data, isoDate(new Date())))
-  // ISK: ett gemensamt värde för Pension och alla pensionsscenarier.
-  if (data) syncIsk(data, isoDate(new Date()))
+  // ISK och eget företag: ett gemensamt värde för Pension och alla pensionsscenarier.
+  if (data) syncLinked(data, isoDate(new Date()))
   const lastTx = data?.transactions.reduce((m, t) => (t.date > m ? t.date : m), '')
   set({
     profiles,
