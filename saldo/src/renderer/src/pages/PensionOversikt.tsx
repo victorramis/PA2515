@@ -14,6 +14,12 @@ import type { AppData, PrivateAsset } from '@/lib/types'
 import { useData, useStore } from '@/store'
 import { hasHolding, isHoldingAsset, pensionBuckets, setHolding } from '@/lib/pension-map'
 
+export const ISK_ID = 'isk'
+const NEW_ISK: PrivateAsset = { id: ISK_ID, name: 'ISK', value: 0, sub: 'Investeringssparkonto · ange värde', color: '#3E95CF' }
+
+/** Värdet på ISK som du har angett under Pension (0 om inget är angivet). */
+export const iskValue = (d: AppData) => d.privateAssets.find((a) => a.id === ISK_ID)?.value ?? 0
+
 export function savingsAccounts(d: AppData) {
   const list = balanceAccounts(d).filter((a) => /spar/i.test(a.name))
   return { list, total: list.reduce((s, a) => s + accountBalance(a, d.transactions), 0) }
@@ -64,7 +70,9 @@ export function PensionOversikt() {
   const shown = d.pensions.filter((x) => p.last.values[x.id] || p.prev?.values[x.id])
   const hist = d.snapshots.map((s) => ({ date: s.fetchedAt.slice(0, 10), total: p.tot(s), ...Object.fromEntries(d.pensions.map((x) => [x.id, s.values[x.id]?.value ?? 0])) }))
   const holdingOn = hasHolding(d)
-  const assets = d.privateAssets.filter((a) => holdingOn || !isHoldingAsset(a.id))
+  // ISK visas alltid, även innan ett värde har angetts.
+  const isk = d.privateAssets.find((a) => a.id === ISK_ID) ?? NEW_ISK
+  const assets = [isk, ...d.privateAssets.filter((a) => a.id !== ISK_ID && (holdingOn || !isHoldingAsset(a.id)))]
   const privTotal = sav.total + assets.reduce((s, a) => s + a.value, 0)
 
   return (
@@ -242,31 +250,48 @@ export function PensionOversikt() {
 
 function AssetDialog({ asset, onClose }: { asset: PrivateAsset; onClose: () => void }) {
   const update = useStore((s) => s.update)
-  const [v, setV] = useState(formatNumber(asset.value))
+  const d = useData()
+  const isNew = !d.privateAssets.some((a) => a.id === asset.id)
+  const isIsk = asset.id === ISK_ID
+  const [v, setV] = useState(isNew ? '' : formatNumber(asset.value))
+  const [where, setWhere] = useState(isIsk && !isNew ? asset.sub.split(' · ')[0] : '')
   const n = parseAmount(v)
   return (
-    <Dialog open onClose={onClose} title={`Uppdatera ${asset.name}`} width={380}>
+    <Dialog open onClose={onClose} title={isNew ? `Ange värde på ${asset.name}` : `Uppdatera ${asset.name}`} width={380}>
       <form
         className="mt-3 flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault()
           if (n === null) return
           update((x) => {
-            const a = x.privateAssets.find((y) => y.id === asset.id)!
-            // Historiken visas under Nettoförmögenhet. Första gången sparas även det tidigare värdet.
             const today = isoDate(new Date())
-            if (!a.history?.length && a.value !== n) a.history = [{ date: addDays(today, -1), value: a.value }]
-            a.history = pushPoint(a.history, today, n)
-            a.value = n
-            a.sub = a.sub.replace(/\d{4}-\d{2}-\d{2}/, isoDate(new Date()))
-          }, 'uppdaterat värde')
+            let a = x.privateAssets.find((y) => y.id === asset.id)
+            if (!a) {
+              // Nytt ISK: läggs först bland tillgångarna.
+              a = { ...asset, value: n, history: [{ date: today, value: n }] }
+              x.privateAssets.unshift(a)
+            } else {
+              // Historiken visas under Nettoförmögenhet. Första gången sparas även det tidigare värdet.
+              if (!a.history?.length && a.value !== n) a.history = [{ date: addDays(today, -1), value: a.value }]
+              a.history = pushPoint(a.history, today, n)
+              a.value = n
+              a.sub = a.sub.replace(/\d{4}-\d{2}-\d{2}/, today)
+            }
+            if (isIsk) a.sub = `${where.trim() || 'Investeringssparkonto'} · uppdaterat ${today}`
+          }, isNew ? 'nytt ISK' : 'uppdaterat värde')
           toastUndo(`${asset.name} uppdaterad`)
           onClose()
         }}
       >
         <Field label="Värde i dag">
-          <input className="f num h-[30px] text-right" autoFocus value={v} onChange={(e) => setV(e.target.value)} />
+          <input className="f num h-[30px] text-right" autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="0" />
         </Field>
+        {isIsk && (
+          <Field label="Bank eller förvaltare (valfritt)">
+            <input className="f h-[30px]" value={where} maxLength={40} onChange={(e) => setWhere(e.target.value)} placeholder="T.ex. Avanza" />
+          </Field>
+        )}
+        {isIsk && <p className="m-0 text-small text-text3">Lägg ihop alla dina ISK om du har flera. Värdet räknas in i nettoförmögenheten och kan användas i pensionsplanen.</p>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Avbryt</Button>
           <Button variant="primary" type="submit" disabled={n === null}>
