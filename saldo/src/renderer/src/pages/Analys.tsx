@@ -367,8 +367,9 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
         )}
         {filt?.at === 'top' && filtCard}
 
-        <div className="grid grid-cols-3 gap-4">
-          <Card className="col-span-2 px-[18px] py-4" aria-label="Utgifter per kategori och månad">
+        {/* Jämförelsen behöver minst 390 px för belopp och ändring; diagrammet tar resten. */}
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(390px,1fr)] gap-4">
+          <Card className="min-w-0 px-[18px] py-4" aria-label="Utgifter per kategori och månad">
             <CardTitle right={<span className="text-label text-text3">Klicka på en del för att se {shared ? 'kostnaderna' : 'transaktionerna'}</span>}>{shared ? 'Gemensamma kostnader' : 'Utgifter'} per kategori och månad</CardTitle>
             <div className="mt-3.5 h-[232px]">
               <ResponsiveContainer>
@@ -418,7 +419,7 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
               ))}
             </div>
           </Card>
-          <Card className="px-[18px] py-4" aria-label="Jämförelse med föregående period">
+          <Card className="min-w-0 px-[18px] py-4" aria-label="Jämförelse med föregående period">
             <div className="flex items-center gap-2">
               <h2 className="m-0 flex-1 text-[13px] font-semibold">
                 {cap(monthLabel(period, 'name'))} mot {cmpMode === 'year' ? `${monthLabel(cmp.prevKey, 'short')} ${cmp.prevKey.slice(0, 4)}` : monthLabel(cmp.prevKey, 'name')}
@@ -437,13 +438,20 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
               {cmp.cur ? `Till och med dag ${cmp.day} i båda månaderna` : 'Hela månaderna'}
               {cmp.totB === 0 ? ' · inga utgifter att jämföra med' : ''}
             </div>
-            <table className="mt-2.5 w-full border-collapse">
+            {/* Fast layout: kategorinamnet kortas, så att beloppen och ändringen alltid ryms i kortet. */}
+            <table className="mt-2.5 w-full table-fixed border-collapse">
+              <colgroup>
+                <col />
+                <col className="w-[23%]" />
+                <col className="w-[23%]" />
+                <col className="w-[17%]" />
+              </colgroup>
               <thead>
                 <tr>
                   <th className="th pl-0">Kategori</th>
-                  <th className="th text-right">{cap(monthLabel(period, 'short'))}</th>
-                  <th className="th text-right">{cap(monthLabel(cmp.prevKey, 'short'))}{cmpMode === 'year' ? ` ${cmp.prevKey.slice(2, 4)}` : ''}</th>
-                  <th className="th pr-0 text-right">Ändring</th>
+                  <th className="th px-1.5 text-right">{cap(monthLabel(period, 'short'))}</th>
+                  <th className="th px-1.5 text-right">{cap(monthLabel(cmp.prevKey, 'short'))}{cmpMode === 'year' ? ` ${cmp.prevKey.slice(2, 4)}` : ''}</th>
+                  <th className="th pl-1.5 pr-0 text-right">Ändring</th>
                 </tr>
               </thead>
               <tbody>
@@ -451,13 +459,13 @@ export function AnalysView({ scope }: { scope: 'private' | 'shared' }) {
                   const p = pct(r.a, r.b)
                   return (
                     <tr key={r.id} className="cursor-pointer hover:bg-surface2" onClick={() => expF(r.id, period)}>
-                      <td className="td h-8 pl-0">
+                      <td className="td h-8 truncate pl-0 pr-1.5" title={c.name(r.id)}>
                         <span className="mr-2 inline-block h-2 w-2 rounded-sm" style={{ background: c.hex(r.id) }} />
                         {c.name(r.id)}
                       </td>
-                      <td className="td num h-8 text-right">{kr(r.a)}</td>
-                      <td className="td num h-8 text-right text-text2">{kr(r.b)}</td>
-                      <td className="td num h-8 pr-0 text-right font-medium" style={{ color: !r.b ? 'var(--text3)' : p > 3 ? 'var(--neg)' : p < -3 ? 'var(--pos)' : 'var(--text2)' }}>
+                      <td className="td num h-8 truncate px-1.5 text-right">{kr(r.a)}</td>
+                      <td className="td num h-8 truncate px-1.5 text-right text-text2">{kr(r.b)}</td>
+                      <td className="td num h-8 pl-1.5 pr-0 text-right font-medium" style={{ color: !r.b ? 'var(--text3)' : p > 3 ? 'var(--neg)' : p < -3 ? 'var(--pos)' : 'var(--text2)' }}>
                         {r.b ? deltaStr(p) : 'ny'}
                       </td>
                     </tr>
