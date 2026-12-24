@@ -12,13 +12,9 @@ import { pushPoint } from '@/lib/loans'
 import { useMoney } from '@/lib/hooks'
 import type { AppData, PrivateAsset } from '@/lib/types'
 import { useData, useStore } from '@/store'
-import { hasHolding, isHoldingAsset, pensionBuckets, setHolding } from '@/lib/pension-map'
+import { hasHolding, isHoldingAsset, ISK_COLOR, ISK_ID, pensionBuckets, setHolding, setIsk } from '@/lib/pension-map'
 
-export const ISK_ID = 'isk'
-const NEW_ISK: PrivateAsset = { id: ISK_ID, name: 'ISK', value: 0, sub: 'Investeringssparkonto · ange värde', color: '#3E95CF' }
-
-/** Värdet på ISK som du har angett under Pension (0 om inget är angivet). */
-export const iskValue = (d: AppData) => d.privateAssets.find((a) => a.id === ISK_ID)?.value ?? 0
+const NEW_ISK: PrivateAsset = { id: ISK_ID, name: 'ISK', value: 0, sub: 'Investeringssparkonto · ange värde', color: ISK_COLOR }
 
 export function savingsAccounts(d: AppData) {
   const list = balanceAccounts(d).filter((a) => /spar/i.test(a.name))
@@ -265,19 +261,14 @@ function AssetDialog({ asset, onClose }: { asset: PrivateAsset; onClose: () => v
           if (n === null) return
           update((x) => {
             const today = isoDate(new Date())
-            let a = x.privateAssets.find((y) => y.id === asset.id)
-            if (!a) {
-              // Nytt ISK: läggs först bland tillgångarna.
-              a = { ...asset, value: n, history: [{ date: today, value: n }] }
-              x.privateAssets.unshift(a)
-            } else {
-              // Historiken visas under Nettoförmögenhet. Första gången sparas även det tidigare värdet.
-              if (!a.history?.length && a.value !== n) a.history = [{ date: addDays(today, -1), value: a.value }]
-              a.history = pushPoint(a.history, today, n)
-              a.value = n
-              a.sub = a.sub.replace(/\d{4}-\d{2}-\d{2}/, today)
-            }
-            if (isIsk) a.sub = `${where.trim() || 'Investeringssparkonto'} · uppdaterat ${today}`
+            // ISK: samma värde i pensionsplanens alla scenarier.
+            if (isIsk) return setIsk(x, n, today, where)
+            const a = x.privateAssets.find((y) => y.id === asset.id)!
+            // Historiken visas under Nettoförmögenhet. Första gången sparas även det tidigare värdet.
+            if (!a.history?.length && a.value !== n) a.history = [{ date: addDays(today, -1), value: a.value }]
+            a.history = pushPoint(a.history, today, n)
+            a.value = n
+            a.sub = a.sub.replace(/\d{4}-\d{2}-\d{2}/, today)
           }, isNew ? 'nytt ISK' : 'uppdaterat värde')
           toastUndo(`${asset.name} uppdaterad`)
           onClose()
@@ -291,7 +282,7 @@ function AssetDialog({ asset, onClose }: { asset: PrivateAsset; onClose: () => v
             <input className="f h-[30px]" value={where} maxLength={40} onChange={(e) => setWhere(e.target.value)} placeholder="T.ex. Avanza" />
           </Field>
         )}
-        {isIsk && <p className="m-0 text-small text-text3">Lägg ihop alla dina ISK om du har flera. Värdet räknas in i nettoförmögenheten och kan användas i pensionsplanen.</p>}
+        {isIsk && <p className="m-0 text-small text-text3">Lägg ihop alla dina ISK om du har flera. Värdet räknas in i nettoförmögenheten och används i pensionsplanens alla scenarier.</p>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Avbryt</Button>
           <Button variant="primary" type="submit" disabled={n === null}>

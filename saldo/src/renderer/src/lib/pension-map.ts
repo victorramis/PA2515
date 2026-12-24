@@ -76,3 +76,49 @@ export function setHolding(d: AppData, on: boolean) {
     )
   }
 }
+
+/** ISK är en tillgång under Pension och samma värde används i alla pensionsscenarier. */
+export const ISK_ID = 'isk'
+export const ISK_COLOR = '#3E95CF'
+/** Standardvärdet i nya pensionsscenarier (exempel), används för att känna igen ett ISK som aldrig angetts. */
+const SCENARIO_DEFAULT_ISK = 684300
+
+export const iskValue = (d: AppData): number => d.privateAssets.find((a) => a.id === ISK_ID)?.value ?? 0
+
+/** Sätter ISK-värdet: uppdaterar (eller skapar) tillgången med historik och alla scenarier. */
+export function setIsk(d: AppData, value: number, today: string, where?: string) {
+  const v = Math.max(0, Math.round(value))
+  let a = d.privateAssets.find((x) => x.id === ISK_ID)
+  if (!a) {
+    a = { id: ISK_ID, name: 'ISK', value: v, sub: '', color: ISK_COLOR, history: [] }
+    d.privateAssets.unshift(a)
+  } else if (!a.history?.length && a.value !== v) {
+    // Första ändringen: spara även det tidigare värdet, så att historiken börjar rätt.
+    const y = new Date(`${today}T12:00:00`)
+    y.setDate(y.getDate() - 1)
+    a.history = [{ date: y.toISOString().slice(0, 10), value: a.value }]
+  }
+  a.history = [...(a.history ?? []).filter((p) => p.date !== today), { date: today, value: v }].sort((x, y) => (x.date < y.date ? -1 : 1))
+  a.value = v
+  const place = where !== undefined ? where.trim() : a.sub.split(' · ')[0]
+  a.sub = `${place && !/^\d{4}-|ange värde|uppdaterat/.test(place) ? place : 'Investeringssparkonto'} · uppdaterat ${today}`
+  for (const s of Object.values(d.scenarios)) s.isk = v
+}
+
+/**
+ * Äldre data: ISK fanns bara i pensionsscenarierna. Har ett scenario fått ett eget värde (inte exemplets),
+ * flyttas det till ISK-tillgången. Annars får scenarierna tillgångens värde. Returnerar true om något ändrades.
+ */
+export function syncIsk(d: AppData, today: string): boolean {
+  const asset = d.privateAssets.find((x) => x.id === ISK_ID)
+  const sc = Object.entries(d.scenarios)
+  if (!asset) {
+    const own = sc.find(([k, s]) => k === 'a50' && s.isk !== SCENARIO_DEFAULT_ISK) ?? sc.find(([, s]) => s.isk !== SCENARIO_DEFAULT_ISK)
+    if (!own) return false
+    setIsk(d, own[1].isk, today)
+    return true
+  }
+  let changed = false
+  for (const [, s] of sc) if (s.isk !== asset.value) ((s.isk = asset.value), (changed = true))
+  return changed
+}

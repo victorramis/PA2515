@@ -9,8 +9,8 @@ import { formatNumber, isoDate, monthKey, parseAmount, shiftMonth } from '@/lib/
 import { useCats, useMoney, useWidth } from '@/lib/hooks'
 import { delningstal, END_AGE, KOMMUNER, PENSION_NAMES, simulate, totalSalary, warnings, type Scenario, type SimInput, type SimRow } from '@/lib/pension-sim'
 import { useData, useStore } from '@/store'
-import { iskValue, savingsAccounts } from './PensionOversikt'
-import { hasHolding, pensionBuckets, setHolding, withoutHolding } from '@/lib/pension-map'
+import { savingsAccounts } from './PensionOversikt'
+import { hasHolding, pensionBuckets, setHolding, setIsk, withoutHolding } from '@/lib/pension-map'
 
 const MIN_R = 40
 const MAX_R = 70
@@ -194,7 +194,7 @@ export function PensionPlanera() {
             <RangeField label="Sparkonton i dag" v={A.sp} min={0} max={3000000} step={1000} unit="kr" w={96} hint={sav.total ? <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-small text-accent" onClick={() => set((x) => void (x.sp = Math.round(sav.total)))}>från Konton</button> : undefined} onChange={(v) => set((x) => void (x.sp = v))} />
             <RangeField label="Ränta sparkonto, real" v={A.rS} min={-2} max={4} step={0.1} unit="%" onChange={(v) => set((x) => void (x.rS = v))} />
             <RangeField label="Buffert som alltid ligger kvar" v={A.buf} min={0} max={500000} step={10000} unit="kr" w={96} onChange={(v) => set((x) => void (x.buf = v))} />
-            <RangeField label="ISK i dag" v={A.isk} min={0} max={10000000} step={1000} unit="kr" w={96} hint={iskValue(d) ? <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-small text-accent" onClick={() => set((x) => void (x.isk = Math.round(iskValue(d))))}>från Pension</button> : undefined} onChange={(v) => set((x) => void (x.isk = v))} />
+            <RangeField label="ISK i dag" v={A.isk} min={0} max={10000000} step={1000} unit="kr" w={96} hint="samma som under Pension" onChange={(v) => update((x) => setIsk(x, v, isoDate(new Date())))} />
             <Head label="Överskott sparas på ISK" hint="skatt 1,065 % över 300 000 kr" />
           </Section>
           <div className="border-b border-line py-3">
